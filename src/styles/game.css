@@ -151,3 +151,16 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
   *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
 }
 .level-card .lv-cols { font-weight: 900; color: var(--text-2); font-size: 15px; line-height: 20px; margin-left: 2px; }
+
+/* daily order button (v2.1) */
+.daily-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; }
+.daily-btn .daily-sub { font-size: 12px; font-weight: 600; opacity: 0.75; }
+
+/* victory: leftover moves → bonus coins (display only, no economy) */
+.move-bonus { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 10px; font-weight: 800; font-size: 18px; }
+.move-bonus .mb-moves { color: var(--text); opacity: 0.8; }
+.move-bonus .mb-coins { color: #b7862a; display: inline-flex; align-items: center; gap: 4px; min-width: 84px; }
+.move-bonus .coin { display: inline-block; }
+.move-bonus .coin.pop { animation: coin-pop 0.32s ease-out; }
+@keyframes coin-pop { 0% { transform: translateY(14px) scale(0.4); opacity: 0; } 70% { transform: translateY(-4px) scale(1.25); opacity: 1; } 100% { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .move-bonus .coin.pop { animation: none; } }

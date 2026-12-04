@@ -1,4 +1,20 @@
-# TEST_REPORT — Web Demo v1.1 ＋ 規則 v2（方案 A）
+# TEST_REPORT — 規則 v2.1：Level Generator ＋ Solver、50 關、每日訂單
+
+執行日期：2026-12-04　環境：雲端 Linux 容器、Bun、Node 22、Chromium 1243（Playwright，SwiftShader 軟體 WebGL）
+
+| 指令 | 結果 | 內容 |
+|---|---|---|
+| `bun run test` | **PASS** 129/129 | 原 91 項＋v2.1：棋盤大小/色數、補箱調色盤、validator、難度帶、產生器決定性、獨立種子、每日 seed；presenter 一致性含 7×7 冰凍與 8×8 產生關 |
+| `bun run build` | **PASS** | `tsc -b` strict ＋ Vite build（由 E2E webServer 執行） |
+| `bun run validate:levels` | **PASS** | 50 關全部 witness 勝利、窮舉不能太快過關、盲玩換 64 種子勝率 55–100%（無運氣關），見 `docs/LEVEL_REPORT.md` |
+| `PW_CHROMIUM_PATH=… bun run e2e` | **PASS** 15/15（1 項依設計只在桌面跑） | 桌面＋Pixel 7 觸控：滑動、直欄、勝敗流程、鍵盤、**50 關 witness 鍵盤實玩到勝利（10 分鐘）**、每日訂單同日同盤＋勝利返回首頁 |
+| 產生器決定性 | **PASS** | 連續兩次 `bun run generate:levels` 產出 md5 相同 |
+
+未測：Android Chrome / iOS Safari 實機、實機 FPS、真人難度。
+
+---
+
+## 舊紀錄：Web Demo v1.1 ＋ 規則 v2（2026-11-19）
 
 執行日期：2026-11-19　環境：雲端 Linux 容器、Bun 1.4.4、Node 22、Chromium（Playwright，SwiftShader 軟體 WebGL）
 

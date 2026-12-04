@@ -13,6 +13,7 @@ import {
   objectiveProgress,
   cloneProgress,
   type GameState,
+  type LevelDefinition,
   type Move,
   type ObjectiveProgress,
   type Progress,
@@ -20,6 +21,7 @@ import {
 } from '../engine';
 import { loadSave, writeSave, type Quality, type SaveData } from '../../shared/storage';
 import { setSoundEnabled } from '../../shared/audio';
+import { generateDaily, localDateKey } from '../levelgen';
 
 export type Screen = 'home' | 'select' | 'playing';
 export type Phase = 'idle' | 'resolving' | 'result';
@@ -46,6 +48,10 @@ export interface Selection {
 export interface GameStore {
   screen: Screen;
   levelId: number;
+  /** The level being played (a shipped level or today's generated daily order). */
+  level: LevelDefinition | null;
+  /** Set while playing the daily order: its local date. */
+  dailyDate: string | null;
   game: GameState | null;
   hud: HudView | null;
   phase: Phase;
@@ -62,6 +68,8 @@ export interface GameStore {
 
   goto(screen: Screen): void;
   startLevel(id: number): void;
+  /** Generates (deterministically, from the local date) and starts today's daily order. */
+  startDaily(date?: string): void;
   restart(): void;
   nextLevel(): void;
   select(r: number, c: number): void;
@@ -82,9 +90,31 @@ function hudFrom(s: GameState): HudView {
 const initialSave = loadSave();
 setSoundEnabled(initialSave.soundEnabled);
 
-export const useGame = create<GameStore>((set, get) => ({
+export const useGame = create<GameStore>((set, get) => {
+  const begin = (level: LevelDefinition, dailyDate: string | null, save: SaveData) => {
+    const game = createGameState(level);
+    set({
+      screen: 'playing',
+      levelId: level.id,
+      level,
+      dailyDate,
+      game,
+      hud: hudFrom(game),
+      phase: 'idle',
+      session: get().session + 1,
+      pending: null,
+      combo: null,
+      engineError: null,
+      save,
+      showSettings: false,
+      selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
+    });
+  };
+  return {
   screen: 'home',
   levelId: initialSave.lastLevelId,
+  level: null,
+  dailyDate: null,
   game: null,
   hud: null,
   phase: 'idle',
@@ -104,30 +134,22 @@ export const useGame = create<GameStore>((set, get) => ({
   startLevel(id) {
     const level = getLevel(id);
     if (!level) return;
-    const game = createGameState(level);
     const save = { ...get().save, lastLevelId: id };
     writeSave(save);
-    set({
-      screen: 'playing',
-      levelId: id,
-      game,
-      hud: hudFrom(game),
-      phase: 'idle',
-      session: get().session + 1,
-      pending: null,
-      combo: null,
-      engineError: null,
-      save,
-      showSettings: false,
-      selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
-    });
+    begin(level, null, save);
+  },
+
+  startDaily(date = localDateKey()) {
+    begin(generateDaily(date).level, date, get().save);
   },
 
   restart() {
-    get().startLevel(get().levelId);
+    const { level, dailyDate } = get();
+    if (level) begin(level, dailyDate, get().save);
   },
 
   nextLevel() {
+    if (get().dailyDate) return get().goto('home');
     const idx = LEVELS.findIndex((l) => l.id === get().levelId);
     const next = LEVELS[idx + 1];
     if (next) get().startLevel(next.id);
@@ -185,7 +207,13 @@ export const useGame = create<GameStore>((set, get) => ({
     const { pending, game, save } = get();
     if (!pending || pending.id !== turnId || !game) return;
     let nextSave = save;
-    if (game.status === 'won' && !save.completedLevelIds.includes(game.levelId)) {
+    const daily = get().dailyDate;
+    if (game.status === 'won' && daily) {
+      if (!save.dailyDone.includes(daily)) {
+        nextSave = { ...save, dailyDone: [...save.dailyDone, daily].slice(-60) };
+        writeSave(nextSave);
+      }
+    } else if (game.status === 'won' && !save.completedLevelIds.includes(game.levelId)) {
       nextSave = { ...save, completedLevelIds: [...save.completedLevelIds, game.levelId].sort((a, b) => a - b) };
       writeSave(nextSave);
     }
@@ -207,6 +235,7 @@ export const useGame = create<GameStore>((set, get) => ({
   toggleSettings(open) {
     set({ showSettings: open ?? !get().showSettings });
   },
-}));
+  };
+});
 
 export type { Quality };

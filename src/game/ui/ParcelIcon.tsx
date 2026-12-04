@@ -20,7 +20,7 @@ export function ParcelIcon({ color, size = 36 }: { color: Color; size?: number }
 /** DOM icon for a taped crate obstacle (matches the 3D crate lid). */
 export function CrateIcon({ size = 36 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="膠帶箱" className="parcel-icon">
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="木箱" className="parcel-icon">
       <rect x="6" y="14" width="88" height="80" rx="14" fill="#7A5230" />
       <rect x="6" y="6" width="88" height="80" rx="14" fill="#C89A63" />
       <path d="M14 14 L86 78 M86 14 L14 78" stroke="#F5E1AA" strokeWidth="14" strokeLinecap="round" />
@@ -49,7 +49,7 @@ export function GoalIcon({ type, color, size = 36 }: { type: 'collectColor' | 'c
 }
 
 export function goalName(type: 'collectColor' | 'clearCrates' | 'breakIce', color?: Color): string {
-  if (type === 'clearCrates') return '拆除膠帶箱';
+  if (type === 'clearCrates') return '拆除木箱';
   if (type === 'breakIce') return '解凍冰凍箱';
   return color ? PARCEL_NAME_FOR_GOAL[color] : '';
 }

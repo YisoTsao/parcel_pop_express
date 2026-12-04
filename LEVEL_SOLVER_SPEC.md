@@ -48,3 +48,10 @@ function replay(level: LevelDefinition, witness: Move[]): GameState;
 3. 跨欄空缺時每欄順序一致，兩次重播盤面 bit-for-bit 相同。
 4. 0 步且尚未通關 → lost；最後一步達成目標 → won。
 5. 求解器超過 maxNodes → unknown，不准偽稱無解。
+
+## 8. v2.1 實作（`src/game/levelgen/analyze.ts`）
+
+- `solve`（engine/solver.ts）：BFS，含補箱與種子，結果 `solvable/unsolvable/unknown` 不變。
+- `analyzeLevel`：witness 重播、窮舉「不能太快過關」、`objectiveSupply`（目標數 > 開局盤面數 → 需補貨）、`seedWinRate`（盲玩貪婪在獨立種子上的勝率）、隨機勝率、難度分級（easy ≥90%、normal ≥70%、hard ≥50%、very hard ≥30%、其餘 luck-dependent）。
+- 盲玩貪婪 `blindGreedyMove`：用假的固定 rngState 試算每一步，只計第一輪（放手前畫面上就看得到的）消除，等同玩家視角。
+- 替代種子 `altSeeds` 以雜湊獨立產生；**不可**用 xorshift32 的連續狀態（那只是同一條補箱序列錯開一格）。

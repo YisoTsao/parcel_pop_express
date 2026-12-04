@@ -6,12 +6,10 @@ import { RowArrows } from '../game/ui/RowArrows';
 import { ComboToast } from '../game/ui/ComboToast';
 import { ResultModal } from '../game/ui/ResultModal';
 import { unlockAudio } from '../shared/audio';
-import { getLevel } from '../game/data/levels';
 
 function LevelHint() {
-  const levelId = useGame((s) => s.levelId);
   const cols = useGame((s) => s.game?.allowColumnMoves ?? false);
-  const hint = getLevel(levelId)?.hint;
+  const hint = useGame((s) => s.level?.hint);
   return (
     <p className="hint" data-testid="level-hint">
       <span aria-hidden>{cols ? '✥' : '⟷'}</span> {hint ?? (cols ? '左右滑動整排、上下滑動整欄，湊出 3 個同色' : '左右滑動整排貨箱，湊出 3 個同色')}
@@ -52,7 +50,7 @@ export function GameShell() {
   return (
     <div className="screen playing">
       <header className="topbar">
-        <button className="icon-btn" aria-label="返回選關" onClick={() => goto('select')}>
+        <button className="icon-btn" aria-label="返回" onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')}>
           ‹
         </button>
         <h1 className="brand">轉轉物流局</h1>

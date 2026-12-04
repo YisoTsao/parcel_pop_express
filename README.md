@@ -1,6 +1,6 @@
 # 轉轉物流局 Parcel Pop Express — Web Demo v1.1
 
-可在瀏覽器實際遊玩的 6×6 整排／整欄平移消除遊戲（規則 v2：火箭、炸彈、膠帶箱、冰凍箱，共 30 關）。Three.js / React Three Fiber 的 Premium Stylized 2.5D 棋盤，React DOM HUD，純 TypeScript 規則引擎。
+可在瀏覽器實際遊玩的整排／整欄平移消除遊戲（規則 v2.1：5×5–8×8、3–5 色、火箭、炸彈、木箱、冰凍箱；50 關＋每日訂單）。Three.js / React Three Fiber 的 Premium Stylized 2.5D 棋盤，React DOM HUD，純 TypeScript 規則引擎。
 
 ## 啟動
 
@@ -15,8 +15,8 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 |---|---|
 | `bun run test` | Vitest：規則引擎、關卡驗證、presenter 一致性、store 流程 |
 | `bun run build` | TypeScript strict 型別檢查 + Vite production build |
-| `bun run validate:levels` | 30 關 schema / stable board / witness replay / 窮舉 3 步內不可勝 / 隨機策略勝率 |
-| `bun run generate:levels` | 重新產生 `levels.v2.json`（可加關卡 id 只重產一關） |
+| `bun run validate:levels` | 50 關 schema / witness replay / 窮舉不能太快過關 / 需補貨標示 / 盲玩換種子勝率（`-- --report docs/LEVEL_REPORT.md` 寫報表） |
+| `bun run generate:levels` | Level Generator：重產 1–50 關（`7` 只重產第 7 關；`51-150 /tmp/preview.json` 預覽後段） |
 | `bun run e2e` | Playwright 桌面滑鼠 + 模擬觸控 E2E（會先 build 並啟動 preview） |
 
 若 Playwright 找不到瀏覽器，可用 `PW_CHROMIUM_PATH=/path/to/chrome bun run e2e` 指定。
@@ -30,15 +30,18 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 - **障礙**：膠帶箱（1 或 2 層）要在旁邊消除或用爆炸拆開；冰凍箱不能配對，旁邊消除就會解凍。
 - 在步數內完成全部「配送目標」（收集顏色、拆膠帶箱、解凍）即勝利。
 
-| 第 1–5 關 | 第 6–10 關 | 第 11–15 關 | 第 16–20 關 | 第 21–30 關 |
+| 第 1–5 關 | 第 6–15 關 | 第 16–30 關 | 第 31–50 關 | 每日訂單 |
 |---|---|---|---|---|
-| 只能橫移，學火箭、炸彈 | 開放直欄 | 膠帶箱 | 冰凍箱 | 混合與最終挑戰 |
+| 5×5、3 色、只能橫移 | 6×6、4 色、開放直欄、連鎖 | 特殊箱（火箭、炸彈） | 木箱障礙 | 依當地日期產生，人人同一盤 |
+
+51 關以後（7×7/5 色、冷凍、8×8 多重目標、混合）的 profile 已在 `src/game/levelgen/ramp.ts`；輸送帶、鎖定貨箱、不規則棋盤尚未實作。
 
 ## 架構
 
 ```
 src/game/engine/     純 TS 規則（不 import React/Three/DOM）：shift、findMatches、gravity、rng(xorshift32)、resolve、applyMove、validateLevel、solver
-src/game/data/       levels.v2.json（30 關，載入時驗證）
+src/game/data/       levels.v2.json（50 關，載入時驗證）
+src/game/levelgen/   純 TS：ramp（難度帶）、generate（Level Generator）、analyze（Level Solver 分析）、daily（日期 seed）
 scripts/             generate-levels.ts（產生＋校準）、validate-levels.ts（QA 報表）
 src/game/state/      Zustand store：每次輸入呼叫一次 applyMove、輸入鎖、HUD 由事件推進
 src/game/render3d/   R3F Canvas、正交相機、BoardView（依 events 播放動畫）、timelineModel（純 TS，可測）

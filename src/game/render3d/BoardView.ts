@@ -6,7 +6,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { boardToRows, cloneProgress, type Move, type Progress, type StableBoard, type Tile, type TurnEvent } from '../engine';
+import { applyShift, boardToRows, cloneProgress, findMatches, type Board, type Move, type Progress, type StableBoard, type Tile, type TurnEvent } from '../engine';
 import { PARCEL_HEX } from '../../shared/parcelStyle';
 import { playSfx } from '../../shared/audio';
 import type { SharedAssets } from './assets';
@@ -25,6 +25,7 @@ interface Piece {
   badge: THREE.Mesh;
   ice: THREE.Mesh;
   frost: THREE.Mesh;
+  glow: THREE.Mesh;
 }
 
 export type DragLine = { line: 'row' | 'col'; index: number };
@@ -65,6 +66,22 @@ function rowFrameTexture(): THREE.CanvasTexture {
   t.colorSpace = THREE.SRGBColorSpace;
   return t;
 }
+/** Soft white halo used for the match preview. */
+function glowTexture(): THREE.CanvasTexture {
+  const S = 128;
+  const cv = document.createElement('canvas');
+  cv.width = cv.height = S;
+  const ctx = cv.getContext('2d')!;
+  const g = ctx.createRadialGradient(S / 2, S / 2, S * 0.18, S / 2, S / 2, S / 2);
+  g.addColorStop(0, 'rgba(255,250,220,0.95)');
+  g.addColorStop(0.6, 'rgba(255,236,150,0.55)');
+  g.addColorStop(1, 'rgba(255,220,120,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(cv);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
 const tmpObj = new THREE.Object3D();
 const tmpColor = new THREE.Color();
 
@@ -100,12 +117,20 @@ export class BoardView {
   private pActive = 0;
 
   private readonly ring: THREE.Mesh;
+  private readonly glowGeo: THREE.PlaneGeometry;
+  private readonly glowMat: THREE.MeshBasicMaterial;
+  private glowClock = 0;
+  private previewKey = '';
   private readonly disposables: { dispose(): void }[] = [];
   private tray: THREE.Group | null = null;
   private trayDisposables: { dispose(): void }[] = [];
   private trayKey = '';
 
   constructor(private readonly assets: SharedAssets) {
+    this.glowGeo = new THREE.PlaneGeometry(1.25, 1.25);
+    this.glowGeo.rotateX(-Math.PI / 2);
+    this.glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false });
+    this.disposables.push(this.glowGeo, this.glowMat, this.glowMat.map!);
     this.ensureTray();
     this.root.add(this.piecesLayer);
 
@@ -256,12 +281,16 @@ export class BoardView {
       const frost = new THREE.Mesh(this.assets.topGeo, this.assets.frostMat);
       frost.position.y = PARCEL_H / 2 + 0.056;
       frost.renderOrder = 5;
-      group.add(box, top, badge, label, blob, ice, frost);
-      p = { id, tile, group, box, top, label, blob, badge, ice, frost };
+      const glow = new THREE.Mesh(this.glowGeo, this.glowMat);
+      glow.position.y = PARCEL_H / 2 + 0.07;
+      glow.renderOrder = 6;
+      group.add(box, top, badge, label, blob, ice, frost, glow);
+      p = { id, tile, group, box, top, label, blob, badge, ice, frost, glow };
     }
     p.id = id;
     this.applyTile(p, tile);
     p.blob.visible = this.blobShadows;
+    p.glow.visible = false;
     p.group.scale.set(1, 1, 1);
     p.group.rotation.set(0, 0, 0);
     p.group.visible = true;
@@ -319,6 +348,7 @@ export class BoardView {
     );
     this.drag = null;
     this.dragOffset = 0;
+    this.previewKey = '';
     this.ring.visible = false;
     for (const b of this.beams) b.visible = false;
   }
@@ -339,6 +369,26 @@ export class BoardView {
     if (col >= 0) this.colHighlight.position.x = boardToWorld(0, col).x;
   }
 
+  /**
+   * Match preview while dragging: the pieces that would form a line if the drag were released
+   * now get a soft glow. Uses the engine's own shift + match functions on the presenter grid;
+   * it only previews the first clear (refills are unknown to the player too). null clears it.
+   */
+  setPreview(move: Move | null): void {
+    const key = move ? `${move.line}${move.index}${move.direction}` : '';
+    if (key === this.previewKey) return;
+    this.previewKey = key;
+    for (const p of this.pieces.values()) p.glow.visible = false;
+    if (!move || this.grid.some((row) => row.some((r) => !r))) return;
+    // shift the piece refs exactly like the engine shifts tiles, so ids line up with the shifted board
+    const shifted = applyShift(this.grid as unknown as Board, move) as unknown as PieceGrid;
+    const board = shifted.map((row) => row.map((r) => r!.tile));
+    for (const at of findMatches(board)) {
+      const piece = this.pieces.get(shifted[at.r]![at.c]!.id);
+      if (piece) piece.glow.visible = true;
+    }
+  }
+
   setDragOffset(line: DragLine | null, offset: number): void {
     if (this.drag && (!line || this.drag.line !== line.line || this.drag.index !== line.index)) this.layoutLine(this.drag, 0);
     this.drag = line;
@@ -350,6 +400,7 @@ export class BoardView {
   async releaseDrag(): Promise<void> {
     const line = this.drag;
     const from = this.dragOffset;
+    this.setPreview(null);
     this.drag = null;
     this.dragOffset = 0;
     if (!line || from === 0) return;
@@ -384,6 +435,7 @@ export class BoardView {
     const alive = () => token === this.token;
     const { steps, grid } = buildTimeline(this.grid, events, this.ids);
     const startOffset = this.dragOffset;
+    this.setPreview(null);
     this.drag = null;
     this.dragOffset = 0;
     this.grid = grid;
@@ -488,10 +540,13 @@ export class BoardView {
   private animRemove(step: Extract<TimelineStep, { kind: 'remove' }>): Promise<unknown> {
     const D = this.dur(0.18);
     playSfx(step.cascadeIndex >= 2 || step.blasts.length > 0 ? 'combo' : 'pop', Math.max(step.cascadeIndex, step.blasts.length + 1));
-    if ((step.cascadeIndex >= 2 || step.blasts.length > 0) && !this.reducedMotion) this.shockwave();
+    // combo feedback grows with the chain: bigger ring, more particles (still capped by quality)
+    const chain = Math.min(4, step.cascadeIndex);
+    if ((step.cascadeIndex >= 2 || step.blasts.length > 0) && !this.reducedMotion) this.shockwave(0, 0, 3 + chain);
     for (const b of step.blasts) this.blastFx(b.special, b.origin);
     const total = step.removed.length + step.crateHits.length + step.thawed.length;
-    const perPiece = Math.max(1, Math.floor(this.particleCap / Math.max(1, total)));
+    const budget = Math.min(PARTICLE_POOL, Math.round(this.particleCap * (1 + 0.35 * (chain - 1))));
+    const perPiece = Math.max(1, Math.floor(budget / Math.max(1, total)));
     const pop = (p: Piece, at: { r: number; c: number }, hex: string) =>
       this.tw
         .to(D, (t) => {
@@ -668,6 +723,10 @@ export class BoardView {
   update(dt: number): void {
     const d = Math.min(dt, 1 / 20);
     this.tw.update(d);
+    if (this.previewKey) {
+      this.glowClock += d;
+      this.glowMat.opacity = this.reducedMotion ? 0.5 : 0.42 + 0.16 * Math.sin(this.glowClock * 7);
+    }
 
     const mat = this.highlight.material as THREE.MeshBasicMaterial;
     mat.opacity += (this.highlightTarget - mat.opacity) * Math.min(1, d * 14);

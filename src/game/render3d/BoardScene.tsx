@@ -148,6 +148,12 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
         if (drag.axis === 'h') view.setHighlight(drag.r, -1, 1);
         else if (colsAllowed()) view.setHighlight(-1, drag.c, 1, 1);
       }
+      // match preview: the move a release right now would submit
+      const want = drag.axis ? decideSwipe(dx, dy, colsAllowed()) : null;
+      const along = want && (drag.axis === 'h') === (want === 'left' || want === 'right') ? want : null;
+      view.setPreview(
+        along === 'left' || along === 'right' ? { line: 'row', index: drag.r, direction: along } : along ? { line: 'col', index: drag.c, direction: along } : null,
+      );
       const p = pick(e);
       if (!p) return;
       if (drag.axis === 'h') view.setDragOffset({ line: 'row', index: drag.r }, previewOffset(p.x - drag.hx));
