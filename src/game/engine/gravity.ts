@@ -21,7 +21,7 @@ export function applyGravity(board: Board): { board: Board; falls: FallStep[] } 
 }
 
 /** Refill: c = 0..w-1, top empty cell downward, one xorshift32 draw each. Only plain parcels spawn. */
-export function refill(board: Board, rngState: number): { board: StableBoard; spawns: SpawnStep[]; rngState: number } {
+export function refill(board: Board, rngState: number, colorCount?: number): { board: StableBoard; spawns: SpawnStep[]; rngState: number } {
   const h = board.length;
   const w = board[0]?.length ?? 0;
   const out = board.map((row) => row.slice());
@@ -32,7 +32,7 @@ export function refill(board: Board, rngState: number): { board: StableBoard; sp
     for (let r = 0; r < h; r++) if (!out[r]![c]) empties++;
     for (let r = 0; r < h; r++) {
       if (out[r]![c]) continue;
-      const d = nextColor(state);
+      const d = nextColor(state, colorCount);
       state = d.state;
       out[r]![c] = { kind: 'parcel', color: d.color };
       spawns.push({ position: { r, c }, color: d.color, dropDistance: empties });

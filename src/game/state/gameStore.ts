@@ -119,6 +119,7 @@ export const useGame = create<GameStore>((set, get) => ({
       engineError: null,
       save,
       showSettings: false,
+      selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
     });
   },
 
@@ -134,7 +135,10 @@ export const useGame = create<GameStore>((set, get) => ({
   },
 
   select(r, c) {
-    if (r >= 0 && r < 6 && c >= 0 && c < 6) set({ selected: { r, c } });
+    const g = get().game;
+    const h = g?.height ?? 6;
+    const w = g?.width ?? 6;
+    if (r >= 0 && r < h && c >= 0 && c < w) set({ selected: { r, c } });
   },
 
   submitMove(move) {

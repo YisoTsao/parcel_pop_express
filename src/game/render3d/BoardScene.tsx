@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGame } from '../state/gameStore';
-import type { Move } from '../engine';
+import { emptyProgress, type Move } from '../engine';
 import { createAssets } from './assets';
 import { BoardView } from './BoardView';
 import { decideSwipe, previewOffset } from './gesture';
@@ -50,7 +50,7 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
       return;
     }
     const store = useGame.getState();
-    const start = store.hud?.counters ?? { collected: { R: 0, B: 0, G: 0, Y: 0 }, cratesCleared: 0, iceBroken: 0 };
+    const start = store.hud?.counters ?? emptyProgress();
     let cancelled = false;
     void view
       .play(pending.events, start, {

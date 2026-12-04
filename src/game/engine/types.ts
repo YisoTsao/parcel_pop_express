@@ -2,9 +2,16 @@
  * Pure rule types for rules v2.0.0 (GAME_RULES.md is the authority).
  * Nothing in game/engine may import React, Three or DOM APIs.
  */
-export const RULE_VERSION = '2.0.0' as const;
+export const RULE_VERSION = '2.1.0' as const;
+/** Default board size (v2.0 levels). v2.1 levels may be 5..8 wide/high. */
 export const BOARD_SIZE = 6;
-export const COLORS = ['R', 'B', 'G', 'Y'] as const;
+export const MIN_BOARD = 5;
+export const MAX_BOARD = 8;
+/** Palette order is part of the RNG contract: colorIndex = state % colorCount over this prefix. */
+export const COLORS = ['R', 'B', 'G', 'Y', 'P'] as const;
+export const DEFAULT_COLOR_COUNT = 4;
+export const MIN_COLORS = 3;
+export const MAX_COLORS = 5;
 export const MAX_CASCADE_ROUNDS = 64;
 
 export type Color = (typeof COLORS)[number];
@@ -50,12 +57,15 @@ export type ObjectiveType = Objective['type'];
 export interface LevelDefinition {
   id: number;
   name: string;
-  width: 6;
-  height: 6;
+  /** 5..8 (v2.0 levels are always 6). */
+  width: number;
+  height: number;
+  /** Colours in play: the first N of COLORS (R,B,G,Y,P). Defaults to 4. */
+  colors?: number;
   moveLimit: number;
   seed: number;
   allowColumnMoves: boolean;
-  /** 6 strings × 6 tokens: R/B/G/Y parcel, r/b/g/y frozen parcel, 1/2 tape crate with that many hits. */
+  /** `height` strings × `width` tokens: R/B/G/Y/P parcel, lowercase = frozen parcel, 1/2 tape crate with that many hits. */
   board: string[];
   objectives: Objective[];
   /** Test-only witness. Runtime never uses it to help the player. */
@@ -90,6 +100,9 @@ export interface ObjectiveProgress {
 export interface GameState {
   ruleVersion: typeof RULE_VERSION;
   levelId: number;
+  width: number;
+  height: number;
+  colorCount: number;
   board: StableBoard;
   moveLimit: number;
   remainingMoves: number;

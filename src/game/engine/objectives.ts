@@ -1,7 +1,7 @@
 import { COLORS, type ColorCount, type Objective, type ObjectiveProgress, type Progress } from './types';
 
 export function emptyColorCount(): ColorCount {
-  return { R: 0, B: 0, G: 0, Y: 0 };
+  return { R: 0, B: 0, G: 0, Y: 0, P: 0 };
 }
 export function emptyProgress(): Progress {
   return { collected: emptyColorCount(), cratesCleared: 0, iceBroken: 0 };

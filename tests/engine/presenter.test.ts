@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/game/data/levels';
-import { applyMove, boardToRows, createGameState, legalMoves, xorshift32 } from '../../src/game/engine';
+import { applyMove, boardToRows, createGameState, levelMoves, xorshift32 } from '../../src/game/engine';
+import { generateLevel, levelProfile } from '../../src/game/levelgen';
 import { boardToWorld, worldToCell } from '../../src/game/render3d/coords';
 import { decideSwipe } from '../../src/game/render3d/gesture';
 import { buildTimeline, gridFromBoard, gridRows, IdSource } from '../../src/game/render3d/timelineModel';
@@ -11,10 +12,12 @@ describe('presenter timeline follows engine events exactly', () => {
     let sawBlast = false;
     let sawCrate = false;
     let sawThaw = false;
-    for (const lv of LEVELS) {
+    // shipped levels plus generated 7×7 / 5-colour ice and 8×8 levels
+    const extra = [80, 90, 120].map((n) => generateLevel(levelProfile(n), n, n).level);
+    for (const lv of [...LEVELS, ...extra]) {
       for (let game = 0; game < 4; game++) {
         let s = createGameState(lv);
-        const moves = legalMoves(lv.allowColumnMoves);
+        const moves = levelMoves(lv);
         const ids = new IdSource();
         let grid = gridFromBoard(s.board, ids);
         while (s.status === 'ready') {
@@ -22,7 +25,7 @@ describe('presenter timeline follows engine events exactly', () => {
           const { nextState, events } = applyMove(s, moves[rnd % moves.length]!);
           const t = buildTimeline(grid, events, ids);
           expect(gridRows(t.grid)).toEqual(boardToRows(nextState.board));
-          expect(new Set(t.grid.flat().map((p) => p!.id)).size).toBe(36);
+          expect(new Set(t.grid.flat().map((p) => p!.id)).size).toBe(lv.width * lv.height);
           for (const st of t.steps)
             if (st.kind === 'remove') {
               sawBlast ||= st.blasts.length > 0;

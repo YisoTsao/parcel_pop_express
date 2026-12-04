@@ -10,7 +10,7 @@ import { boardToRows, cloneProgress, type Move, type Progress, type StableBoard,
 import { PARCEL_HEX } from '../../shared/parcelStyle';
 import { playSfx } from '../../shared/audio';
 import type { SharedAssets } from './assets';
-import { boardToWorld, PARCEL_H, PARCEL_Y } from './coords';
+import { boardDims, boardToWorld, PARCEL_H, PARCEL_Y, setBoardDims } from './coords';
 import { ease, Tweener } from './tween';
 import { buildTimeline, gridFromBoard, gridRows, IdSource, type PieceGrid, type TimelineStep } from './timelineModel';
 
@@ -101,9 +101,12 @@ export class BoardView {
 
   private readonly ring: THREE.Mesh;
   private readonly disposables: { dispose(): void }[] = [];
+  private tray: THREE.Group | null = null;
+  private trayDisposables: { dispose(): void }[] = [];
+  private trayKey = '';
 
   constructor(private readonly assets: SharedAssets) {
-    this.root.add(this.buildTray());
+    this.ensureTray();
     this.root.add(this.piecesLayer);
 
     const hlGeo = new THREE.PlaneGeometry(6.36, 1.1);
@@ -158,30 +161,47 @@ export class BoardView {
     this.disposables.push(ringGeo, ringMat);
   }
 
-  private buildTray(): THREE.Group {
+  /** (Re)build the wooden tray when the board size changes; also resizes row/column frames. */
+  private ensureTray(): void {
+    const { width: W, height: H } = boardDims();
+    const k = `${W}x${H}`;
+    if (k === this.trayKey) return;
+    this.trayKey = k;
+    if (this.tray) {
+      this.root.remove(this.tray);
+      for (const d of this.trayDisposables) d.dispose();
+    }
+    this.tray = this.buildTray(W, H);
+    this.root.add(this.tray);
+    // frames were authored for 6 cells (6.36 long)
+    this.highlight?.scale.set((W + 0.36) / 6.36, 1, 1);
+    this.colHighlight?.scale.set(1, 1, (H + 0.36) / 6.36);
+  }
+
+  private buildTray(W: number, H: number): THREE.Group {
     const g = new THREE.Group();
     const wood = new THREE.MeshStandardMaterial({ color: '#D9A86C', roughness: 0.75 });
     const woodLight = new THREE.MeshStandardMaterial({ color: '#E8C48E', roughness: 0.8 });
-    const base = new RoundedBoxGeometry(7.0, 0.5, 7.0, 4, 0.2);
+    const base = new RoundedBoxGeometry(W + 1, 0.5, H + 1, 4, 0.2);
     const baseMesh = new THREE.Mesh(base, woodLight);
     baseMesh.position.y = -0.25;
     baseMesh.receiveShadow = true;
     g.add(baseMesh);
-    const rimLong = new RoundedBoxGeometry(7.0, 0.26, 0.3, 3, 0.1);
-    const rimShort = new RoundedBoxGeometry(0.3, 0.26, 6.4, 3, 0.1);
+    const rimLong = new RoundedBoxGeometry(W + 1, 0.26, 0.3, 3, 0.1);
+    const rimShort = new RoundedBoxGeometry(0.3, 0.26, H + 0.4, 3, 0.1);
     for (const s of [-1, 1]) {
       const a = new THREE.Mesh(rimLong, wood);
-      a.position.set(0, 0.1, s * 3.35);
+      a.position.set(0, 0.1, s * (H / 2 + 0.35));
       a.castShadow = a.receiveShadow = true;
       const b = new THREE.Mesh(rimShort, wood);
-      b.position.set(s * 3.35, 0.1, 0);
+      b.position.set(s * (W / 2 + 0.35), 0.1, 0);
       b.castShadow = b.receiveShadow = true;
       g.add(a, b);
     }
     const slotGeo = new THREE.PlaneGeometry(0.98, 0.98);
     slotGeo.rotateX(-Math.PI / 2);
-    for (let r = 0; r < 6; r++)
-      for (let c = 0; c < 6; c++) {
+    for (let r = 0; r < H; r++)
+      for (let c = 0; c < W; c++) {
         const m = new THREE.Mesh(slotGeo, this.assets.slotMat);
         const w = boardToWorld(r, c);
         m.position.set(w.x, 0.004, w.z);
@@ -189,13 +209,13 @@ export class BoardView {
         g.add(m);
       }
     // soft drop shadow under the tray (the page background shows through the transparent canvas)
-    const tableGeo = new THREE.PlaneGeometry(9.6, 9.6);
+    const tableGeo = new THREE.PlaneGeometry(W + 3.6, H + 3.6);
     tableGeo.rotateX(-Math.PI / 2);
     const tableMat = new THREE.MeshBasicMaterial({ map: this.assets.blobMat.map, transparent: true, opacity: 0.55, depthWrite: false });
     const table = new THREE.Mesh(tableGeo, tableMat);
     table.position.set(0.25, -0.5, 0.35);
     g.add(table);
-    this.disposables.push(wood, woodLight, base, rimLong, rimShort, slotGeo, tableGeo, tableMat);
+    this.trayDisposables = [wood, woodLight, base, rimLong, rimShort, slotGeo, tableGeo, tableMat];
     return g;
   }
 
@@ -284,6 +304,8 @@ export class BoardView {
 
   /** Instantly show `board` (level start, restart, hard sync). Cancels any running timeline. */
   reset(board: StableBoard): void {
+    setBoardDims(board[0]?.length ?? 6, board.length);
+    this.ensureTray();
     this.token++;
     this.tw.cancelAll();
     for (const p of [...this.pieces.values()]) this.release(p);
@@ -338,7 +360,8 @@ export class BoardView {
   }
 
   private layoutLine(line: DragLine, offset: number): void {
-    for (let k = 0; k < 6; k++) {
+    const { width: W, height: H } = boardDims();
+    for (let k = 0; k < (line.line === 'row' ? W : H); k++) {
       const r = line.line === 'row' ? line.index : k;
       const c = line.line === 'row' ? k : line.index;
       const ref = this.grid[r]?.[c];
@@ -428,7 +451,7 @@ export class BoardView {
       const target = axis(cellAt(newK));
       if (id === step.wrapId) {
         // leave through one edge, re-enter from the other (clear wrap visual)
-        const oldK = dir < 0 ? 0 : 5;
+        const oldK = dir < 0 ? 0 : step.order.length - 1;
         const fromV = axis(cellAt(oldK)) + startOffset;
         const outV = axis(cellAt(oldK)) + dir * 0.9;
         const inV = target - dir * 0.9;
@@ -552,7 +575,8 @@ export class BoardView {
     beam.position.x = horizontal ? 0 : w.x;
     beam.position.z = horizontal ? w.z : 0;
     void this.tw.to(this.dur(0.32), (t) => {
-      const len = 6.4 * Math.min(1, t * 2.2);
+      const { width: W, height: H } = boardDims();
+      const len = ((horizontal ? W : H) + 0.4) * Math.min(1, t * 2.2);
       const thick = 0.75 * (1 - t) + 0.12;
       beam.scale.set(horizontal ? len : thick, 1, horizontal ? thick : len);
       mat.opacity = 0.85 * (1 - t);
@@ -685,6 +709,7 @@ export class BoardView {
     this.token++;
     this.tw.cancelAll();
     for (const d of this.disposables) d.dispose();
+    for (const d of this.trayDisposables) d.dispose();
     this.particles.dispose();
   }
 }

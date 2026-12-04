@@ -4,18 +4,26 @@ import { LEVELS } from '../../src/game/data/levels';
 import { loadLevelFile, replay, solve, validateLevel, validateLevelFile, type LevelDefinition } from '../../src/game/engine';
 import { level, STABLE } from './helpers';
 
-describe('E17 bundled 30 levels', () => {
+describe('E17 bundled 50 generated levels (rules v2.1 ramp)', () => {
   it('file passes schema, stable-board and witness validation', () => {
     expect(validateLevelFile(raw)).toEqual([]);
   });
-  it('has 30 unique levels in order; columns unlock from level 6', () => {
-    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 30 }, (_, i) => i + 1));
+  it('has 50 unique levels in order; columns unlock from level 6', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
     expect(LEVELS.filter((l) => !l.allowColumnMoves).map((l) => l.id)).toEqual([1, 2, 3, 4, 5]);
   });
-  it('introduces crates from level 11 and ice from level 16', () => {
-    const firstWith = (ch: RegExp) => LEVELS.find((l) => l.board.some((r) => ch.test(r)))!.id;
-    expect(firstWith(/[12]/)).toBe(11);
-    expect(firstWith(/[rbgy]/)).toBe(16);
+  it('follows the ramp: 1–5 are 5×5 with 3 colours, 6–50 are 6×6 with 4 colours', () => {
+    for (const l of LEVELS) {
+      const small = l.id <= 5;
+      expect([l.width, l.height, l.colors ?? 4]).toEqual(small ? [5, 5, 3] : [6, 6, 4]);
+      expect(l.board).toHaveLength(l.height);
+      expect(l.board.every((r) => r.length === l.width)).toBe(true);
+    }
+  });
+  it('introduces wooden crates at level 31 and no ice before level 76', () => {
+    const firstWith = (ch: RegExp) => LEVELS.find((l) => l.board.some((r) => ch.test(r)))?.id;
+    expect(firstWith(/[12]/)).toBe(31);
+    expect(firstWith(/[rbgyp]/)).toBeUndefined();
   });
   it.each(LEVELS.map((l) => [l.id, l] as const))('level %i: witness wins deterministically within the move limit', (_id, l) => {
     const a = replay(l, l.witnessMoves);
@@ -23,8 +31,8 @@ describe('E17 bundled 30 levels', () => {
     expect(l.witnessMoves.length).toBeLessThanOrEqual(l.moveLimit);
     expect(JSON.stringify(replay(l, l.witnessMoves))).toBe(JSON.stringify(a));
   });
-  it.each(LEVELS.filter((l) => l.id % 5 === 0).map((l) => [l.id, l] as const))('level %i cannot be won in 3 moves (exhaustive)', (_id, l) => {
-    expect(solve({ ...l, moveLimit: 3 }, { maxNodes: 400_000, maxMs: 60_000 }).status).toBe('unsolvable');
+  it.each(LEVELS.filter((l) => l.id % 5 === 0).map((l) => [l.id, l] as const))('level %i cannot be won in 2 moves (exhaustive)', (_id, l) => {
+    expect(solve({ ...l, moveLimit: 2 }, { maxNodes: 400_000, maxMs: 60_000 }).status).toBe('unsolvable');
   });
 });
 

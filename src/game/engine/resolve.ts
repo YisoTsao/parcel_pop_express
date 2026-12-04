@@ -3,7 +3,6 @@ import { findRuns, type Run } from './findMatches';
 import { applyGravity, refill } from './gravity';
 import { emptyProgress } from './objectives';
 import {
-  BOARD_SIZE,
   EngineError,
   MAX_CASCADE_ROUNDS,
   type Blast,
@@ -19,9 +18,10 @@ import {
   type TurnEvent,
 } from './types';
 
-const N = BOARD_SIZE;
-const key = (r: number, c: number) => r * N + c;
-const pos = (k: number): Pos => ({ r: Math.floor(k / N), c: k % N });
+/** Cell keys are r * KEY_STRIDE + c; the stride is larger than any board width so keys sort row-major. */
+const KEY_STRIDE = 16;
+const key = (r: number, c: number) => r * KEY_STRIDE + c;
+const pos = (k: number): Pos => ({ r: Math.floor(k / KEY_STRIDE), c: k % KEY_STRIDE });
 const byKey = (a: number, b: number) => a - b;
 
 export interface ResolveResult {
@@ -36,13 +36,13 @@ export interface ResolveResult {
 }
 
 /** Cells a special clears when it activates (GAME_RULES §5). */
-export function blastArea(special: Special, at: Pos): Pos[] {
+export function blastArea(special: Special, at: Pos, height = 6, width = height): Pos[] {
   const out: Pos[] = [];
-  if (special === 'rocketRow') for (let c = 0; c < N; c++) out.push({ r: at.r, c });
-  else if (special === 'rocketCol') for (let r = 0; r < N; r++) out.push({ r, c: at.c });
+  if (special === 'rocketRow') for (let c = 0; c < width; c++) out.push({ r: at.r, c });
+  else if (special === 'rocketCol') for (let r = 0; r < height; r++) out.push({ r, c: at.c });
   else
     for (let r = at.r - 1; r <= at.r + 1; r++)
-      for (let c = at.c - 1; c <= at.c + 1; c++) if (r >= 0 && r < N && c >= 0 && c < N) out.push({ r, c });
+      for (let c = at.c - 1; c <= at.c + 1; c++) if (r >= 0 && r < height && c >= 0 && c < width) out.push({ r, c });
   return out;
 }
 
@@ -99,7 +99,10 @@ export function resolveBoard(
   turn: number,
   move: Move | null = null,
   maxRounds: number = MAX_CASCADE_ROUNDS,
+  colorCount?: number,
 ): ResolveResult {
+  const H = input.length;
+  const W = input[0]?.length ?? 0;
   let board: Board = cloneBoard(input);
   let state = rngState;
   const gained = emptyProgress();
@@ -116,7 +119,7 @@ export function resolveBoard(
       throw new EngineError('ENGINE_CASCADE_LIMIT', `cascade exceeded ${maxRounds} rounds`, { rngState: state, turn, maxRounds });
     }
     rounds++;
-    const tileAt = (k: number) => board[Math.floor(k / N)]![k % N] ?? null;
+    const tileAt = (k: number) => board[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] ?? null;
 
     // 1. groups and specials to create
     const groups = groupRuns(runs);
@@ -135,7 +138,7 @@ export function resolveBoard(
         if (inter.length) cand = inter;
       }
       if (rounds === 1 && move) {
-        const inLine = cand.filter((k) => (move.line === 'row' ? Math.floor(k / N) === move.index : k % N === move.index));
+        const inLine = cand.filter((k) => (move.line === 'row' ? Math.floor(k / KEY_STRIDE) === move.index : k % KEY_STRIDE === move.index));
         if (inLine.length) cand = inLine;
       }
       if (cand.length === 0) continue;
@@ -165,7 +168,7 @@ export function resolveBoard(
     while (queue.length) {
       const k = queue.shift()!;
       const special = (tileAt(k) as ParcelTile).special!;
-      const cells = blastArea(special, pos(k));
+      const cells = blastArea(special, pos(k), H, W);
       blasts.push({ origin: pos(k), special, cells });
       for (const p of cells) {
         const k2 = key(p.r, p.c);
@@ -189,7 +192,7 @@ export function resolveBoard(
       for (const [dr, dc] of [[-1, 0], [1, 0], [0, -1], [0, 1]] as const) {
         const rr = r + dr;
         const cc = c + dc;
-        if (rr < 0 || rr >= N || cc < 0 || cc >= N) continue;
+        if (rr < 0 || rr >= H || cc < 0 || cc >= W) continue;
         const k2 = key(rr, cc);
         const t = tileAt(k2);
         if (!t) continue;
@@ -207,22 +210,22 @@ export function resolveBoard(
       const hp = Math.max(0, t.hp - 1);
       crateHits.push({ pos: pos(k), hp });
       if (hp === 0) {
-        next[Math.floor(k / N)]![k % N] = null;
+        next[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] = null;
         gained.cratesCleared++;
-      } else next[Math.floor(k / N)]![k % N] = { kind: 'crate', hp };
+      } else next[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] = { kind: 'crate', hp };
     }
     const thawed: Pos[] = [];
     for (const k of [...thaw].sort(byKey)) {
       const t = tileAt(k);
       if (!t || t.kind !== 'parcel' || !t.ice) continue;
-      next[Math.floor(k / N)]![k % N] = { kind: 'parcel', color: t.color, ...(t.special ? { special: t.special } : {}) };
+      next[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] = { kind: 'parcel', color: t.color, ...(t.special ? { special: t.special } : {}) };
       thawed.push(pos(k));
       gained.iceBroken++;
     }
     const removed = [...removeKeys].sort(byKey);
     const colors: Color[] = removed.map((k) => (tileAt(k) as ParcelTile).color);
     for (const col of colors) gained.collected[col]++;
-    for (const k of removed) next[Math.floor(k / N)]![k % N] = null;
+    for (const k of removed) next[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] = null;
     for (const cr of created) next[cr.pos.r]![cr.pos.c] = { kind: 'parcel', color: cr.color, special: cr.special };
 
     removedCells += removed.length;
@@ -243,7 +246,7 @@ export function resolveBoard(
 
     const g = applyGravity(next);
     events.push({ type: 'CELLS_FELL', turn, cascadeIndex: rounds, falls: g.falls });
-    const f = refill(g.board, state);
+    const f = refill(g.board, state, colorCount);
     state = f.rngState;
     board = f.board;
     events.push({ type: 'CELLS_SPAWNED', turn, cascadeIndex: rounds, spawns: f.spawns });

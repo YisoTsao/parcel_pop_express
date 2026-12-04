@@ -39,9 +39,9 @@ export function GameShell() {
       if (k === 'ArrowLeft' || k === 'ArrowRight') submitMove({ line: 'row', index: r, direction: k === 'ArrowLeft' ? 'left' : 'right' });
       else if ((k === 'ArrowUp' || k === 'ArrowDown') && cols) submitMove({ line: 'col', index: c, direction: k === 'ArrowUp' ? 'up' : 'down' });
       else if (k === 'ArrowUp' || k === 'w') select(Math.max(0, r - 1), c);
-      else if (k === 'ArrowDown' || k === 's') select(Math.min(5, r + 1), c);
+      else if (k === 'ArrowDown' || k === 's') select(Math.min((useGame.getState().game?.height ?? 6) - 1, r + 1), c);
       else if (k === 'a') select(r, Math.max(0, c - 1));
-      else if (k === 'd') select(r, Math.min(5, c + 1));
+      else if (k === 'd') select(r, Math.min((useGame.getState().game?.width ?? 6) - 1, c + 1));
       else return;
       e.preventDefault();
     };

@@ -1,13 +1,12 @@
 import { useLayoutEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { boardToWorld, PARCEL_H } from './coords';
+import { boardToWorld, PARCEL_H, setBoardDims } from './coords';
 import { useLayout } from './layoutStore';
+import { useGame } from '../state/gameStore';
 
 const CAM_POS = new THREE.Vector3(0, 9.5, 8.6);
 const TARGET = new THREE.Vector3(0, 0, 0);
-/** Board footprint incl. tray rim, plus horizontal room for the DOM row arrows. */
-const HALF_W = 3.5;
 const SIDE_MARGIN = 0.32;
 /** Room above/below the tray for the DOM column arrows. */
 const VERT_MARGIN = 0.5;
@@ -20,8 +19,14 @@ export function CameraRig() {
   const camera = useThree((s) => s.camera);
   const size = useThree((s) => s.size);
   const setRows = useLayout((s) => s.set);
+  const W = useGame((s) => s.game?.width ?? 6);
+  const H = useGame((s) => s.game?.height ?? 6);
 
   useLayoutEffect(() => {
+    setBoardDims(W, H);
+    // tray footprint incl. rim (5×5 … 8×8)
+    const HX = W / 2 + 0.5;
+    const HZ = H / 2 + 0.5;
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     camera.position.copy(CAM_POS);
     camera.up.set(0, 1, 0);
@@ -34,9 +39,9 @@ export function CameraRig() {
     const inv = camera.matrixWorldInverse;
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     const v = new THREE.Vector3();
-    for (const x of [-HALF_W, HALF_W])
+    for (const x of [-HX, HX])
       for (const y of [-0.5, PARCEL_H + 0.05])
-        for (const z of [-HALF_W, HALF_W]) {
+        for (const z of [-HZ, HZ]) {
           v.set(x, y, z).applyMatrix4(inv);
           minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
           minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
@@ -62,24 +67,24 @@ export function CameraRig() {
       v.set(x, y, z).project(camera);
       return { x: ((v.x + 1) / 2) * size.width, y: ((1 - v.y) / 2) * size.height };
     };
-    const rows = Array.from({ length: 6 }, (_, r) => {
+    const rows = Array.from({ length: H }, (_, r) => {
       const z = boardToWorld(r, 0).z;
-      const l = toScreen(-3.5, PARCEL_H / 2, z);
-      const rr = toScreen(3.5, PARCEL_H / 2, z);
+      const l = toScreen(-HX, PARCEL_H / 2, z);
+      const rr = toScreen(HX, PARCEL_H / 2, z);
       const a = toScreen(0, PARCEL_H / 2, z - 0.5);
       const b = toScreen(0, PARCEL_H / 2, z + 0.5);
       return { y: (l.y + rr.y) / 2, left: l.x, right: rr.x, height: Math.abs(b.y - a.y) };
     });
-    const cols = Array.from({ length: 6 }, (_, c) => {
+    const cols = Array.from({ length: W }, (_, c) => {
       const x = boardToWorld(0, c).x;
-      const t = toScreen(x, PARCEL_H / 2, -3.55);
-      const b = toScreen(x, PARCEL_H / 2, 3.55);
+      const t = toScreen(x, PARCEL_H / 2, -(HZ + 0.05));
+      const b = toScreen(x, PARCEL_H / 2, HZ + 0.05);
       const l = toScreen(x - 0.5, PARCEL_H / 2, 0);
       const r = toScreen(x + 0.5, PARCEL_H / 2, 0);
       return { x: (t.x + b.x) / 2, topY: t.y, bottomY: b.y, width: Math.abs(r.x - l.x) };
     });
     setRows(rows, cols);
-  }, [camera, size.width, size.height, setRows]);
+  }, [camera, size.width, size.height, setRows, W, H]);
 
   return null;
 }
