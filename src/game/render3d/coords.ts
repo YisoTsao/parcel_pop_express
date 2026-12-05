@@ -32,3 +32,12 @@ export function worldToCell(x: number, z: number): { r: number; c: number } | nu
   if (Math.abs(x) > (hx + 0.5) * CELL || Math.abs(z) > (hz + 0.5) * CELL) return null;
   return { r: r + 0, c: c + 0 };
 }
+
+let ASPECT = 0.6;
+/** Canvas width / height, published by the camera rig so the props can pick a layout. */
+export function setViewAspect(a: number): void {
+  ASPECT = a;
+}
+export function viewAspect(): number {
+  return ASPECT;
+}

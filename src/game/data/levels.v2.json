@@ -1,5 +1,5 @@
 {
-  "ruleVersion": "2.1.0",
+  "ruleVersion": "2.2.0",
   "levels": [
     {
       "id": 1,
@@ -4210,6 +4210,2406 @@
         }
       ],
       "hint": "第四章結業考！完成就是傳說。"
+    },
+    {
+      "id": 51,
+      "name": "輸送帶上線",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 16,
+      "seed": 1669893095,
+      "allowColumnMoves": true,
+      "board": [
+        "RBBPPRG",
+        "PYGBGYB",
+        "GR1GPGY",
+        "GR1YRGP",
+        "1BYBBYY",
+        "GYYPRPY",
+        "YYBPGPR"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 3
+        },
+        {
+          "type": "collectColor",
+          "color": "Y",
+          "count": 36
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 0,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        }
+      ],
+      "hint": "黑色輸送帶每回合結束會自動把那一欄推一格。"
+    },
+    {
+      "id": 52,
+      "name": "順流而下",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 16,
+      "seed": 3957468391,
+      "allowColumnMoves": true,
+      "board": [
+        "YRYRGYY",
+        "YPYGBBP",
+        "R1PRYBY",
+        "YBYRGGY",
+        "B1BBY1P",
+        "YBPGPBY",
+        "YGYYGGP"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 3
+        },
+        {
+          "type": "collectColor",
+          "color": "Y",
+          "count": 48
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        }
+      ],
+      "hint": "先想好輸送帶下一步會把貨箱送到哪裡。"
+    },
+    {
+      "id": 53,
+      "name": "搭便車",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 16,
+      "seed": 1371881711,
+      "allowColumnMoves": true,
+      "board": [
+        "YBPRBPY",
+        "GYBYGGB",
+        "BRBYPYY",
+        "RPPRG11",
+        "PBGBRRY",
+        "GRPGBPG",
+        "Y1RPBGP"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 3
+        },
+        {
+          "type": "collectColor",
+          "color": "P",
+          "count": 29
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        }
+      ],
+      "hint": "輸送帶推完也可能接著連鎖，免費！"
+    },
+    {
+      "id": 54,
+      "name": "五色貨櫃",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 17,
+      "seed": 3384700911,
+      "allowColumnMoves": true,
+      "board": [
+        "YYPRPRG",
+        "YYPPGBY",
+        "RRBYG1Y",
+        "BRGRRPR",
+        "BGP1PBP",
+        "YYGBGGP",
+        "RYYBR11"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 4
+        },
+        {
+          "type": "collectColor",
+          "color": "Y",
+          "count": 38
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 0,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        }
+      ],
+      "hint": "第 5 種顏色：紫色愛心箱。"
+    },
+    {
+      "id": 55,
+      "name": "輸送帶休息站",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 17,
+      "seed": 1091571439,
+      "allowColumnMoves": true,
+      "board": [
+        "GBGPPGY",
+        "GYPPGGY",
+        "1B1GRRG",
+        "GBPPRYY",
+        "YPRYP1R",
+        "PRBRGBB",
+        "1RBRPBR"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 4
+        },
+        {
+          "type": "collectColor",
+          "color": "P",
+          "count": 30
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        }
+      ],
+      "hint": "輕鬆關：看輸送帶幫你出貨。"
+    },
+    {
+      "id": 56,
+      "name": "雙向輸送",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 17,
+      "seed": 3380259311,
+      "allowColumnMoves": true,
+      "board": [
+        "YPYBPYB",
+        "BPRPYGR",
+        "PRRBRGP",
+        "PB1BGPY",
+        "1GGYPPR",
+        "YR1PPYP",
+        "Y1RGGYB"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 4
+        },
+        {
+          "type": "collectColor",
+          "color": "P",
+          "count": 44
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        }
+      ],
+      "hint": "兩條輸送帶方向相反，留意紅色滾筒那端。"
+    },
+    {
+      "id": 57,
+      "name": "交通尖峰",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 17,
+      "seed": 1349373415,
+      "allowColumnMoves": true,
+      "board": [
+        "BPGRBYY",
+        "PBYRPGR",
+        "YPPGYGP",
+        "YGBR1YP",
+        "1RGRR1B",
+        "GR1BBYG",
+        "BYGRRPG"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 4
+        },
+        {
+          "type": "collectColor",
+          "color": "R",
+          "count": 42
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        }
+      ],
+      "hint": "輸送帶也會帶著木箱移動。"
+    },
+    {
+      "id": 58,
+      "name": "分揀中心",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 17,
+      "seed": 3895849703,
+      "allowColumnMoves": true,
+      "board": [
+        "PBRBGRG",
+        "BGYYRGY",
+        "GR1RBBG",
+        "B1PYPPY",
+        "PRGBPP1",
+        "GPRPGRP",
+        "RPGYB1R"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 4
+        },
+        {
+          "type": "collectColor",
+          "color": "G",
+          "count": 43
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        }
+      ],
+      "hint": "把同色貨箱送上輸送帶的路線。"
+    },
+    {
+      "id": 59,
+      "name": "夜間分揀",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 17,
+      "seed": 1620808679,
+      "allowColumnMoves": true,
+      "board": [
+        "GYYGBRP",
+        "BBYRPGR",
+        "BPGYRBB",
+        "GRBYP11",
+        "PY1GBRG",
+        "G1YYPRB",
+        "Y1BPGGY"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 5
+        },
+        {
+          "type": "collectColor",
+          "color": "Y",
+          "count": 44
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        }
+      ],
+      "hint": "輕鬆關：練習預判兩條輸送帶。"
+    },
+    {
+      "id": 60,
+      "name": "輸送帶主任",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 18,
+      "seed": 3908121831,
+      "allowColumnMoves": true,
+      "board": [
+        "RYGRBYG",
+        "YRGGRPY",
+        "1B1YBYR",
+        "YGGRGGR",
+        "PRPR1PP",
+        "RBP1BG1",
+        "BPYYGRY"
+      ],
+      "conveyors": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 5
+        },
+        {
+          "type": "collectColor",
+          "color": "R",
+          "count": 41
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        }
+      ],
+      "hint": "輸送帶章節小考！"
+    },
+    {
+      "id": 76,
+      "name": "鎖鏈登場",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 18,
+      "seed": 2669690879,
+      "allowColumnMoves": true,
+      "board": [
+        "BBYBRYY",
+        "RBYBBYG",
+        "RGpRGBG",
+        "pRYPBPY",
+        "BRGGBrG",
+        "BGPYyGG",
+        "GYBbRRB"
+      ],
+      "locks": [
+        {
+          "r": 2,
+          "c": 3
+        },
+        {
+          "r": 4,
+          "c": 3
+        }
+      ],
+      "objectives": [
+        {
+          "type": "breakIce",
+          "count": 5
+        },
+        {
+          "type": "openLocks",
+          "count": 2
+        },
+        {
+          "type": "collectColor",
+          "color": "B",
+          "count": 32
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "up"
+        }
+      ],
+      "hint": "鎖鏈箱固定不動，但能和同色連線；一連線就解鎖。"
+    },
+    {
+      "id": 77,
+      "name": "繞過鎖頭",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 18,
+      "seed": 521281049,
+      "allowColumnMoves": true,
+      "board": [
+        "RRPPBGG",
+        "bryYYBY",
+        "PBPBGBR",
+        "BGYBBRP",
+        "RGPYpPP",
+        "BPYPPBg",
+        "PYBBGRB"
+      ],
+      "locks": [
+        {
+          "r": 3,
+          "c": 3
+        },
+        {
+          "r": 6,
+          "c": 2
+        }
+      ],
+      "objectives": [
+        {
+          "type": "breakIce",
+          "count": 5
+        },
+        {
+          "type": "openLocks",
+          "count": 2
+        },
+        {
+          "type": "collectColor",
+          "color": "B",
+          "count": 35
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 0,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        }
+      ],
+      "hint": "整排滑動時，貨箱會繞過鎖鏈箱。"
+    },
+    {
+      "id": 78,
+      "name": "冰與鎖",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 18,
+      "seed": 2683599227,
+      "allowColumnMoves": true,
+      "board": [
+        "PRPBGYR",
+        "BgYGPPy",
+        "RRBPRrP",
+        "RGPPRBB",
+        "YGYgGBP",
+        "pPRBYPG",
+        "PPGBGBb"
+      ],
+      "locks": [
+        {
+          "r": 1,
+          "c": 5
+        },
+        {
+          "r": 5,
+          "c": 2
+        }
+      ],
+      "objectives": [
+        {
+          "type": "breakIce",
+          "count": 6
+        },
+        {
+          "type": "openLocks",
+          "count": 2
+        },
+        {
+          "type": "collectColor",
+          "color": "P",
+          "count": 39
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        }
+      ],
+      "hint": "冰凍箱要在旁邊消除，鎖鏈箱要直接連進線裡。"
+    },
+    {
+      "id": 79,
+      "name": "卡住的貨",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 19,
+      "seed": 524803161,
+      "allowColumnMoves": true,
+      "board": [
+        "BGYPPRG",
+        "BBgGyPB",
+        "rPPYGYP",
+        "yRrYPGR",
+        "GgPRBYR",
+        "BBYPRPY",
+        "RPBYBYY"
+      ],
+      "locks": [
+        {
+          "r": 2,
+          "c": 4
+        },
+        {
+          "r": 4,
+          "c": 6
+        },
+        {
+          "r": 5,
+          "c": 5
+        }
+      ],
+      "objectives": [
+        {
+          "type": "breakIce",
+          "count": 6
+        },
+        {
+          "type": "openLocks",
+          "count": 2
+        },
+        {
+          "type": "collectColor",
+          "color": "P",
+          "count": 30
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        }
+      ],
+      "hint": "貨箱掉落時會穿過鎖鏈箱，落到下面的空位。"
+    },
+    {
+      "id": 80,
+      "name": "開鎖休息站",
+      "width": 7,
+      "height": 7,
+      "colors": 5,
+      "moveLimit": 19,
+      "seed": 2661921791,
+      "allowColumnMoves": true,
+      "board": [
+        "RRPPGYR",
+        "YGGYGPG",
+        "BPBGgyG",
+        "PYPGbRR",
+        "GPPYbGB",
+        "PRYRRYY",
+        "PgGGPRp"
+      ],
+      "locks": [
+        {
+          "r": 2,
+          "c": 6
+        },
+        {
+          "r": 3,
+          "c": 0
+        },
+        {
+          "r": 4,
+          "c": 1
+        }
+      ],
+      "objectives": [
+        {
+          "type": "breakIce",
+          "count": 6
+        },
+        {
+          "type": "openLocks",
+          "count": 3
+        },
+        {
+          "type": "collectColor",
+          "color": "G",
+          "count": 33
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        }
+      ],
+      "hint": "輕鬆關：火箭和炸彈也能開鎖。"
+    },
+    {
+      "id": 151,
+      "name": "缺角倉庫",
+      "width": 8,
+      "height": 8,
+      "colors": 4,
+      "moveLimit": 22,
+      "seed": 3194658559,
+      "allowColumnMoves": true,
+      "board": [
+        "##BYRY##",
+        "#RBGBBG#",
+        "RYGBYRYY",
+        "R1GBRBRB",
+        "YYBRG1GY",
+        "BGYYBGGB",
+        "#YRRBRB#",
+        "##1GG1##"
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 4
+        },
+        {
+          "type": "collectColor",
+          "color": "B",
+          "count": 120
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        }
+      ],
+      "hint": "棋盤有破洞！貨箱會繞過破洞滑動和掉落。"
+    },
+    {
+      "id": 152,
+      "name": "中庭花園",
+      "width": 8,
+      "height": 8,
+      "colors": 4,
+      "moveLimit": 23,
+      "seed": 1044414431,
+      "allowColumnMoves": true,
+      "board": [
+        "GYYBYRYB",
+        "BYYRGYYG",
+        "YGB##Bbg",
+        "G1####YG",
+        "YR####R1",
+        "BYG##BGR",
+        "1GyYYBYy",
+        "G1R1YbRG"
+      ],
+      "locks": [
+        {
+          "r": 4,
+          "c": 0
+        },
+        {
+          "r": 7,
+          "c": 4
+        },
+        {
+          "r": 7,
+          "c": 7
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 5
+        },
+        {
+          "type": "breakIce",
+          "count": 5
+        },
+        {
+          "type": "collectColor",
+          "color": "Y",
+          "count": 60
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 7,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 7,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        }
+      ],
+      "hint": "中間的洞把棋盤分成一圈，善用直欄。"
+    },
+    {
+      "id": 153,
+      "name": "柱子迷宮",
+      "width": 8,
+      "height": 8,
+      "colors": 4,
+      "moveLimit": 24,
+      "seed": 3198146931,
+      "allowColumnMoves": true,
+      "board": [
+        "#YGYBRY#",
+        "RBBgRbBB",
+        "1R#YY#g1",
+        "BGRbRG1R",
+        "BRYYGYYB",
+        "RB#BG#YY",
+        "G1RR1gB1",
+        "#RRGBBy#"
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 6
+        },
+        {
+          "type": "breakIce",
+          "count": 6
+        },
+        {
+          "type": "collectColor",
+          "color": "B",
+          "count": 95
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 7,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        }
+      ],
+      "hint": "破洞會切斷連線，換個方向湊。"
+    },
+    {
+      "id": 154,
+      "name": "八角倉庫",
+      "width": 8,
+      "height": 8,
+      "colors": 4,
+      "moveLimit": 25,
+      "seed": 89217997,
+      "allowColumnMoves": true,
+      "board": [
+        "###RY###",
+        "#BRRGYG#",
+        "GGBGRB1R",
+        "1RG1RG1G",
+        "GYBYG1GB",
+        "YGYR1RRG",
+        "#YGGYR1#",
+        "###BB###"
+      ],
+      "locks": [
+        {
+          "r": 4,
+          "c": 1
+        },
+        {
+          "r": 5,
+          "c": 1
+        }
+      ],
+      "conveyors": [
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        }
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 7
+        },
+        {
+          "type": "openLocks",
+          "count": 2
+        },
+        {
+          "type": "collectColor",
+          "color": "G",
+          "count": 150
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        }
+      ],
+      "hint": "角落的排比較短，滑起來節奏不同。"
+    },
+    {
+      "id": 155,
+      "name": "大結局",
+      "width": 8,
+      "height": 8,
+      "colors": 4,
+      "moveLimit": 22,
+      "seed": 1064236598,
+      "allowColumnMoves": true,
+      "board": [
+        "BYGGRYBB",
+        "G#ByYB#R",
+        "BYBB1YRB",
+        "RGR##GRr",
+        "1BR##BGB",
+        "G11g11Bg",
+        "r#yBGG#R",
+        "11RBbBBy"
+      ],
+      "objectives": [
+        {
+          "type": "clearCrates",
+          "count": 8
+        },
+        {
+          "type": "breakIce",
+          "count": 8
+        },
+        {
+          "type": "collectColor",
+          "color": "B",
+          "count": 77
+        }
+      ],
+      "witnessMoves": [
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        }
+      ],
+      "hint": "破洞、木箱、冰塊一次到齊！"
     }
   ]
 }

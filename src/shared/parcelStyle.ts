@@ -1,21 +1,22 @@
 /** Single source for parcel colours + stamp symbols, shared by the 3D textures and DOM HUD icons. */
 import type { Color } from '../game/engine';
 
+/** v2.2 "Kraft & Ink": vintage postage-stamp inks (muted, warm, still clearly apart in hue + value). */
 export const PARCEL_HEX: Record<Color, string> = {
-  R: '#EF7279',
-  B: '#65B8E9',
-  G: '#72CBB1',
-  Y: '#F1C66C',
-  P: '#B394E8',
+  R: '#E2654B',
+  B: '#4A86C5',
+  G: '#5FA97C',
+  Y: '#F0B83C',
+  P: '#9C6EBB',
 };
 
 /** Darker tint used for symbol outlines so white stamps stay readable (esp. on yellow). */
 export const PARCEL_INK: Record<Color, string> = {
-  R: '#B8434C',
-  B: '#2E7FB3',
-  G: '#2F8F74',
-  Y: '#B7862A',
-  P: '#6E4FB4',
+  R: '#8E3424',
+  B: '#22507F',
+  G: '#2F6B49',
+  Y: '#94651A',
+  P: '#5A3A78',
 };
 
 export const PARCEL_NAME: Record<Color, string> = {

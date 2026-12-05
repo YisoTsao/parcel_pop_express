@@ -164,3 +164,60 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 .move-bonus .coin.pop { animation: coin-pop 0.32s ease-out; }
 @keyframes coin-pop { 0% { transform: translateY(14px) scale(0.4); opacity: 0; } 70% { transform: translateY(-4px) scale(1.25); opacity: 1; } 100% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .move-bonus .coin.pop { animation: none; } }
+
+/* =====================================================================
+   v2.2 "Kraft & Ink" skin (ART_DIRECTION §0): paper cards with ink borders and
+   hard printed shadows on a kraft-paper desk. No blur glows, no glossy gradients.
+   ===================================================================== */
+.bg {
+  background-color: #e8d2a8;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.23 0 0 0 0 0.16 0 0 0 0 0.13 0 0 0 0.22 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"),
+    repeating-linear-gradient(0deg, transparent 0 31px, rgba(58, 42, 34, 0.06) 31px 32px),
+    radial-gradient(120% 80% at 50% 0%, #f1e0bd 0%, #e2c597 70%, #d6b582 100%);
+}
+.bg .cloud, .bg .hill { display: none; }
+.card, .modal, .level-card {
+  background: var(--paper);
+  border: 2.5px solid var(--ink);
+  box-shadow: var(--hard-shadow);
+}
+.card.goals { transform: rotate(-0.6deg); }
+.card.moves { transform: rotate(0.8deg); }
+.pill { background: var(--ink); color: var(--paper); letter-spacing: 0.5px; }
+.goal { background: #fffaf0; border: 1.5px dashed rgba(58, 42, 34, 0.45); }
+.goal.done { background: #e4f1e6; border-style: solid; border-color: var(--green); }
+.goal .check { background: var(--green); border: 2px solid var(--ink); box-shadow: none; }
+.btn, .icon-btn {
+  border: 2.5px solid var(--ink);
+  box-shadow: var(--hard-shadow);
+}
+.btn:active, .icon-btn:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 rgba(58, 42, 34, 0.85); }
+.btn.primary { background: var(--cta); color: #fff8ec; box-shadow: var(--hard-shadow); text-shadow: 1px 1px 0 var(--cta-ink); }
+.btn.secondary, .icon-btn { background: var(--paper); }
+.btn.ghost { background: rgba(246, 238, 220, 0.75); border-style: dashed; box-shadow: none; }
+.row-arrow {
+  background: var(--paper);
+  color: var(--ink);
+  border: 2.5px solid var(--ink);
+  box-shadow: 2px 3px 0 rgba(58, 42, 34, 0.85);
+}
+.hint { background: var(--paper); border: 1.5px solid var(--ink); color: var(--ink); transform: rotate(-0.5deg); }
+.topbar h1 { color: var(--ink); text-shadow: 2px 2px 0 var(--paper); }
+.combo-toast { color: var(--paper); -webkit-text-stroke: 2px var(--ink); text-shadow: 3px 4px 0 var(--ink); }
+.combo-toast.c3, .combo-toast.c4 { color: #ffe07a; -webkit-text-stroke-color: var(--ink); text-shadow: 3px 4px 0 var(--ink); }
+.modal-backdrop { background: rgba(58, 42, 34, 0.42); }
+.ribbon { background: var(--cta); border: 2.5px solid var(--ink); box-shadow: var(--hard-shadow); }
+.result.lost .ribbon { background: #9a8a80; box-shadow: var(--hard-shadow); }
+.stamp { border-color: var(--green); color: var(--green); background: var(--paper); box-shadow: 2px 2px 0 rgba(58, 42, 34, 0.5); }
+.stats div { background: #fffaf0; border: 1.5px dashed rgba(58, 42, 34, 0.45); }
+.seg { background: #fffaf0; border: 1.5px solid var(--ink); }
+.seg button.on { background: var(--ink); color: var(--paper); }
+.level-card .lv-num { background: var(--ink); color: var(--paper); border-radius: 10px; }
+.level-card:nth-child(odd), .level-grid li:nth-child(odd) .level-card { transform: rotate(-0.5deg); }
+.level-grid li:nth-child(even) .level-card { transform: rotate(0.4deg); }
+.level-card.done { border-color: var(--green); }
+.level-card .badge { background: var(--green); border: 2px solid var(--ink); }
+.level-card .lv-mech { font-size: 11px; font-weight: 800; color: var(--paper); background: var(--cta-ink); border-radius: 6px; padding: 1px 6px; margin-left: 4px; }
+.logo h1 { color: var(--cta); text-shadow: 2px 2px 0 var(--paper), -2px -2px 0 var(--paper), 2px -2px 0 var(--paper), -2px 2px 0 var(--paper), 4px 6px 0 var(--ink); }
+.logo .en { color: var(--ink); }

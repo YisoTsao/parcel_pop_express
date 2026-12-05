@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { LEVELS } from '../../src/game/data/levels';
-import { applyMove, boardToRows, createGameState, levelMoves, xorshift32 } from '../../src/game/engine';
+import { applyMove, boardToRows, createGameState, levelMoves, stateMoves, xorshift32 } from '../../src/game/engine';
 import { generateLevel, levelProfile } from '../../src/game/levelgen';
 import { boardToWorld, worldToCell } from '../../src/game/render3d/coords';
 import { decideSwipe } from '../../src/game/render3d/gesture';
@@ -22,7 +22,8 @@ describe('presenter timeline follows engine events exactly', () => {
         let grid = gridFromBoard(s.board, ids);
         while (s.status === 'ready') {
           rnd = xorshift32(rnd);
-          const { nextState, events } = applyMove(s, moves[rnd % moves.length]!);
+          const ms = stateMoves(s, moves);
+          const { nextState, events } = applyMove(s, ms[rnd % ms.length]!);
           const t = buildTimeline(grid, events, ids);
           expect(gridRows(t.grid)).toEqual(boardToRows(nextState.board));
           expect(new Set(t.grid.flat().map((p) => p!.id)).size).toBe(lv.width * lv.height);

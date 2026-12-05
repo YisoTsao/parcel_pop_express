@@ -30,7 +30,13 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
   const session = useGame((s) => s.session);
   useEffect(() => {
     const g = useGame.getState().game;
-    if (g) view.reset(g.board);
+    if (g) {
+      view.configure({
+        conveyors: g.conveyors,
+        goalColors: g.objectives.flatMap((o) => (o.type === 'collectColor' ? [o.color] : [])),
+      });
+      view.reset(g.board);
+    }
   }, [session, view]);
 
   // Play a committed turn.

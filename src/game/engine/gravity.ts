@@ -1,20 +1,30 @@
+import { isFixed } from './board';
 import { nextColor } from './rng';
 import type { Board, Cell, FallStep, SpawnStep, StableBoard } from './types';
 
-/** Per-column gravity: every tile (parcels and crates) compresses down keeping order (GAME_RULES §4). */
+/**
+ * Per-column gravity: every movable tile (parcels and crates) compresses down keeping order (GAME_RULES §6).
+ * v2.2: holes and locked parcels are fixed; tiles drop past them onto the next free slot below.
+ */
 export function applyGravity(board: Board): { board: Board; falls: FallStep[] } {
   const h = board.length;
   const w = board[0]?.length ?? 0;
   const out: Board = Array.from({ length: h }, () => new Array<Cell>(w).fill(null));
   const falls: FallStep[] = [];
   for (let c = 0; c < w; c++) {
-    let write = h - 1;
+    const slots: number[] = [];
     for (let r = h - 1; r >= 0; r--) {
+      const t = board[r]![c] ?? null;
+      if (isFixed(t)) out[r]![c] = t;
+      else slots.push(r);
+    }
+    let write = 0;
+    for (const r of slots) {
       const t = board[r]![c];
       if (!t) continue;
-      out[write]![c] = t;
-      if (write !== r) falls.push({ from: { r, c }, to: { r: write, c } });
-      write--;
+      const to = slots[write++]!;
+      out[to]![c] = t;
+      if (to !== r) falls.push({ from: { r, c }, to: { r: to, c } });
     }
   }
   return { board: out, falls };

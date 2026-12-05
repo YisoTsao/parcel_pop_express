@@ -2,7 +2,9 @@
  * Pure rule types for rules v2.0.0 (GAME_RULES.md is the authority).
  * Nothing in game/engine may import React, Three or DOM APIs.
  */
-export const RULE_VERSION = '2.1.0' as const;
+export const RULE_VERSION = '2.2.0' as const;
+/** Level files written for these versions load unchanged (v2.2 only adds optional fields). */
+export const COMPATIBLE_RULE_VERSIONS = ['2.1.0', '2.2.0'] as const;
 /** Default board size (v2.0 levels). v2.1 levels may be 5..8 wide/high. */
 export const BOARD_SIZE = 6;
 export const MIN_BOARD = 5;
@@ -23,13 +25,19 @@ export interface ParcelTile {
   special?: Special;
   /** Frozen parcels move and fall but never match until thawed. */
   ice?: boolean;
+  /** v2.2 locked (chained) parcel: pinned in place (no shift, no fall), still matches; a match or blast opens the lock. */
+  lock?: boolean;
 }
 export interface CrateTile {
   kind: 'crate';
   /** Remaining hits (1 or 2). Removed at 0. */
   hp: number;
 }
-export type Tile = ParcelTile | CrateTile;
+/** v2.2 irregular boards: a hole in the board. Never moves, matches, falls or refills. */
+export interface VoidTile {
+  kind: 'void';
+}
+export type Tile = ParcelTile | CrateTile | VoidTile;
 export type Cell = Tile | null;
 /** board[r][c]; r=0 top row, c=0 left column. */
 export type Board = Cell[][];
@@ -51,7 +59,8 @@ export interface Pos {
 export type Objective =
   | { type: 'collectColor'; color: Color; count: number }
   | { type: 'clearCrates'; count: number }
-  | { type: 'breakIce'; count: number };
+  | { type: 'breakIce'; count: number }
+  | { type: 'openLocks'; count: number };
 export type ObjectiveType = Objective['type'];
 
 export interface LevelDefinition {
@@ -65,8 +74,12 @@ export interface LevelDefinition {
   moveLimit: number;
   seed: number;
   allowColumnMoves: boolean;
-  /** `height` strings × `width` tokens: R/B/G/Y/P parcel, lowercase = frozen parcel, 1/2 tape crate with that many hits. */
+  /** `height` strings × `width` tokens: R/B/G/Y/P parcel, lowercase = frozen parcel, 1/2 tape crate with that many hits, `#` = hole (v2.2). */
   board: string[];
+  /** v2.2: cells holding a locked parcel (must be plain, non-frozen parcels). */
+  locks?: Pos[];
+  /** v2.2: automatic belts. After the player's turn settles (and the level is not yet won) every belt shifts one cell, in list order, then the board resolves again. */
+  conveyors?: Move[];
   objectives: Objective[];
   /** Test-only witness. Runtime never uses it to help the player. */
   witnessMoves: Move[];
@@ -87,6 +100,7 @@ export interface Progress {
   collected: ColorCount;
   cratesCleared: number;
   iceBroken: number;
+  locksOpened: number;
 }
 
 export interface ObjectiveProgress {
@@ -107,6 +121,7 @@ export interface GameState {
   moveLimit: number;
   remainingMoves: number;
   allowColumnMoves: boolean;
+  conveyors: Move[];
   objectives: Objective[];
   progress: Progress;
   rngState: number;
@@ -156,7 +171,10 @@ export type TurnEvent =
       /** Crates hit this round with their hp afterwards (0 = destroyed). */
       crateHits: { pos: Pos; hp: number }[];
       thawed: Pos[];
+      /** v2.2: locked parcels opened this round (they stay on the board). */
+      unlocked: Pos[];
     }
+  | { type: 'CONVEYOR_SHIFTED'; turn: number; moves: Move[] }
   | { type: 'CELLS_FELL'; turn: number; cascadeIndex: number; falls: FallStep[] }
   | { type: 'CELLS_SPAWNED'; turn: number; cascadeIndex: number; spawns: SpawnStep[] }
   | { type: 'OBJECTIVES_UPDATED'; turn: number; progress: Progress; objectives: ObjectiveProgress[] }

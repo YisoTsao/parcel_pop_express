@@ -1,7 +1,8 @@
 import { useLayoutEffect } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { boardToWorld, PARCEL_H, setBoardDims } from './coords';
+import { boardToWorld, PARCEL_H, setBoardDims, setViewAspect } from './coords';
+import { propsLayout } from './props';
 import { useLayout } from './layoutStore';
 import { useGame } from '../state/gameStore';
 
@@ -39,13 +40,17 @@ export function CameraRig() {
     const inv = camera.matrixWorldInverse;
     let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
     const v = new THREE.Vector3();
-    for (const x of [-HX, HX])
-      for (const y of [-0.5, PARCEL_H + 0.05])
-        for (const z of [-HZ, HZ]) {
-          v.set(x, y, z).applyMatrix4(inv);
-          minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
-          minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
-        }
+    const aspect = size.width / Math.max(1, size.height);
+    setViewAspect(aspect);
+    const pts: THREE.Vector3[] = [];
+    for (const x of [-HX, HX]) for (const y of [-0.5, PARCEL_H + 0.05]) for (const z of [-HZ, HZ]) pts.push(new THREE.Vector3(x, y, z));
+    // the truck and the cat must stay in frame too (they are part of the scene, not decoration to crop)
+    pts.push(...propsLayout(W, H, aspect).bounds);
+    for (const p of pts) {
+      v.copy(p).applyMatrix4(inv);
+      minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
+      minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y);
+    }
     const needW = maxX - minX + SIDE_MARGIN * 2;
     const needH = maxY - minY + VERT_MARGIN * 2;
     const zoom = Math.max(10, Math.min(size.width / needW, size.height / needH));

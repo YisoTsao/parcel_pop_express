@@ -29,6 +29,9 @@ export function LevelSelect() {
                     ↕
                   </span>
                 )}
+                {!!l.conveyors?.length && <span className="lv-mech">輸送帶</span>}
+                {!!l.locks?.length && <span className="lv-mech">鎖鏈</span>}
+                {l.board.some((r) => r.includes('#')) && <span className="lv-mech">破洞</span>}
               </span>
               {done.includes(l.id) && <span className="badge" aria-label="已通關">✓</span>}
             </button>

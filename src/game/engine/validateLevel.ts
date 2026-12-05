@@ -1,9 +1,9 @@
 import { countTiles, parseToken } from './board';
 import { findMatches } from './findMatches';
 import { isValidSeed } from './rng';
-import { isValidMove, replay } from './applyMove';
+import { isValidMove, lineCanShift, replay } from './applyMove';
 import { objectiveKey } from './objectives';
-import { COLORS, DEFAULT_COLOR_COUNT, MAX_BOARD, MAX_COLORS, MIN_BOARD, MIN_COLORS, RULE_VERSION, type LevelDefinition, type LevelFile, type StableBoard } from './types';
+import { COLORS, COMPATIBLE_RULE_VERSIONS, DEFAULT_COLOR_COUNT, MAX_BOARD, MAX_COLORS, MIN_BOARD, MIN_COLORS, type LevelDefinition, type LevelFile, type Move, type StableBoard } from './types';
 
 export interface LevelIssue {
   levelId: number | null;
@@ -43,15 +43,48 @@ export function validateLevel(raw: unknown, opts: { checkWitness?: boolean } = {
       if (typeof row !== 'string' || row.length !== W) {
         bad(`board[${r}]`, `must be a ${W}-char string`);
         ok = false;
-      } else if (![...row].every((ch) => parseToken(ch) && (/[12]/.test(ch) || palette.has(ch.toUpperCase())))) {
-        bad(`board[${r}]`, `only ${[...palette].join('/')} (lowercase = frozen), 1/2 (tape crate) allowed`);
+      } else if (![...row].every((ch) => parseToken(ch) && (/[12#]/.test(ch) || palette.has(ch.toUpperCase())))) {
+        bad(`board[${r}]`, `only ${[...palette].join('/')} (lowercase = frozen), 1/2 (tape crate), # (hole) allowed`);
         ok = false;
       }
     });
     if (ok) {
       grid = (raw.board as string[]).map((s) => [...s].map((ch) => parseToken(ch)!));
+      const holes = countTiles(grid, (t) => t.kind === 'void');
+      if (holes > (W * H) / 3) bad('board', 'at most a third of the cells may be holes');
+      // v2.2 locks
+      if (raw.locks !== undefined) {
+        if (!Array.isArray(raw.locks)) bad('locks', 'must be an array of {r,c}');
+        else {
+          const seenLock = new Set<string>();
+          raw.locks.forEach((p, i) => {
+            const t = isObj(p) && Number.isInteger(p.r) && Number.isInteger(p.c) ? grid![p.r as number]?.[p.c as number] : undefined;
+            if (!t || t.kind !== 'parcel' || t.ice) return bad(`locks[${i}]`, 'must point at a plain (non-frozen) parcel');
+            const k = `${p.r},${p.c}`;
+            if (seenLock.has(k)) bad(`locks[${i}]`, 'duplicate lock');
+            seenLock.add(k);
+            t.lock = true;
+          });
+        }
+      }
       const m = findMatches(grid);
       if (m.length > 0) bad('board', `initial board has ${m.length} matched cells (must be stable)`);
+    }
+  }
+
+  // v2.2 conveyors: any row/column (columns are allowed even when the player cannot slide columns)
+  if (raw.conveyors !== undefined) {
+    if (!Array.isArray(raw.conveyors) || raw.conveyors.length > 4) bad('conveyors', 'must be an array of at most 4 belts');
+    else {
+      const seenBelt = new Set<string>();
+      raw.conveyors.forEach((m, i) => {
+        if (!isValidMove(m, true, W, H)) return bad(`conveyors[${i}]`, 'must be {line,index,direction} inside the board');
+        const mv = m as Move;
+        const k = `${mv.line}${mv.index}`;
+        if (seenBelt.has(k)) bad(`conveyors[${i}]`, 'one belt per line');
+        seenBelt.add(k);
+        if (grid && !lineCanShift(grid, mv)) bad(`conveyors[${i}]`, 'belt line needs at least 2 movable cells');
+      });
     }
   }
 
@@ -66,10 +99,13 @@ export function validateLevel(raw: unknown, opts: { checkWitness?: boolean } = {
       } else if (o.type === 'clearCrates') {
         if (grid && typeof o.count === 'number' && o.count > countTiles(grid, (t) => t.kind === 'crate'))
           bad(`objectives[${i}].count`, 'more crates required than exist on the board');
+      } else if (o.type === 'openLocks') {
+        if (grid && typeof o.count === 'number' && o.count > countTiles(grid, (t) => t.kind === 'parcel' && !!t.lock))
+          bad(`objectives[${i}].count`, 'more locks required than exist on the board');
       } else if (o.type === 'breakIce') {
         if (grid && typeof o.count === 'number' && o.count > countTiles(grid, (t) => t.kind === 'parcel' && !!t.ice))
           bad(`objectives[${i}].count`, 'more ice required than exists on the board');
-      } else return bad(`objectives[${i}]`, 'type must be collectColor | clearCrates | breakIce');
+      } else return bad(`objectives[${i}]`, 'type must be collectColor | clearCrates | breakIce | openLocks');
       const k = objectiveKey(o as never);
       if (seen.has(k)) bad(`objectives[${i}]`, 'duplicate objective');
       seen.add(k);
@@ -101,7 +137,8 @@ export function validateLevel(raw: unknown, opts: { checkWitness?: boolean } = {
 export function validateLevelFile(raw: unknown, opts: { checkWitness?: boolean } = {}): LevelIssue[] {
   if (!isObj(raw)) return [{ levelId: null, field: '(root)', message: 'file must be an object' }];
   const issues: LevelIssue[] = [];
-  if (raw.ruleVersion !== RULE_VERSION) issues.push({ levelId: null, field: 'ruleVersion', message: `must be ${RULE_VERSION}` });
+  if (!(COMPATIBLE_RULE_VERSIONS as readonly unknown[]).includes(raw.ruleVersion))
+    issues.push({ levelId: null, field: 'ruleVersion', message: `must be one of ${COMPATIBLE_RULE_VERSIONS.join(', ')}` });
   if (!Array.isArray(raw.levels) || raw.levels.length === 0) {
     issues.push({ levelId: null, field: 'levels', message: 'must be a non-empty array' });
     return issues;

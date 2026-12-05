@@ -12,6 +12,8 @@ import {
   COLORS,
   createGameState,
   levelMoves,
+  stateMoves,
+  objectiveHave,
   objectivesMet,
   replay,
   solve,
@@ -34,8 +36,7 @@ export interface PolicyOptions {
 }
 
 function need(o: Objective, p: Progress): number {
-  const have = o.type === 'collectColor' ? p.collected[o.color] : o.type === 'clearCrates' ? p.cratesCleared : p.iceBroken;
-  return Math.max(0, o.count - have);
+  return Math.max(0, o.count - objectiveHave(o, p));
 }
 
 /**
@@ -48,6 +49,7 @@ export function blindGreedyMove(state: GameState, moves: Move[], opts: PolicyOpt
   const wantColor = new Set<Color>(open.flatMap((o) => (o.type === 'collectColor' ? [o.color] : [])));
   const wantCrates = open.some((o) => o.type === 'clearCrates');
   const wantIce = open.some((o) => o.type === 'breakIce');
+  const wantLocks = open.some((o) => o.type === 'openLocks');
   const probe: GameState = { ...state, rngState: DECOY_RNG, remainingMoves: Math.max(2, state.remainingMoves) };
   let best = moves[0]!;
   let bestV = -Infinity;
@@ -61,6 +63,7 @@ export function blindGreedyMove(state: GameState, moves: Move[], opts: PolicyOpt
       v += first.crateHits.length * (wantCrates ? 2.5 : 0.3);
       v += first.thawed.length * (wantIce ? 2.5 : 0.3);
       v += first.blasts.length * 0.5;
+      v += first.unlocked.length * (wantLocks ? 2.5 : 0.3);
     }
     if (v > bestV) {
       bestV = v;
@@ -87,7 +90,7 @@ export function playBlind(level: LevelDefinition, opts: PolicyOptions & { untilE
   let st = createGameState(lv);
   const path: Move[] = [];
   while (st.status === 'ready') {
-    const m = blindGreedyMove(st, moves, opts);
+    const m = blindGreedyMove(st, stateMoves(st, moves), opts);
     path.push(m);
     st = applyMove(st, m).nextState;
   }
@@ -126,7 +129,8 @@ export function randomWinRate(level: LevelDefinition, runs: number): number {
     let st = createGameState(level);
     while (st.status === 'ready') {
       s = xorshift32(s);
-      st = applyMove(st, moves[s % moves.length]!).nextState;
+      const ms = stateMoves(st, moves);
+      st = applyMove(st, ms[s % ms.length]!).nextState;
     }
     if (st.status === 'won') wins++;
   }
@@ -150,7 +154,7 @@ export interface ObjectiveSupply {
 export function objectiveSupply(level: LevelDefinition): ObjectiveSupply[] {
   const tokens = level.board.join('');
   return level.objectives.map((o) => {
-    let onBoard = 0;
+    let onBoard = o.type === 'openLocks' ? (level.locks?.length ?? 0) : 0;
     for (const ch of tokens) {
       if (o.type === 'collectColor' && ch.toUpperCase() === o.color) onBoard++;
       else if (o.type === 'clearCrates' && (ch === '1' || ch === '2')) onBoard++;

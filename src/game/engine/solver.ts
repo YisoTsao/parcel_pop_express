@@ -1,6 +1,6 @@
-import { applyMove, createGameState, levelMoves } from './applyMove';
+import { applyMove, createGameState, levelMoves, stateMoves } from './applyMove';
 import { boardToRows } from './board';
-import { objectivesMet } from './objectives';
+import { objectiveHave, objectivesMet } from './objectives';
 import type { GameState, LevelDefinition, Move, Objective, Progress } from './types';
 
 export interface SolveLimits {
@@ -16,7 +16,7 @@ export type SolveResult =
 
 function capped(objs: Objective[], p: Progress): string {
   return objs
-    .map((o) => Math.min(o.type === 'collectColor' ? p.collected[o.color] : o.type === 'clearCrates' ? p.cratesCleared : p.iceBroken, o.count))
+    .map((o) => Math.min(objectiveHave(o, p), o.count))
     .join(',');
 }
 
@@ -46,7 +46,7 @@ export function solve(level: LevelDefinition, limits: SolveLimits = {}): SolveRe
         depthCut = true;
         continue;
       }
-      for (const m of moves) {
+      for (const m of stateMoves(node.state, moves)) {
         visited++;
         if (visited > maxNodes) return { status: 'unknown', reason: 'nodeLimit', visited };
         if ((visited & 255) === 0 && Date.now() - t0 > maxMs) return { status: 'unknown', reason: 'timeout', visited };
@@ -69,7 +69,7 @@ export function solve(level: LevelDefinition, limits: SolveLimits = {}): SolveRe
 export function remainingNeed(s: GameState): number {
   let need = 0;
   for (const o of s.objectives) {
-    const h = o.type === 'collectColor' ? s.progress.collected[o.color] : o.type === 'clearCrates' ? s.progress.cratesCleared : s.progress.iceBroken;
+    const h = objectiveHave(o, s.progress);
     const w = o.type === 'collectColor' ? 1 : 3;
     need += Math.max(0, o.count - h) * w;
   }
@@ -87,7 +87,7 @@ export function beamSearch(level: LevelDefinition, width = 200): Move[] | null {
     const seen = new Set<string>();
     const cand: { state: GameState; path: Move[]; score: number }[] = [];
     for (const node of beam) {
-      for (const m of moves) {
+      for (const m of stateMoves(node.state, moves)) {
         const { nextState } = applyMove(node.state, m);
         const path = [...node.path, m];
         if (nextState.status === 'won' || objectivesMet(nextState.objectives, nextState.progress)) return path;
