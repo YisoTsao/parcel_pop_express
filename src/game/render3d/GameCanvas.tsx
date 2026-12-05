@@ -1,57 +1,75 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { useEffect, useRef, useState } from 'react';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
-import { PARCEL_H } from './coords';
 import * as THREE from 'three';
+import { PARCEL_H } from './coords';
 import { useGame } from '../state/gameStore';
 import { BoardScene } from './BoardScene';
 import { CameraRig } from './CameraRig';
 import { LightingRig } from './LightingRig';
-import { QUALITY } from './quality';
+import { QUALITY, type Quality3D } from './quality';
+import { Scenery } from './Scenery';
+import { InkPost } from './InkPost';
+import { themeFor } from '../../shared/theme';
 
-export function hasWebGL(): boolean {
-  try {
-    const c = document.createElement('canvas');
-    return !!(c.getContext('webgl2') || c.getContext('webgl'));
-  } catch {
-    return false;
-  }
+/**
+ * Drops the device pixel ratio one step when the frame rate stays low (keeps phones smooth),
+ * never above the quality tier's cap. Measures with plain counters: no React state per frame.
+ */
+function AdaptiveDpr({ max }: { max: number }) {
+  const setDpr = useThree((s) => s.setDpr);
+  const acc = useRef({ t: 0, n: 0, dpr: Math.min(max, window.devicePixelRatio || 1) });
+  useFrame((_, dt) => {
+    const a = acc.current;
+    a.t += dt;
+    a.n++;
+    if (a.t < 2.5) return;
+    const fps = a.n / a.t;
+    a.t = 0;
+    a.n = 0;
+    (window as unknown as { __ppeFps?: number }).__ppeFps = fps;
+    if (fps < 42 && a.dpr > 1) {
+      a.dpr = Math.max(1, a.dpr - 0.25);
+      setDpr(a.dpr);
+    }
+  });
+  return null;
 }
 
-/** The only WebGL surface: board, parcels, particles. All text/HUD lives in the DOM. */
-export function GameCanvas() {
+/**
+ * The only WebGL surface: a full-screen stage (scenery, tray, parcels, props, particles).
+ * All text/HUD lives in the DOM above it. Loaded lazily, so menus never download Three.js.
+ */
+export function GameCanvas({ onFallback }: { onFallback(): void }) {
   const quality = useGame((s) => s.save.graphicsQuality);
   const reducedMotion = useGame((s) => s.save.reducedMotion);
-  const profile = QUALITY[quality];
+  const parallax = useGame((s) => s.save.parallax);
+  const levelId = useGame((s) => s.levelId);
+  const daily = useGame((s) => s.dailyDate);
+  const q: Quality3D = quality === '2d' ? 'medium' : quality;
+  const profile = QUALITY[q];
+  const theme = themeFor(levelId, daily);
   const [lost, setLost] = useState(false);
   const [key, setKey] = useState(0);
-  const supported = useMemo(() => hasWebGL(), []);
 
-  const canvasKey = `${key}-${quality}`;
+  const canvasKey = `${key}-${q}`;
   const liveKey = useRef(canvasKey);
   liveKey.current = canvasKey;
   useEffect(() => setLost(false), [canvasKey]);
 
-  if (!supported) {
-    return (
-      <div className="gl-fallback" role="alert">
-        <p>這個瀏覽器或裝置無法啟用 WebGL，3D 棋盤無法顯示。</p>
-        <p>請改用新版 Chrome / Safari / Edge，或開啟硬體加速後重新整理。</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="canvas-wrap" data-testid="board-canvas">
+    <div className="canvas-wrap" data-testid="board-canvas" data-theme={theme}>
       <Canvas
         key={canvasKey}
         orthographic
         shadows={profile.shadowMap > 0 ? { type: THREE.PCFSoftShadowMap } : false}
         dpr={profile.dpr}
-        gl={{ antialias: profile.antialias, alpha: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.0 }}
-        camera={{ position: [0, 9.5, 8.6], zoom: 40, near: 0.1, far: 100 }}
+        gl={{ antialias: profile.antialias && !profile.inkPost, alpha: false, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.0 }}
+        camera={{ position: [0, 9.5, 8.6], zoom: 40, near: 0.1, far: 200 }}
         onCreated={({ gl }) => {
           const mine = canvasKey;
+          // read-only perf probe for E2E / perf logs (same gate as window.__ppe)
+          if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) (window as unknown as { __ppeGl?: unknown }).__ppeGl = gl;
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
             // R3F force-loses the old context when a Canvas is replaced (quality change); ignore that.
@@ -60,20 +78,31 @@ export function GameCanvas() {
         }}
       >
         <CameraRig />
-        <LightingRig profile={profile} />
+        <LightingRig profile={profile} theme={theme} />
+        <Scenery theme={theme} profile={profile} reducedMotion={reducedMotion} parallax={parallax} />
         <BoardScene profile={profile} reducedMotion={reducedMotion} />
         {profile.contactShadows && (
-          <ContactShadows position={[0, 0.006, 0]} scale={6.4} resolution={512} far={PARCEL_H * 1.6} blur={1.6} opacity={0.5} color="#6b4a2b" />
+          <ContactShadows position={[0, 0.006, 0]} scale={9} resolution={512} far={PARCEL_H * 1.6} blur={1.6} opacity={0.5} color="#6b4a2b" />
         )}
+        <AdaptiveDpr max={profile.dpr[1]} />
+        {profile.inkPost && <InkPost />}
       </Canvas>
+      {!profile.inkPost && quality !== 'low' && <div className="paper-grain" aria-hidden />}
       {lost && (
         <div className="gl-fallback overlay" role="alert">
           <p>顯示卡繪圖中斷（WebGL context lost）。</p>
-          <button className="btn primary" onClick={() => setKey((k) => k + 1)}>
-            重新載入棋盤
-          </button>
+          <div className="modal-actions">
+            <button className="btn primary" onClick={() => setKey((k) => k + 1)}>
+              重新載入 3D
+            </button>
+            <button className="btn secondary" onClick={onFallback}>
+              改用 2D 省電版
+            </button>
+          </div>
         </div>
       )}
     </div>
   );
 }
+
+export default GameCanvas;

@@ -17,6 +17,12 @@ import { STAMP_VARIANTS } from './assets';
 import { ConveyorView } from './conveyor';
 import { INK, KRAFT, hash01, inkRoundRect, makeCanvas, outlineMaterial, outlined, paperGrain, toTexture, toon, vrand, wobblyLine } from './handcraft';
 import { Cat, propsLayout, Truck } from './props';
+import { FxSystem } from './fx';
+import { InstanceBatcher } from './batcher';
+import { makeDissolve, type Dissolvable } from './dissolve';
+import { kickCamera } from './cameraFx';
+import { buzz } from '../../shared/haptics';
+import { sceneryHandle } from './Scenery';
 
 interface Piece {
   id: number;
@@ -24,6 +30,12 @@ interface Piece {
   group: THREE.Group;
   /** Per-piece hand-placed jitter lives here so animations can own group.rotation. */
   inner: THREE.Group;
+  /** Batched parts (body, outline, lid, label): drawn through the InstanceBatcher unless `solo`. */
+  core: THREE.Group;
+  solo: boolean;
+  /** Would match if the current drag were released: jitter + vermilion ink edge. */
+  hot: boolean;
+  dissolve: Dissolvable[] | null;
   box: THREE.Mesh;
   outline: THREE.Mesh;
   chain: THREE.Mesh;
@@ -34,7 +46,6 @@ interface Piece {
   badge: THREE.Mesh;
   ice: THREE.Mesh;
   frost: THREE.Mesh;
-  glow: THREE.Mesh;
 }
 
 export type DragLine = { line: 'row' | 'col'; index: number };
@@ -49,8 +60,41 @@ export interface PlayHooks {
 const CRATE_HEX = '#B98552';
 const ICE_HEX = '#D8F6FF';
 const BEAM_POOL = 6;
+const STAMP_POOL = 24;
+const HOT_INK = '#D2452C';
 
-const PARTICLE_POOL = 160;
+/** Postmark stamp slammed on a cleared parcel: double ring + date bars + check, in ink red. */
+function postmarkTexture(): THREE.CanvasTexture {
+  const S = 128;
+  const [cv, ctx] = makeCanvas(S);
+  const rnd = vrand(4242);
+  ctx.strokeStyle = HOT_INK;
+  ctx.fillStyle = HOT_INK;
+  ctx.lineCap = ctx.lineJoin = 'round';
+  const ring = (r: number, w: number) => {
+    const pts: [number, number][] = [];
+    for (let i = 0; i <= 36; i++) {
+      const a = (i / 36) * Math.PI * 2;
+      pts.push([S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r]);
+    }
+    ctx.lineWidth = w;
+    wobblyLine(ctx, pts, rnd, 2.5);
+    ctx.stroke();
+  };
+  ring(56, 7);
+  ring(44, 3);
+  ctx.lineWidth = 10;
+  wobblyLine(ctx, [[38, 66], [56, 84], [92, 44]], rnd, 2);
+  ctx.stroke();
+  // worn ink: knock holes out of the print
+  ctx.globalCompositeOperation = 'destination-out';
+  for (let i = 0; i < 70; i++) {
+    ctx.beginPath();
+    ctx.arc(rnd() * S, rnd() * S, 0.8 + rnd() * 2.6, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  return toTexture(cv);
+}
 
 /** Pencil-sketched selection frame around the active line (dashed ink + pale marker wash). */
 function rowFrameTexture(): THREE.CanvasTexture {
@@ -65,28 +109,6 @@ function rowFrameTexture(): THREE.CanvasTexture {
   ctx.setLineDash([26, 14]);
   inkRoundRect(ctx, 16, 16, W - 32, H - 32, 30, rnd, 9);
   ctx.setLineDash([]);
-  return toTexture(cv);
-}
-/** Marker-pen scribble ring shown on pieces that a release would match. */
-function glowTexture(): THREE.CanvasTexture {
-  const S = 128;
-  const [cv, ctx] = makeCanvas(S);
-  const rnd = vrand(271);
-  ctx.lineJoin = ctx.lineCap = 'round';
-  const loop = (w: number, color: string, r0: number) => {
-    const pts: [number, number][] = [];
-    for (let i = 0; i <= 44; i++) {
-      const a = (i / 40) * Math.PI * 2 - 0.4;
-      const r = r0 + Math.sin(a * 3) * 2 + i * 0.08;
-      pts.push([S / 2 + Math.cos(a) * r, S / 2 + Math.sin(a) * r * 0.96]);
-    }
-    ctx.strokeStyle = color;
-    ctx.lineWidth = w;
-    wobblyLine(ctx, pts, rnd, 2);
-    ctx.stroke();
-  };
-  loop(13, INK, 50);
-  loop(8, '#FFE07A', 50);
   return toTexture(cv);
 }
 /** Comic "pow" burst lines for combos and bombs. */
@@ -154,8 +176,6 @@ function woodTexture(seed: number, base: string): THREE.CanvasTexture {
   }
   return toTexture(cv, { repeat: true });
 }
-const tmpObj = new THREE.Object3D();
-const tmpColor = new THREE.Color();
 
 export class BoardView {
   readonly root = new THREE.Group();
@@ -180,13 +200,17 @@ export class BoardView {
   private dragOffset = 0;
   private readonly beams: THREE.Mesh[] = [];
 
-  private readonly particles: THREE.InstancedMesh;
-  private readonly pPos = new Float32Array(PARTICLE_POOL * 3);
-  private readonly pVel = new Float32Array(PARTICLE_POOL * 3);
-  private readonly pLife = new Float32Array(PARTICLE_POOL);
-  private readonly pMax = new Float32Array(PARTICLE_POOL);
-  private pNext = 0;
-  private pActive = 0;
+  private readonly fx = new FxSystem();
+  private readonly batcher = new InstanceBatcher();
+  private readonly stamps: THREE.Mesh[] = [];
+  private readonly hotOutline: THREE.Material;
+  /** Freeze-frame for big combos: the timeline pauses, particles keep flying. */
+  private hitstop = 0;
+  // spring-follow for the dragged line
+  private dragVis = 0;
+  private dragVel = 0;
+  private releasing = false;
+  private clock = 0;
 
   private readonly ring: THREE.Mesh;
   private readonly truck: Truck;
@@ -195,9 +219,6 @@ export class BoardView {
   private conveyor: ConveyorView | null = null;
   private belts: Move[] = [];
   private goalColors = new Set<Color>();
-  private readonly glowGeo: THREE.PlaneGeometry;
-  private readonly glowMat: THREE.MeshBasicMaterial;
-  private glowClock = 0;
   private previewKey = '';
   private readonly disposables: { dispose(): void }[] = [];
   private tray: THREE.Group | null = null;
@@ -205,11 +226,22 @@ export class BoardView {
   private trayKey = '';
 
   constructor(private readonly assets: SharedAssets) {
-    this.glowGeo = new THREE.PlaneGeometry(1.25, 1.25);
-    this.glowGeo.rotateX(-Math.PI / 2);
-    this.glowMat = new THREE.MeshBasicMaterial({ map: glowTexture(), transparent: true, opacity: 1, depthWrite: false, toneMapped: false });
-    this.disposables.push(this.glowGeo, this.glowMat, this.glowMat.map!);
-    this.root.add(this.piecesLayer);
+    this.root.add(this.piecesLayer, this.batcher.root, this.fx.root);
+    this.hotOutline = outlineMaterial(0.055, HOT_INK);
+    this.disposables.push(this.hotOutline, this.fx, this.batcher);
+    // postmark stamps (pooled)
+    const stampGeo = new THREE.PlaneGeometry(0.8, 0.8);
+    stampGeo.rotateX(-Math.PI / 2);
+    const stampTex = postmarkTexture();
+    this.disposables.push(stampGeo, stampTex);
+    for (let i = 0; i < STAMP_POOL; i++) {
+      const m = new THREE.Mesh(stampGeo, new THREE.MeshBasicMaterial({ map: stampTex, transparent: true, depthWrite: false, opacity: 0 }));
+      m.visible = false;
+      m.renderOrder = 9;
+      this.stamps.push(m);
+      this.root.add(m);
+      this.disposables.push(m.material as THREE.Material);
+    }
 
     const hlGeo = new THREE.PlaneGeometry(6.36, 1.1);
     hlGeo.rotateX(-Math.PI / 2);
@@ -242,19 +274,6 @@ export class BoardView {
     }
     this.disposables.push(beamGeo);
 
-    // paper confetti scraps (cel-shaded, tinted per instance)
-    const pGeo = new THREE.BoxGeometry(0.16, 0.02, 0.11);
-    const pMat = toon('#ffffff');
-    this.particles = new THREE.InstancedMesh(pGeo, pMat, PARTICLE_POOL);
-    this.particles.frustumCulled = false;
-    for (let i = 0; i < PARTICLE_POOL; i++) {
-      tmpObj.scale.setScalar(0);
-      tmpObj.updateMatrix();
-      this.particles.setMatrixAt(i, tmpObj.matrix);
-      this.particles.setColorAt(i, tmpColor.set('#ffffff'));
-    }
-    this.root.add(this.particles);
-    this.disposables.push(pGeo, pMat);
 
     const ringGeo = new THREE.PlaneGeometry(2, 2);
     ringGeo.rotateX(-Math.PI / 2);
@@ -336,16 +355,26 @@ export class BoardView {
     const onBelt = (r: number, c: number) => this.belts.some((m) => (m.line === 'row' ? m.index === r : m.index === c));
     const slotGeo = new THREE.PlaneGeometry(0.98, 0.98);
     slotGeo.rotateX(-Math.PI / 2);
+    // one instanced draw for all slots and one for all holes
+    const slots: THREE.Matrix4[] = [];
+    const holes: THREE.Matrix4[] = [];
     for (let r = 0; r < H; r++)
       for (let c = 0; c < W; c++) {
         const hole = board[r]?.[c]?.kind === 'void';
         if (!hole && onBelt(r, c)) continue;
-        const m = new THREE.Mesh(slotGeo, hole ? this.assets.holeMat : this.assets.slotMat);
         const w = boardToWorld(r, c);
-        m.position.set(w.x, hole ? 0.02 : 0.004, w.z);
-        m.renderOrder = hole ? 1 : 0;
-        g.add(m);
+        (hole ? holes : slots).push(new THREE.Matrix4().makeTranslation(w.x, hole ? 0.02 : 0.004, w.z));
       }
+    const slotMeshes: THREE.InstancedMesh[] = [];
+    for (const [list, mat, order] of [[slots, this.assets.slotMat, 0], [holes, this.assets.holeMat, 1]] as const) {
+      if (!list.length) continue;
+      const im = new THREE.InstancedMesh(slotGeo, mat, list.length);
+      list.forEach((m, i) => im.setMatrixAt(i, m));
+      im.renderOrder = order;
+      im.frustumCulled = false;
+      slotMeshes.push(im);
+      g.add(im);
+    }
     if (this.belts.length) {
       this.conveyor = new ConveyorView(this.belts, W, H);
       this.conveyor.setReducedMotion(this.reducedMotion);
@@ -359,13 +388,15 @@ export class BoardView {
     table.position.set(0.25, -0.5, 0.35);
     g.add(table);
     const conv = this.conveyor;
-    this.trayDisposables = [wood, woodLight, rimTex, floorTex, ol, base, rimLong, rimShort, slotGeo, tableGeo, tableMat, ...(conv ? [conv] : [])];
+    this.trayDisposables = [wood, woodLight, rimTex, floorTex, ol, base, rimLong, rimShort, slotGeo, tableGeo, tableMat, ...slotMeshes, ...(conv ? [conv] : [])];
     void KRAFT;
     return g;
   }
 
   setQuality(opts: { particlesPerBatch: number; shadowMap: number; contactShadows: boolean }): void {
     this.particleCap = opts.particlesPerBatch;
+    this.fx.budget = Math.min(1.5, opts.particlesPerBatch / 32);
+    this.batcher.setShadows(opts.shadowMap > 0);
     this.blobShadows = opts.shadowMap === 0 && !opts.contactShadows;
     for (const p of [...this.pieces.values(), ...this.pool]) {
       p.blob.visible = this.blobShadows;
@@ -420,23 +451,31 @@ export class BoardView {
       lockBody.add(keyhole);
       padlock.add(lockBody, shackle);
       padlock.position.set(0, 0.02, PARCEL_W / 2 + 0.07);
-      const glow = new THREE.Mesh(this.glowGeo, this.glowMat);
-      glow.position.y = PARCEL_H / 2 + 0.07;
-      glow.renderOrder = 6;
-      inner.add(box, outline, top, badge, label, ice, frost, chain, padlock);
-      group.add(inner, blob, glow);
-      p = { id, tile, group, inner, box, outline, chain, padlock, top, label, blob, badge, ice, frost, glow };
+      const core = new THREE.Group();
+      core.add(box, outline, top, label);
+      inner.add(core, badge, ice, frost, chain, padlock);
+      // the blob shadow is drawn through the batcher; its holder only carries the transform
+      const blobHolder = new THREE.Group();
+      blobHolder.visible = false;
+      blobHolder.add(blob);
+      group.add(inner, blobHolder);
+      p = { id, tile, group, inner, core, solo: false, hot: false, dissolve: null, box, outline, chain, padlock, top, label, blob, badge, ice, frost };
     }
     p.id = id;
+    this.unsolo(p);
+    p.hot = false;
+    p.outline.material = this.assets.outlineMat;
+    p.outline.visible = true;
+    p.inner.position.set(0, 0, 0);
     this.applyTile(p, tile);
     p.blob.visible = this.blobShadows && tile.kind !== 'void';
-    p.glow.visible = false;
     p.group.scale.set(1, 1, 1);
     p.group.rotation.set(0, 0, 0);
     p.group.visible = tile.kind !== 'void';
     // hand-placed look: every box sits a tiny bit askew (stable per piece, visual only)
     const j = hash01(id);
     p.inner.rotation.set(0, (j - 0.5) * 0.09, 0);
+    p.inner.userData.yaw = (j - 0.5) * 0.09;
     p.inner.scale.set(1 + (hash01(id + 7) - 0.5) * 0.035, 1 + (hash01(id + 3) - 0.5) * 0.06, 1);
     this.pieces.set(id, p);
     this.piecesLayer.add(p.group);
@@ -474,7 +513,42 @@ export class BoardView {
     }
   }
 
+  /** Draw this piece's core parts normally (own materials) instead of through the batcher. */
+  private makeSolo(p: Piece): void {
+    p.solo = true;
+    p.core.visible = true;
+  }
+
+  private unsolo(p: Piece): void {
+    if (p.dissolve) {
+      const orig = p.core.userData.orig as THREE.Material[];
+      [p.box, p.top, p.label].forEach((m, i) => (m.material = orig[i]!));
+      for (const d of p.dissolve) d.material.dispose();
+      p.dissolve = null;
+    }
+    p.solo = false;
+    p.core.visible = false;
+  }
+
+  /** Swap the core parts to ink-bleed clones; returns the shared progress uniform setter. */
+  private startDissolve(p: Piece): (v: number) => void {
+    this.makeSolo(p);
+    const parts = [p.box, p.top, p.label];
+    const orig = parts.map((m) => m.material as THREE.Material);
+    p.core.userData.orig = orig;
+    p.dissolve = orig.map((m) => makeDissolve(m));
+    parts.forEach((m, i) => (m.material = p.dissolve![i]!.material));
+    p.outline.visible = false;
+    const ds = p.dissolve;
+    return (v: number) => {
+      for (const d of ds) d.amount.value = v;
+    };
+  }
+
   private release(p: Piece): void {
+    this.unsolo(p);
+    p.hot = false;
+    p.outline.visible = true;
     this.pieces.delete(p.id);
     this.piecesLayer.remove(p.group);
     this.pool.push(p);
@@ -504,7 +578,11 @@ export class BoardView {
       }),
     );
     this.drag = null;
-    this.dragOffset = 0;
+    this.dragOffset = this.dragVis = this.dragVel = 0;
+    this.releasing = false;
+    this.hitstop = 0;
+    this.fx.clear();
+    for (const st of this.stamps) st.visible = false;
     this.previewKey = '';
     this.ring.visible = false;
     for (const b of this.beams) b.visible = false;
@@ -533,43 +611,97 @@ export class BoardView {
 
   /**
    * Match preview while dragging: the pieces that would form a line if the drag were released
-   * now get a soft glow. Uses the engine's own shift + match functions on the presenter grid;
+   * now shiver and get a vermilion ink edge. Uses the engine's own shift + match functions on the presenter grid;
    * it only previews the first clear (refills are unknown to the player too). null clears it.
    */
   setPreview(move: Move | null): void {
     const key = move ? `${move.line}${move.index}${move.direction}` : '';
     if (key === this.previewKey) return;
     this.previewKey = key;
-    for (const p of this.pieces.values()) p.glow.visible = false;
+    for (const p of this.pieces.values()) this.setHot(p, false);
     if (!move || this.grid.some((row) => row.some((r) => !r))) return;
     // shift the piece refs exactly like the engine shifts tiles, so ids line up with the shifted board
     const shifted: PieceGrid = applyShiftWith<PieceRef | null>(this.grid, move, (r) => isFixed(r ? r.tile : null));
     const board = shifted.map((row) => row.map((r) => r!.tile));
     for (const at of findMatches(board)) {
       const piece = this.pieces.get(shifted[at.r]![at.c]!.id);
-      if (piece) piece.glow.visible = true;
+      if (piece) this.setHot(piece, true);
+    }
+    if (this.previewKey && [...this.pieces.values()].some((p) => p.hot)) {
+      playSfx('tap');
+      buzz('tap');
     }
   }
 
+  private setHot(p: Piece, on: boolean): void {
+    if (p.hot === on) return;
+    p.hot = on;
+    p.outline.material = on ? this.hotOutline : this.assets.outlineMat;
+    if (!on) {
+      p.inner.position.set(0, 0, 0);
+      p.inner.rotation.set(0, (p.inner.userData.yaw as number) ?? 0, 0);
+    }
+  }
+
+  /**
+   * Finger-follow with a spring: the line chases the finger (critically-damped-ish), squashes
+   * along the motion, and overshoots a touch when it snaps back. Purely visual.
+   */
   setDragOffset(line: DragLine | null, offset: number): void {
-    if (this.drag && (!line || this.drag.line !== line.line || this.drag.index !== line.index)) this.layoutLine(this.drag, 0);
+    if (this.drag && (!line || this.drag.line !== line.line || this.drag.index !== line.index)) {
+      this.layoutLine(this.drag, 0);
+      this.dragVis = this.dragVel = 0;
+    }
+    this.releasing = false;
     this.drag = line;
     this.dragOffset = line ? offset : 0;
-    if (line) this.layoutLine(line, offset);
+    if (line && this.reducedMotion) this.layoutLine(line, offset);
   }
 
   /** Spring a cancelled drag back to rest. */
   async releaseDrag(): Promise<void> {
-    const line = this.drag;
-    const from = this.dragOffset;
     this.setPreview(null);
-    this.drag = null;
+    if (!this.drag) return;
     this.dragOffset = 0;
-    if (!line || from === 0) return;
-    const token = this.token;
-    await this.tw.to(this.dur(0.16), (t) => {
-      if (token === this.token) this.layoutLine(line, from * (1 - t));
-    }, ease.outBack);
+    this.releasing = true;
+    if (this.reducedMotion) {
+      this.layoutLine(this.drag, 0);
+      this.drag = null;
+      this.releasing = false;
+    }
+  }
+
+  private stepDragSpring(d: number): void {
+    const line = this.drag;
+    if (!line || this.reducedMotion) return;
+    const k = this.releasing ? 520 : 900;
+    const c = this.releasing ? 26 : 52;
+    const a = (this.dragOffset - this.dragVis) * k - this.dragVel * c;
+    this.dragVel += a * d;
+    this.dragVis += this.dragVel * d;
+    this.layoutLine(line, this.dragVis);
+    // squash & stretch along the drag direction while it moves
+    const st = Math.min(0.12, Math.abs(this.dragVel) * 0.02);
+    this.forLine(line, (p) => {
+      if (line.line === 'row') p.group.scale.set(1 + st, 1 - st * 0.6, 1 - st * 0.3);
+      else p.group.scale.set(1 - st * 0.3, 1 - st * 0.6, 1 + st);
+    });
+    if (this.releasing && Math.abs(this.dragVis) < 0.002 && Math.abs(this.dragVel) < 0.02) {
+      this.layoutLine(line, 0);
+      this.forLine(line, (p) => p.group.scale.set(1, 1, 1));
+      this.drag = null;
+      this.dragVis = this.dragVel = 0;
+      this.releasing = false;
+    }
+  }
+
+  private forLine(line: DragLine, fn: (p: Piece) => void): void {
+    const { width: W, height: H } = boardDims();
+    for (let k = 0; k < (line.line === 'row' ? W : H); k++) {
+      const ref = line.line === 'row' ? this.grid[line.index]?.[k] : this.grid[k]?.[line.index];
+      const p = ref && !isFixed(ref.tile) && this.pieces.get(ref.id);
+      if (p) fn(p);
+    }
   }
 
   private layoutLine(line: DragLine, offset: number): void {
@@ -586,8 +718,11 @@ export class BoardView {
     }
   }
 
+  /** Long chains speed up round by round so a x8 cascade never drags (feel, not rules). */
+  private chainSpeed = 1;
+
   private dur(s: number): number {
-    return this.reducedMotion ? s * 0.12 : s;
+    return (this.reducedMotion ? s * 0.12 : s) * this.chainSpeed;
   }
 
   // ---------- turn playback ----------
@@ -595,11 +730,15 @@ export class BoardView {
     const running = cloneProgress(startProgress);
     const token = ++this.token;
     const alive = () => token === this.token;
+    this.chainSpeed = 1;
     const { steps, grid } = buildTimeline(this.grid, events, this.ids);
-    const startOffset = this.dragOffset;
+    const startOffset = this.reducedMotion ? this.dragOffset : this.dragVis;
+    const dragged = this.drag;
     this.setPreview(null);
+    if (dragged) this.forLine(dragged, (p) => p.group.scale.set(1, 1, 1));
     this.drag = null;
-    this.dragOffset = 0;
+    this.dragOffset = this.dragVis = this.dragVel = 0;
+    this.releasing = false;
     this.grid = grid;
     let pendingFall: Promise<unknown> | null = null;
 
@@ -607,6 +746,7 @@ export class BoardView {
       if (!alive()) return 'cancelled';
       switch (step.kind) {
         case 'shift':
+          this.chainSpeed = 1;
           hooks.onShift();
           playSfx('shift');
           await this.animShift(step.move, step.slides, startOffset);
@@ -621,6 +761,7 @@ export class BoardView {
           }
           break;
         case 'remove':
+          this.chainSpeed = Math.max(0.4, Math.pow(0.8, Math.max(0, step.cascadeIndex - 1)));
           if (step.cascadeIndex >= 2) {
             hooks.onCombo(step.cascadeIndex);
             this.cat.cheer(step.cascadeIndex);
@@ -649,12 +790,21 @@ export class BoardView {
           break;
         case 'won':
           playSfx('win');
+          buzz('win');
           this.cat.celebrate();
           await this.animWin();
-          void this.truck.driveOff();
+          if (alive()) {
+            playSfx('honk');
+            sceneryHandle.current?.boostBelt(1.6);
+            const tp = this.truck.root.position;
+            this.fx.emit('dust', tp.x - 1.2, 0.1, tp.z + 0.3, 8, ['#F2E6CF', '#E3D5BC']);
+            this.fx.emit('confetti', tp.x, 1.6, tp.z, 18, ['#E2654B', '#F0B83C', '#4A86C5', '#5FA97C', '#FFF8EC'], 1.2);
+            void this.truck.driveOff();
+          }
           break;
         case 'lost':
           playSfx('lose');
+          buzz('lose');
           this.cat.sulk();
           await this.tw.wait(this.dur(0.3));
           break;
@@ -715,40 +865,85 @@ export class BoardView {
   }
 
   private animRemove(step: Extract<TimelineStep, { kind: 'remove' }>): Promise<unknown> {
-    const D = this.dur(0.18);
-    playSfx(step.cascadeIndex >= 2 || step.blasts.length > 0 ? 'combo' : 'pop', Math.max(step.cascadeIndex, step.blasts.length + 1));
-    // combo feedback grows with the chain: bigger ring, more particles (still capped by quality)
-    const chain = Math.min(4, step.cascadeIndex);
-    if ((step.cascadeIndex >= 2 || step.blasts.length > 0) && !this.reducedMotion) this.shockwave(0, 0, 3 + chain);
+    const D = this.dur(0.2);
+    const chain = Math.max(1, step.cascadeIndex);
+    const tier = Math.min(4, chain);
+    const big = step.blasts.length > 0;
+    // sound climbs the scale with the chain; phones get a matching buzz
+    if (chain >= 2 || big) {
+      playSfx('combo', chain + step.blasts.length);
+      buzz('combo', chain + (big ? 1 : 0));
+    } else {
+      playSfx('pop', 1);
+      buzz('clear');
+    }
+    playSfx('stamp');
+    // tiered juice: x2 ring + push, x3 adds hit-stop + shake + tape, x4 adds ink splats + more of everything
+    if (!this.reducedMotion) {
+      if (chain >= 2 || big) this.shockwave(0, 0, 3 + tier);
+      if (chain === 3 || chain === 4 || big) {
+        // the freeze marks reaching a new tier; later rounds of a long chain just keep flowing
+        this.hitstop = chain === 4 ? 0.1 : 0.065;
+        kickCamera(tier >= 4 ? 0.065 : 0.04, tier >= 4 ? 0.05 : 0.025);
+      } else if (tier === 2) kickCamera(0.02, 0);
+    }
     for (const b of step.blasts) this.blastFx(b.special, b.origin);
     const total = step.removed.length + step.crateHits.length + step.thawed.length;
-    const budget = Math.min(PARTICLE_POOL, Math.round(this.particleCap * (1 + 0.35 * (chain - 1))));
-    const perPiece = Math.max(1, Math.floor(budget / Math.max(1, total)));
+    const budget = Math.min(160, Math.round(this.particleCap * (1 + 0.45 * (tier - 1))));
+    const perPiece = Math.max(2, Math.floor(budget / Math.max(1, total)));
+    const power = 1 + 0.18 * (tier - 1);
+
+    /** Crates: knock, squash, splinter (tape + dust), gone. */
     const pop = (p: Piece, at: { r: number; c: number }, hex: string) =>
       this.tw
         .to(D, (t) => {
-          // 0.9 squash -> 1.1 swell -> vanish
           const s = t < 0.35 ? 1 - 0.1 * (t / 0.35) : t < 0.6 ? 0.9 + 0.25 * ((t - 0.35) / 0.25) : 1.15 * (1 - (t - 0.6) / 0.4);
           p.group.scale.set(s, t < 0.35 ? s * 0.92 : s, s);
         }, ease.linear)
         .then(() => {
           const w = boardToWorld(at.r, at.c);
-          this.burst(w.x, w.z, hex, perPiece);
+          this.fx.emit('tape', w.x, PARCEL_Y + 0.2, w.z, Math.ceil(perPiece / 2), [hex, '#E3C79A'], power);
+          this.fx.emit('dust', w.x, PARCEL_Y, w.z, 3, ['#F2E6CF']);
           this.release(p);
         });
+
+    // Goal-colour parcels are posted to the truck (stamp -> shrink -> curve into the cargo box);
+    // the rest bleed away in ink. Either way the stamp mark lingers on the slot for a beat.
+    let flown = 0;
     const jobs: Promise<unknown>[] = step.removed.map(({ id, tile, at }) => {
       const p = this.pieces.get(id);
       if (!p) return Promise.resolve(true);
-      return pop(p, at, tile.kind === 'parcel' ? PARCEL_HEX[tile.color] : CRATE_HEX);
-    });
-    // goal-colour parcels hop into the delivery truck (a few per round, visual only)
-    let flown = 0;
-    for (const { tile, at } of step.removed) {
-      if (tile.kind !== 'parcel' || !this.goalColors.has(tile.color) || flown >= 6) continue;
+      if (tile.kind !== 'parcel') return pop(p, at, CRATE_HEX);
       const w = boardToWorld(at.r, at.c);
-      this.truck.catchParcel(new THREE.Vector3(w.x, PARCEL_Y + 0.2, w.z), tile.color, D + flown * 0.05);
-      flown++;
-    }
+      const hex = PARCEL_HEX[tile.color];
+      this.stampAt(w.x, w.z, D);
+      const toTruck = this.goalColors.has(tile.color) && flown < 10 && !this.truck.isBusy;
+      if (toTruck) flown++;
+      const delay = toTruck ? (flown - 1) * 0.035 : 0;
+      return this.tw
+        .to(D, (t) => {
+          // slam (squash under the stamp) -> pop up -> shrink to parcel-post size
+          const k = t < 0.3 ? 1 - 0.16 * Math.sin((t / 0.3) * Math.PI) : 1 - 0.45 * ease.outCubic((t - 0.3) / 0.7);
+          p.group.scale.set(k * (t < 0.3 ? 1.08 : 1), k * (t < 0.3 ? 0.8 : 1), k * (t < 0.3 ? 1.08 : 1));
+          p.group.position.y = PARCEL_Y + (t < 0.3 ? 0 : 0.25 * ease.outCubic((t - 0.3) / 0.7));
+        }, ease.linear)
+        .then((ok) => {
+          if (!ok) return;
+          this.fx.emit('confetti', w.x, PARCEL_Y + 0.3, w.z, perPiece, [hex, '#FFF8EC', hex], power);
+          if (tier >= 3) this.fx.emit('tape', w.x, PARCEL_Y + 0.3, w.z, Math.ceil(perPiece / 4), ['#D8B983', '#E9D3A6'], power);
+          if (tier >= 3 && !this.reducedMotion) this.fx.emit('ink', w.x, PARCEL_Y + 0.4, w.z, tier >= 4 ? 3 : 1, ['#3A2A22'], power, PARCEL_H + 0.01);
+          if (toTruck) {
+            this.truck.catchParcel(p.group.position.clone(), tile.color, delay, 0.55);
+            this.release(p);
+            return;
+          }
+          // ink-bleed dissolve: does not hold the timeline (falls can start), released when done
+          const set = this.startDissolve(p);
+          void this.tw.to(this.dur(0.26), (u) => set(u), ease.inOutCubic).then(() => {
+            if (this.pieces.get(p.id) === p) this.release(p);
+          });
+        });
+    });
     for (const u of step.unlocked) {
       const p = this.pieces.get(u.id);
       if (!p || p.tile.kind !== 'parcel') continue;
@@ -765,7 +960,7 @@ export class BoardView {
           .then(() => this.applyTile(p, open)),
       );
       const w = boardToWorld(u.at.r, u.at.c);
-      this.burst(w.x, w.z, '#E0A93C', Math.max(2, perPiece));
+      this.fx.emit('confetti', w.x, PARCEL_Y + 0.3, w.z, Math.max(2, perPiece >> 1), ['#E0A93C', '#B9BEC4'], power);
     }
     for (const h of step.crateHits) {
       const p = this.pieces.get(h.id);
@@ -783,7 +978,7 @@ export class BoardView {
         }, ease.linear),
       );
       const w = boardToWorld(h.at.r, h.at.c);
-      this.burst(w.x, w.z, CRATE_HEX, Math.max(1, perPiece >> 1));
+      this.fx.emit('tape', w.x, PARCEL_Y + 0.3, w.z, Math.max(1, perPiece >> 2), [CRATE_HEX, '#E3C79A'], power);
     }
     for (const th of step.thawed) {
       const p = this.pieces.get(th.id);
@@ -798,7 +993,7 @@ export class BoardView {
           .then(() => this.applyTile(p, thawedTile)),
       );
       const w = boardToWorld(th.at.r, th.at.c);
-      this.burst(w.x, w.z, ICE_HEX, perPiece);
+      this.fx.emit('confetti', w.x, PARCEL_Y + 0.3, w.z, perPiece, [ICE_HEX, '#FFFFFF'], power);
     }
     for (const cr of step.created) {
       const p = this.pieces.get(cr.id);
@@ -843,15 +1038,21 @@ export class BoardView {
   }
 
   private animFall(step: Extract<TimelineStep, { kind: 'fall' }>): Promise<unknown> {
+    let dust = 0;
     const jobs = step.moves.map(({ id, from, to }) => {
       const p = this.pieces.get(id);
       if (!p) return Promise.resolve(true);
       const z0 = boardToWorld(from.r, from.c).z;
       const z1 = boardToWorld(to.r, to.c).z;
       const D = this.dur(Math.min(0.28, 0.18 + 0.025 * (to.r - from.r)));
-      return this.tw.to(D, (t) => {
-        p.group.position.z = z0 + (z1 - z0) * t;
-      }, this.reducedMotion ? ease.outCubic : ease.outBounce);
+      const dusty = to.r - from.r >= 2 && dust++ < 6;
+      return this.tw
+        .to(D, (t) => {
+          p.group.position.z = z0 + (z1 - z0) * t;
+        }, this.reducedMotion ? ease.outCubic : ease.outBounce)
+        .then((ok) => {
+          if (ok && dusty) this.fx.emit('dust', p.group.position.x, 0.05, z1 + 0.4, 2, ['#F2E6CF']);
+        });
     });
     return Promise.all(jobs);
   }
@@ -906,34 +1107,44 @@ export class BoardView {
     }, ease.outCubic);
   }
 
-  private burst(x: number, z: number, hex: string, n: number): void {
-    tmpColor.set(hex);
-    for (let k = 0; k < n; k++) {
-      const i = this.pNext;
-      this.pNext = (this.pNext + 1) % PARTICLE_POOL;
-      const a = Math.random() * Math.PI * 2; // visual-only randomness; never touches rules
-      const sp = 1.6 + Math.random() * 2.2;
-      this.pPos.set([x, PARCEL_Y + 0.2, z], i * 3);
-      this.pVel.set([Math.cos(a) * sp, 2.6 + Math.random() * 2.4, Math.sin(a) * sp], i * 3);
-      this.pLife[i] = this.pMax[i] = 0.45 + Math.random() * 0.25;
-      this.particles.setColorAt(i, k % 3 === 0 ? tmpColor.clone().lerp(new THREE.Color('#ffffff'), 0.6) : tmpColor);
-    }
-    if (this.particles.instanceColor) this.particles.instanceColor.needsUpdate = true;
-    this.pActive = PARTICLE_POOL;
+  /** Red postmark slammed onto a cleared slot; lingers, then fades. */
+  private stampAt(x: number, z: number, D: number): void {
+    const m = this.stamps.find((st) => !st.visible);
+    if (!m) return;
+    const mat = m.material as THREE.MeshBasicMaterial;
+    m.visible = true;
+    m.position.set(x, PARCEL_H + 0.09, z);
+    m.rotation.y = (Math.random() - 0.5) * 0.7; // visual-only jitter
+    void this.tw
+      .to(D * 0.35, (t) => {
+        m.scale.setScalar(1.7 - 0.7 * t);
+        mat.opacity = 0.95 * t;
+      }, ease.outCubic)
+      .then(() =>
+        this.tw.to(this.dur(0.45), (t) => {
+          m.position.y = 0.02;
+          mat.opacity = 0.95 * (1 - t);
+        }, ease.linear, this.dur(0.08)),
+      )
+      .then(() => {
+        m.visible = false;
+      });
   }
 
   /** Per-frame tick. No React state, no allocations in the hot path. */
   update(dt: number): void {
-    const d = Math.min(dt, 1 / 20);
-    this.tw.update(d);
+    // Clamp only real hitches (tab switch); slow devices still finish turns on time instead of in slow motion.
+    const d = Math.min(dt, 1 / 15);
+    this.clock += d;
+    // hit-stop freezes the board timeline only; particles, props and camera keep going
+    if (this.hitstop > 0) this.hitstop -= d;
+    else this.tw.update(d);
     this.layoutProps();
     this.truck.update(d);
     this.cat.update(d);
     this.conveyor?.update(d);
-    if (this.previewKey) {
-      this.glowClock += d;
-      this.glowMat.opacity = this.reducedMotion ? 0.5 : 0.42 + 0.16 * Math.sin(this.glowClock * 7);
-    }
+    this.fx.update(d);
+    this.stepDragSpring(d);
 
     const mat = this.highlight.material as THREE.MeshBasicMaterial;
     mat.opacity += (this.highlightTarget - mat.opacity) * Math.min(1, d * 14);
@@ -942,29 +1153,34 @@ export class BoardView {
     cmat.opacity += (this.colHighlightTarget - cmat.opacity) * Math.min(1, d * 14);
     this.colHighlight.visible = cmat.opacity > 0.01 && this.highlightCol >= 0;
 
-    if (this.pActive > 0) {
-      let any = false;
-      for (let i = 0; i < PARTICLE_POOL; i++) {
-        const life = this.pLife[i]!;
-        if (life <= 0) continue;
-        any = true;
-        const nl = life - d;
-        this.pLife[i] = nl;
-        const j = i * 3;
-        this.pVel[j + 1] = this.pVel[j + 1]! - 9.8 * d;
-        this.pPos[j] = this.pPos[j]! + this.pVel[j]! * d;
-        this.pPos[j + 1] = Math.max(0.05, this.pPos[j + 1]! + this.pVel[j + 1]! * d);
-        this.pPos[j + 2] = this.pPos[j + 2]! + this.pVel[j + 2]! * d;
-        const s = nl > 0 ? Math.min(1, (nl / this.pMax[i]!) * 1.6) : 0;
-        tmpObj.position.set(this.pPos[j]!, this.pPos[j + 1]!, this.pPos[j + 2]!);
-        tmpObj.rotation.set(nl * 9, nl * 7, 0);
-        tmpObj.scale.setScalar(s);
-        tmpObj.updateMatrix();
-        this.particles.setMatrixAt(i, tmpObj.matrix);
+    // "about to match" shiver (pre-release preview)
+    if (this.previewKey) {
+      for (const p of this.pieces.values()) {
+        if (!p.hot) continue;
+        const ph = this.clock * 38 + p.id * 1.7;
+        const a = this.reducedMotion ? 0 : 0.045;
+        p.inner.rotation.set(Math.sin(ph * 1.3) * a * 0.5, ((p.inner.userData.yaw as number) ?? 0) + Math.sin(ph) * a, Math.cos(ph * 0.9) * a);
+        p.inner.position.y = this.reducedMotion ? 0.04 : 0.04 + Math.abs(Math.sin(ph * 0.5)) * 0.03;
       }
-      this.particles.instanceMatrix.needsUpdate = true;
-      if (!any) this.pActive = 0;
     }
+
+    // batch the common parts of every piece into instanced draws
+    this.root.updateMatrixWorld();
+    this.batcher.begin();
+    for (const p of this.pieces.values()) {
+      if (p.solo || !p.group.visible) continue;
+      this.batcher.add(p.box, true);
+      if (p.outline.visible) this.batcher.add(p.outline);
+      if (p.top.visible) this.batcher.add(p.top);
+      if (p.label.visible) this.batcher.add(p.label);
+      if (p.blob.visible) this.batcher.add(p.blob);
+    }
+    this.batcher.end();
+  }
+
+  /** Draw calls spent on batched piece parts last frame (perf readout). */
+  get batchedDraws(): number {
+    return this.batcher.drawCalls;
   }
 
   get animating(): boolean {
@@ -976,7 +1192,6 @@ export class BoardView {
     this.tw.cancelAll();
     for (const d of this.disposables) d.dispose();
     for (const d of this.trayDisposables) d.dispose();
-    this.particles.dispose();
     this.truck.dispose();
     this.cat.dispose();
   }

@@ -1,4 +1,4 @@
-# 轉轉物流局 Parcel Pop Express — Web Demo v1.1
+# 轉轉物流局 Parcel Pop Express — Web Demo v2.3
 
 可在瀏覽器實際遊玩的整排／整欄平移消除遊戲（規則 v2.1：5×5–8×8、3–5 色、火箭、炸彈、木箱、冰凍箱；50 關＋每日訂單）。Three.js / React Three Fiber 的 Premium Stylized 2.5D 棋盤，React DOM HUD，純 TypeScript 規則引擎。
 
@@ -36,6 +36,14 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 
 51 關以後（7×7/5 色、冷凍、8×8 多重目標、混合）的 profile 已在 `src/game/levelgen/ramp.ts`；輸送帶、鎖定貨箱、不規則棋盤尚未實作。
 
+## v2.3 舞台與手感（規則不變）
+
+- **全螢幕 3D 倉庫舞台**：DOM HUD 疊在全螢幕 WebGL 舞台上，相機把托盤＋貨車＋貓 fit 進 HUD 與按鈕之間的空位。Three.js 只在進入關卡時動態載入。
+- **三章場景**：1–50 總倉、51–75 碼頭、76+ 冷凍庫；後層（牆、貨架/貨櫃、窗）與前層（吊燈、邊緣道具）隨手機傾斜或滑鼠做視差，棋盤本身不動。繞盤裝飾輸送帶、貨車月台、貓窩。
+- **手感**：拖曳彈簧跟手＋擠壓；放開前會消除的貨箱抖動並換紅墨邊；消除＝蓋郵戳→縮小→目標色沿曲線飛進貨車（貨車逐箱下沉）、其他墨水溶解；Combo x2/x3/x4 逐級加強（音階、停格、推鏡、紙屑/膠帶/墨點）；長連鎖逐輪加速；過關貨車鳴笛開走、貓揮手。手機震動可在設定關閉。
+- **選關與每日**：配送地圖（每章一條路線、星星、下一關貨車標記）、每日挑戰日曆（可補送近 3 個月）、通關 1–3 星（剩餘步數決定，只顯示）。
+- **畫質**：2D（DOM 省電版，無 WebGL 也能玩）／低／中（手機預設，DPR ≤ 1.5）／高（陰影貼圖＋全畫面墨線描邊與紙紋後製）。FPS 低時自動降 DPR。
+
 ## 架構
 
 ```
@@ -44,7 +52,8 @@ src/game/data/       levels.v2.json（50 關，載入時驗證）
 src/game/levelgen/   純 TS：ramp（難度帶）、generate（Level Generator）、analyze（Level Solver 分析）、daily（日期 seed）
 scripts/             generate-levels.ts（產生＋校準）、validate-levels.ts（QA 報表）
 src/game/state/      Zustand store：每次輸入呼叫一次 applyMove、輸入鎖、HUD 由事件推進
-src/game/render3d/   R3F Canvas、正交相機、BoardView（依 events 播放動畫）、timelineModel（純 TS，可測）
+src/game/render3d/   R3F 舞台：BoardView（依 events 播放）、batcher（InstancedMesh 合批）、scenery（三層場景）、fx（粒子）、dissolve、InkPost（High 後製）
+src/game/board2d/    無 WebGL 時的 DOM 2D 備援棋盤
 src/game/ui/         DOM HUD、結算、選關、設定
 tests/engine/        Vitest
 tests/e2e/           Playwright

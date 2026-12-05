@@ -1,11 +1,78 @@
-import { useEffect } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame } from '../game/state/gameStore';
-import { GameCanvas } from '../game/render3d/GameCanvas';
 import { MoveCounter, ObjectiveBar } from '../game/ui/Hud';
+import { hasWebGL } from '../game/render3d/webgl';
+import { useLayout } from '../game/render3d/layoutStore';
+import { Board2D } from '../game/board2d/Board2D';
+import { themeFor } from '../shared/theme';
 import { RowArrows } from '../game/ui/RowArrows';
 import { ComboToast } from '../game/ui/ComboToast';
 import { ResultModal } from '../game/ui/ResultModal';
 import { unlockAudio } from '../shared/audio';
+
+// Three.js / R3F / drei live in their own chunk: menus never download them.
+const GameCanvas = lazy(() => import('../game/render3d/GameCanvas'));
+
+/**
+ * Full-screen stage behind the DOM HUD: the WebGL scene (or the 2D fallback board) plus an
+ * overlay for the DOM arrow buttons and combo toast, both positioned from stage anchors.
+ */
+function Stage() {
+  const quality = useGame((s) => s.save.graphicsQuality);
+  const levelId = useGame((s) => s.levelId);
+  const daily = useGame((s) => s.dailyDate);
+  const [forced2d, setForced2d] = useState(false);
+  const use2d = quality === '2d' || forced2d || !hasWebGL();
+  return (
+    <div className="stage" data-theme={themeFor(levelId, daily)}>
+      {use2d ? (
+        <Board2D noWebGL={!hasWebGL()} />
+      ) : (
+        <Suspense
+          fallback={
+            <div className="stage-loading" role="status">
+              <span className="spinner-box" aria-hidden />
+              正在把貨箱搬上棧板…
+            </div>
+          }
+        >
+          <GameCanvas onFallback={() => setForced2d(true)} />
+        </Suspense>
+      )}
+      <div className="stage-overlay">
+        <RowArrows />
+        <ComboToast />
+      </div>
+    </div>
+  );
+}
+
+/** Reports the free board rectangle (between HUD and controls) in stage pixels. */
+function useBoardRect() {
+  const ref = useRef<HTMLElement>(null);
+  const setRect = useLayout((s) => s.setBoardRect);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      // On wide screens the tray may grow past the narrow HUD column (the stage is full-width).
+      const w = Math.min(window.innerWidth - 16, Math.max(r.width, r.height * 1.1));
+      setRect({ x: r.left + r.width / 2 - w / 2, y: r.top, w, h: r.height });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    window.addEventListener('orientationchange', measure);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener('resize', measure);
+      window.removeEventListener('orientationchange', measure);
+    };
+  }, [setRect]);
+  return ref;
+}
 
 function LevelHint() {
   const cols = useGame((s) => s.game?.allowColumnMoves ?? false);
@@ -22,6 +89,7 @@ export function GameShell() {
   const { restart, goto, toggleSettings, select, submitMove } = useGame.getState();
   const sound = useGame((s) => s.save.soundEnabled);
   const engineError = useGame((s) => s.engineError);
+  const boardRef = useBoardRect();
 
   // Keyboard (UI_UX_SPEC §4, v2): ←/→ shift the selected row; ↑/↓ shift the selected column
   // when the level allows it (otherwise they pick a row); W/A/S/D move the selection.
@@ -49,6 +117,7 @@ export function GameShell() {
 
   return (
     <div className="screen playing">
+      <Stage />
       <header className="topbar">
         <button className="icon-btn" aria-label="返回" onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')}>
           ‹
@@ -62,11 +131,7 @@ export function GameShell() {
         <ObjectiveBar />
         <MoveCounter />
       </div>
-      <main className="board-area">
-        <GameCanvas />
-        <RowArrows />
-        <ComboToast />
-      </main>
+      <main className="board-area" ref={boardRef} aria-label="棋盤" />
       <LevelHint />
       <footer className="controls">
         <button className="btn secondary" data-testid="restart" onClick={() => restart()}>

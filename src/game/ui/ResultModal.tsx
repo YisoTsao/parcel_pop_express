@@ -3,6 +3,7 @@ import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { objectiveProgress } from '../engine';
 import { GoalIcon } from './ParcelIcon';
+import { StarRow } from './Stars';
 
 export const COINS_PER_MOVE = 10;
 
@@ -40,6 +41,7 @@ export function ResultModal() {
   const game = useGame((s) => s.game);
   const daily = useGame((s) => s.dailyDate);
   const reduced = useGame((s) => s.save.reducedMotion);
+  const stars = useGame((s) => s.lastStars);
   const { restart, nextLevel, goto } = useGame.getState();
   if (phase !== 'result' || !game) return null;
   const won = game.status === 'won';
@@ -54,6 +56,11 @@ export function ResultModal() {
           {won ? '配送完成！' : '差一點就送到了'}
         </h2>
         <p className="sub">{daily ? `每日訂單 ${daily}` : `第 ${game.levelId} 關`}</p>
+        {won && stars && (
+          <div className="result-stars" data-testid="result-stars" data-stars={stars}>
+            <StarRow n={stars} size={40} animate={!reduced} />
+          </div>
+        )}
         <ul className="goal-list result-goals">
           {progress.map((p) => (
             <li key={p.color ?? p.type} className={`goal ${p.done ? 'done' : 'miss'}`}>

@@ -2,11 +2,22 @@ import { useGame } from '../state/gameStore';
 import { RULE_VERSION } from '../engine';
 import type { Quality } from '../../shared/storage';
 
-const Q: { id: Quality; label: string }[] = [
-  { id: 'low', label: '低' },
-  { id: 'medium', label: '中' },
-  { id: 'high', label: '高' },
+const Q: { id: Quality; label: string; title: string }[] = [
+  { id: '2d', label: '2D', title: '2D 省電版（不使用 WebGL）' },
+  { id: 'low', label: '低', title: '低：無陰影、少量粒子' },
+  { id: 'medium', label: '中', title: '中：手機預設，DPR ≤ 1.5' },
+  { id: 'high', label: '高', title: '高：陰影貼圖＋墨線描邊後製' },
 ];
+
+/** iOS asks for motion-sensor permission; it must come from this tap. */
+async function askTiltPermission(): Promise<void> {
+  const DOE = (window as unknown as { DeviceOrientationEvent?: { requestPermission?: () => Promise<string> } }).DeviceOrientationEvent;
+  try {
+    if (DOE?.requestPermission) await DOE.requestPermission();
+  } catch {
+    /* denied: pointer/no parallax */
+  }
+}
 
 export function SettingsPanel() {
   const open = useGame((s) => s.showSettings);
@@ -22,6 +33,21 @@ export function SettingsPanel() {
           <input type="checkbox" checked={save.soundEnabled} onChange={(e) => setSettings({ soundEnabled: e.target.checked })} />
         </label>
         <label className="row-setting">
+          <span>手機震動</span>
+          <input type="checkbox" data-testid="haptics" checked={save.haptics} onChange={(e) => setSettings({ haptics: e.target.checked })} />
+        </label>
+        <label className="row-setting">
+          <span>背景視差（傾斜手機）</span>
+          <input
+            type="checkbox"
+            checked={save.parallax}
+            onChange={(e) => {
+              if (e.target.checked) void askTiltPermission();
+              setSettings({ parallax: e.target.checked });
+            }}
+          />
+        </label>
+        <label className="row-setting">
           <span>減少動態效果</span>
           <input type="checkbox" checked={save.reducedMotion} onChange={(e) => setSettings({ reducedMotion: e.target.checked })} />
         </label>
@@ -32,6 +58,7 @@ export function SettingsPanel() {
               <button
                 key={q.id}
                 role="radio"
+                title={q.title}
                 aria-checked={save.graphicsQuality === q.id}
                 className={save.graphicsQuality === q.id ? 'on' : ''}
                 onClick={() => setSettings({ graphicsQuality: q.id })}
@@ -41,7 +68,7 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
-        <p className="version">Web Demo v1.1 · 規則 {RULE_VERSION}</p>
+        <p className="version">Web Demo v2.3 · 規則 {RULE_VERSION}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>
             完成

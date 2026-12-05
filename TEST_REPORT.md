@@ -95,3 +95,43 @@
 
 ## 截圖
 `docs/screenshots/`：01–06 為 v1 畫面；07 第 6 關直欄箭頭、08 第 25 關膠帶箱＋冰凍箱、09 第 29 關直向火箭、10 選關（30 關）。手機直向 Pixel 7。
+
+---
+
+## v2.3（2026-12-05）— 3D 倉庫舞台／手感／選關
+
+環境：雲端 Linux 容器，Chromium headless + **SwiftShader 軟體 GPU**（沒有實體顯示卡），Playwright 模擬 Pixel 7 觸控與桌面滑鼠。
+
+| 命令 | 結果 | 備註 |
+|---|---|---|
+| `bun run test` | **PASS** 171/171 | 新增 `tests/engine/stage.test.ts`：星星門檻、存檔新欄位與舊存檔相容、音階、章節對應 |
+| `bun run build` | **PASS** | 主 chunk 339 kB（gzip ~105 kB）；Three/R3F/drei 獨立 `GameCanvas` chunk 1.01 MB（gzip 275 kB），只在進關卡時載入 |
+| `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium bun run e2e` | **PASS** 16/17 + 單獨重跑 1/1 | 完整一輪中 70 關重播在舊的 25 分鐘上限跑到第 153 關逾時；上限改 45 分鐘後單獨重跑 **PASS（26.9 分鐘）**，無任何 `[presenter]` 硬同步錯誤 |
+
+E2E 變更（皆非規則或資料變更）：
+- **U09**：兩次 `ArrowRight` 改在同一個 task 內派送，並斷言第二次派送時 phase 確實是 `resolving`。原寫法在軟體 GPU 上，第一回合（0.2 秒平移）可能在兩次 `page.keyboard.press` 之間就播完，造成誤判；鎖輸入的邏輯本身沒變。
+- 70 關重播與每日訂單：除原本的 Reduced Motion 外再切到 Low 畫質，並把總時限放寬到 45 分鐘（全螢幕舞台在軟體 GPU 上每幀較慢）。動畫與畫質不影響結果，這兩項測試同時也在驗證這點。
+- 新增 **2D 備援**測試（桌面＋觸控）：無 canvas、滑動扣 1 步、第 1 關 witness 過關、顯示星星。
+
+### 效能紀錄（`scripts/perf-probe.mjs`：idle 4 秒＋回合中 4 秒的 rAF）
+
+| 裝置／設定 | CPU 降速 | FPS idle / 回合中 | p95 幀時間 | draw calls | 三角形 | DPR（自動降階後） |
+|---|---|---|---|---|---|---|
+| 模擬 Pixel 7，中，6×6 | 1× | 11.9 / 13.0 | 117 ms | 146 | 73k | 1.0 |
+| 模擬 Pixel 7，中，6×6 | 4× | 9.6 / 10.1 | 133 ms | 146 | 73k | 1.0 |
+| 模擬 Pixel 7，低，6×6 | 4× | 18.3 / 16.6 | 67 ms | 145 | 70k | 1.0 |
+| 模擬 Pixel 7，中，8×8 冷凍庫 | 4× | 9.7 / 9.9 | 133 ms | 150 | 92k | 1.0 |
+| 模擬 Pixel 7，高（含後製） | 4× | 4.8 / 7.4 | 267 ms | 2* | — | 1.5→1.0 |
+| 桌面 1280×860，高 | 1× | 5.7 / 5.4 | 217 ms | 2* | — | 1.0 |
+
+\* High 由後製 pass 收尾，`renderer.info` 只記到最後一次 render。
+
+解讀：**這些 FPS 是 SwiftShader（CPU 模擬 GPU）的數字，不代表手機實際表現**。CDP 量測同一場景 JS 腳本時間約 **33 ms／秒**（每幀約 3 ms，4× 降速約 12 ms），其餘都是軟體 GPU 填色。合批後 draw call 從約 215 降到 146（貨箱零件、格子、陰影貼片全部 instanced），三角形從 124k 降到 73k（背景貨架改用平面方塊）。剩餘 draw call 主要是貨車與貓（各零件＋墨線外殼）。
+
+### 未測 ⛔
+
+- **Android Chrome 實機、iOS Safari 實機：未測**（雲端環境無實機）。請在手機打開預覽後：設定 → 畫質「中」，玩第 1 關（長連鎖）與第 151 關（8×8），觀察是否掉幀；若掉幀可改「低」或「2D」。
+- 手機傾斜視差：Android 應直接生效；iOS 需在設定打開「背景視差」時同意動作感測權限。未實測。
+- `navigator.vibrate`：Android Chrome 支援；iOS Safari 不支援（安靜略過）。未實測。
+
+合批與背景減面之後（最後一次 commit）再跑 U01/U02/U10/勝利/失敗流程：**PASS 10/10**（桌面＋觸控）；`bun run test` **PASS 171/171**。

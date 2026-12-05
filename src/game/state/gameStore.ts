@@ -21,9 +21,11 @@ import {
 } from '../engine';
 import { loadSave, writeSave, type Quality, type SaveData } from '../../shared/storage';
 import { setSoundEnabled } from '../../shared/audio';
+import { setHapticsEnabled } from '../../shared/haptics';
+import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
 
-export type Screen = 'home' | 'select' | 'playing';
+export type Screen = 'home' | 'select' | 'playing' | 'calendar';
 export type Phase = 'idle' | 'resolving' | 'result';
 
 export interface PendingTurn {
@@ -79,7 +81,9 @@ export interface GameStore {
   onHudProgress(turnId: number, progress: Progress): void;
   onCombo(turnId: number, n: number): void;
   finishTurn(turnId: number): void;
-  setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'reducedMotion' | 'graphicsQuality'>>): void;
+  setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'reducedMotion' | 'graphicsQuality' | 'haptics' | 'parallax'>>): void;
+  /** Stars earned by the last win (display only). */
+  lastStars: 1 | 2 | 3 | null;
   toggleSettings(open?: boolean): void;
 }
 
@@ -89,6 +93,7 @@ function hudFrom(s: GameState): HudView {
 
 const initialSave = loadSave();
 setSoundEnabled(initialSave.soundEnabled);
+setHapticsEnabled(initialSave.haptics);
 
 export const useGame = create<GameStore>((set, get) => {
   const begin = (level: LevelDefinition, dailyDate: string | null, save: SaveData) => {
@@ -105,6 +110,7 @@ export const useGame = create<GameStore>((set, get) => {
       pending: null,
       combo: null,
       engineError: null,
+      lastStars: null,
       save,
       showSettings: false,
       selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
@@ -124,6 +130,7 @@ export const useGame = create<GameStore>((set, get) => {
   combo: null,
   selected: { r: 3, c: 2 },
   engineError: null,
+  lastStars: null,
   save: initialSave,
   showSettings: false,
 
@@ -208,13 +215,17 @@ export const useGame = create<GameStore>((set, get) => {
     if (!pending || pending.id !== turnId || !game) return;
     let nextSave = save;
     const daily = get().dailyDate;
-    if (game.status === 'won' && daily) {
-      if (!save.dailyDone.includes(daily)) {
-        nextSave = { ...save, dailyDone: [...save.dailyDone, daily].slice(-60) };
-        writeSave(nextSave);
+    let lastStars: 1 | 2 | 3 | null = null;
+    if (game.status === 'won') {
+      lastStars = starsFor(game.moveLimit, game.remainingMoves);
+      const key = starKey(game.levelId, daily);
+      const best = Math.max(save.stars[key] ?? 0, lastStars) as 1 | 2 | 3;
+      nextSave = { ...save, stars: { ...save.stars, [key]: best } };
+      if (daily) {
+        if (!save.dailyDone.includes(daily)) nextSave.dailyDone = [...save.dailyDone, daily].slice(-60);
+      } else if (!save.completedLevelIds.includes(game.levelId)) {
+        nextSave.completedLevelIds = [...save.completedLevelIds, game.levelId].sort((a, b) => a - b);
       }
-    } else if (game.status === 'won' && !save.completedLevelIds.includes(game.levelId)) {
-      nextSave = { ...save, completedLevelIds: [...save.completedLevelIds, game.levelId].sort((a, b) => a - b) };
       writeSave(nextSave);
     }
     set({
@@ -222,12 +233,14 @@ export const useGame = create<GameStore>((set, get) => {
       hud: hudFrom(game),
       phase: game.status === 'won' || game.status === 'lost' ? 'result' : 'idle',
       save: nextSave,
+      lastStars,
     });
   },
 
   setSettings(patch) {
     const save = { ...get().save, ...patch };
     if (patch.soundEnabled !== undefined) setSoundEnabled(patch.soundEnabled);
+    if (patch.haptics !== undefined) setHapticsEnabled(patch.haptics);
     writeSave(save);
     set({ save });
   },

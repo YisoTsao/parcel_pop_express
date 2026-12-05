@@ -1,5 +1,7 @@
 /** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
-export type Quality = 'low' | 'medium' | 'high';
+/** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
+export type Quality = 'low' | 'medium' | 'high' | '2d';
+export type Stars = 1 | 2 | 3;
 
 export interface SaveData {
   schemaVersion: 1;
@@ -10,10 +12,16 @@ export interface SaveData {
   graphicsQuality: Quality;
   /** Local dates (YYYY-MM-DD) whose daily order was delivered; newest last, capped. */
   dailyDone: string[];
+  /** Best stars per level id (`"12"`) and per daily date (`"d2026-12-05"`). Display only. */
+  stars: Record<string, Stars>;
+  /** navigator.vibrate on clears/combos (never required information). */
+  haptics: boolean;
+  /** Device-tilt / pointer parallax of the background layers. */
+  parallax: boolean;
 }
 
-/** Highest level id in the shipped level file (levels.v2.json). */
-export const MAX_LEVEL_ID = 50;
+/** Upper bound for a shipped level id (v2.2 ships previews up to 155; the daily order uses 999 and is stored by date). */
+export const MAX_LEVEL_ID = 998;
 const KEY = 'parcel-pop-express.save';
 
 export function defaultQuality(): Quality {
@@ -42,7 +50,20 @@ export function defaultSave(): SaveData {
     reducedMotion: prefersReducedMotion(),
     graphicsQuality: defaultQuality(),
     dailyDone: [],
+    stars: {},
+    haptics: true,
+    parallax: true,
   };
+}
+
+function sanitizeStars(raw: unknown): Record<string, Stars> {
+  const out: Record<string, Stars> = {};
+  if (typeof raw !== 'object' || raw === null) return out;
+  for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
+    if (!/^(\d{1,3}|d\d{4}-\d{2}-\d{2})$/.test(k)) continue;
+    if (v === 1 || v === 2 || v === 3) out[k] = v;
+  }
+  return out;
 }
 
 export function sanitize(raw: unknown): SaveData {
@@ -58,8 +79,11 @@ export function sanitize(raw: unknown): SaveData {
     lastLevelId: Number.isInteger(o.lastLevelId) && (o.lastLevelId as number) >= 1 && (o.lastLevelId as number) <= MAX_LEVEL_ID ? (o.lastLevelId as number) : 1,
     soundEnabled: typeof o.soundEnabled === 'boolean' ? o.soundEnabled : d.soundEnabled,
     reducedMotion: typeof o.reducedMotion === 'boolean' ? o.reducedMotion : d.reducedMotion,
-    graphicsQuality: o.graphicsQuality === 'low' || o.graphicsQuality === 'medium' || o.graphicsQuality === 'high' ? o.graphicsQuality : d.graphicsQuality,
+    graphicsQuality: o.graphicsQuality === 'low' || o.graphicsQuality === 'medium' || o.graphicsQuality === 'high' || o.graphicsQuality === '2d' ? o.graphicsQuality : d.graphicsQuality,
     dailyDone: Array.isArray(o.dailyDone) ? o.dailyDone.filter((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-60) : [],
+    stars: sanitizeStars(o.stars),
+    haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
+    parallax: typeof o.parallax === 'boolean' ? o.parallax : d.parallax,
   };
 }
 
