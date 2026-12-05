@@ -68,6 +68,8 @@ export function GameCanvas({ onFallback }: { onFallback(): void }) {
         camera={{ position: [0, 9.5, 8.6], zoom: 40, near: 0.1, far: 200 }}
         onCreated={({ gl }) => {
           const mine = canvasKey;
+          // read-only perf probe for E2E / perf logs (same gate as window.__ppe)
+          if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) (window as unknown as { __ppeGl?: unknown }).__ppeGl = gl;
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
             // R3F force-loses the old context when a Canvas is replaced (quality change); ignore that.

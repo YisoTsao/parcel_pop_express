@@ -355,16 +355,26 @@ export class BoardView {
     const onBelt = (r: number, c: number) => this.belts.some((m) => (m.line === 'row' ? m.index === r : m.index === c));
     const slotGeo = new THREE.PlaneGeometry(0.98, 0.98);
     slotGeo.rotateX(-Math.PI / 2);
+    // one instanced draw for all slots and one for all holes
+    const slots: THREE.Matrix4[] = [];
+    const holes: THREE.Matrix4[] = [];
     for (let r = 0; r < H; r++)
       for (let c = 0; c < W; c++) {
         const hole = board[r]?.[c]?.kind === 'void';
         if (!hole && onBelt(r, c)) continue;
-        const m = new THREE.Mesh(slotGeo, hole ? this.assets.holeMat : this.assets.slotMat);
         const w = boardToWorld(r, c);
-        m.position.set(w.x, hole ? 0.02 : 0.004, w.z);
-        m.renderOrder = hole ? 1 : 0;
-        g.add(m);
+        (hole ? holes : slots).push(new THREE.Matrix4().makeTranslation(w.x, hole ? 0.02 : 0.004, w.z));
       }
+    const slotMeshes: THREE.InstancedMesh[] = [];
+    for (const [list, mat, order] of [[slots, this.assets.slotMat, 0], [holes, this.assets.holeMat, 1]] as const) {
+      if (!list.length) continue;
+      const im = new THREE.InstancedMesh(slotGeo, mat, list.length);
+      list.forEach((m, i) => im.setMatrixAt(i, m));
+      im.renderOrder = order;
+      im.frustumCulled = false;
+      slotMeshes.push(im);
+      g.add(im);
+    }
     if (this.belts.length) {
       this.conveyor = new ConveyorView(this.belts, W, H);
       this.conveyor.setReducedMotion(this.reducedMotion);
@@ -378,7 +388,7 @@ export class BoardView {
     table.position.set(0.25, -0.5, 0.35);
     g.add(table);
     const conv = this.conveyor;
-    this.trayDisposables = [wood, woodLight, rimTex, floorTex, ol, base, rimLong, rimShort, slotGeo, tableGeo, tableMat, ...(conv ? [conv] : [])];
+    this.trayDisposables = [wood, woodLight, rimTex, floorTex, ol, base, rimLong, rimShort, slotGeo, tableGeo, tableMat, ...slotMeshes, ...(conv ? [conv] : [])];
     void KRAFT;
     return g;
   }
@@ -444,7 +454,11 @@ export class BoardView {
       const core = new THREE.Group();
       core.add(box, outline, top, label);
       inner.add(core, badge, ice, frost, chain, padlock);
-      group.add(inner, blob);
+      // the blob shadow is drawn through the batcher; its holder only carries the transform
+      const blobHolder = new THREE.Group();
+      blobHolder.visible = false;
+      blobHolder.add(blob);
+      group.add(inner, blobHolder);
       p = { id, tile, group, inner, core, solo: false, hot: false, dissolve: null, box, outline, chain, padlock, top, label, blob, badge, ice, frost };
     }
     p.id = id;
@@ -1159,6 +1173,7 @@ export class BoardView {
       if (p.outline.visible) this.batcher.add(p.outline);
       if (p.top.visible) this.batcher.add(p.top);
       if (p.label.visible) this.batcher.add(p.label);
+      if (p.blob.visible) this.batcher.add(p.blob);
     }
     this.batcher.end();
   }

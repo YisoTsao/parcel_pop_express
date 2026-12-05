@@ -489,7 +489,8 @@ export class SceneryView {
       }
     // stock on the shelves
     const boxTex = this.o.theme === 'freezer' ? null : this.track(tapeBoxTexture());
-    const stockGeo = this.track(new RoundedBoxGeometry(0.62, 0.5, 0.6, 2, 0.05));
+    // far background: plain boxes (12 triangles each), the ink hull still reads as hand-drawn
+    const stockGeo = this.track(new THREE.BoxGeometry(0.62, 0.5, 0.6));
     const stockMat = this.track(toon('#ffffff', boxTex ? { map: boxTex } : {}));
     const rnd = vrand(this.o.theme.length * 13);
     const slots: THREE.Matrix4[] = [];

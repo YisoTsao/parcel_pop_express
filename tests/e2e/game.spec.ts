@@ -201,7 +201,7 @@ test('lose flow: run out of moves -> lost screen -> retry', async ({ page }) => 
 
 test('all 70 levels (incl. v2.2 belts / locks / holes): witness played with the keyboard reaches the win screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop-mouse', 'keyboard replay runs once, on desktop');
-  test.setTimeout(1_500_000);
+  test.setTimeout(2_700_000); // software-GL full-screen stage: ~25 min for 70 levels in the cloud container
   const presenterErrors: string[] = [];
   page.on('console', (m) => {
     if (m.type() === 'error' && m.text().includes('[presenter]')) presenterErrors.push(m.text());
