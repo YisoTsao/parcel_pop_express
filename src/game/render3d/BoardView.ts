@@ -704,8 +704,11 @@ export class BoardView {
     }
   }
 
+  /** Long chains speed up round by round so a x8 cascade never drags (feel, not rules). */
+  private chainSpeed = 1;
+
   private dur(s: number): number {
-    return this.reducedMotion ? s * 0.12 : s;
+    return (this.reducedMotion ? s * 0.12 : s) * this.chainSpeed;
   }
 
   // ---------- turn playback ----------
@@ -713,6 +716,7 @@ export class BoardView {
     const running = cloneProgress(startProgress);
     const token = ++this.token;
     const alive = () => token === this.token;
+    this.chainSpeed = 1;
     const { steps, grid } = buildTimeline(this.grid, events, this.ids);
     const startOffset = this.reducedMotion ? this.dragOffset : this.dragVis;
     const dragged = this.drag;
@@ -728,6 +732,7 @@ export class BoardView {
       if (!alive()) return 'cancelled';
       switch (step.kind) {
         case 'shift':
+          this.chainSpeed = 1;
           hooks.onShift();
           playSfx('shift');
           await this.animShift(step.move, step.slides, startOffset);
@@ -742,6 +747,7 @@ export class BoardView {
           }
           break;
         case 'remove':
+          this.chainSpeed = Math.max(0.4, Math.pow(0.8, Math.max(0, step.cascadeIndex - 1)));
           if (step.cascadeIndex >= 2) {
             hooks.onCombo(step.cascadeIndex);
             this.cat.cheer(step.cascadeIndex);
@@ -861,8 +867,9 @@ export class BoardView {
     // tiered juice: x2 ring + push, x3 adds hit-stop + shake + tape, x4 adds ink splats + more of everything
     if (!this.reducedMotion) {
       if (chain >= 2 || big) this.shockwave(0, 0, 3 + tier);
-      if (tier >= 3 || big) {
-        this.hitstop = tier >= 4 ? 0.1 : 0.065;
+      if (chain === 3 || chain === 4 || big) {
+        // the freeze marks reaching a new tier; later rounds of a long chain just keep flowing
+        this.hitstop = chain === 4 ? 0.1 : 0.065;
         kickCamera(tier >= 4 ? 0.065 : 0.04, tier >= 4 ? 0.05 : 0.025);
       } else if (tier === 2) kickCamera(0.02, 0);
     }
@@ -1112,7 +1119,8 @@ export class BoardView {
 
   /** Per-frame tick. No React state, no allocations in the hot path. */
   update(dt: number): void {
-    const d = Math.min(dt, 1 / 20);
+    // Clamp only real hitches (tab switch); slow devices still finish turns on time instead of in slow motion.
+    const d = Math.min(dt, 1 / 15);
     this.clock += d;
     // hit-stop freezes the board timeline only; particles, props and camera keep going
     if (this.hitstop > 0) this.hitstop -= d;

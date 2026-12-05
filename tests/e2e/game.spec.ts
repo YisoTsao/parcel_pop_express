@@ -168,8 +168,16 @@ test('win flow: level 1 witness -> result -> next level -> restart restores init
 test('U09: keyboard / arrow buttons use the same move path; input locked while resolving', async ({ page }) => {
   const before = await snap(page);
   await page.keyboard.press('s');
-  await page.keyboard.press('ArrowRight');
-  await page.keyboard.press('ArrowRight'); // ignored while resolving
+  // Both presses are dispatched in the same task, so the second one is guaranteed to land while
+  // the first turn is resolving (separate page.keyboard calls raced the turn on slow software GL).
+  const phaseBetween = await page.evaluate(() => {
+    const fire = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    fire();
+    const p = (window as any).__ppe.state().phase;
+    fire(); // ignored while resolving
+    return p;
+  });
+  expect(phaseBetween).toBe('resolving');
   await waitIdle(page);
   const after = await snap(page);
   expect(after.moves).toBe(before.moves - 1);
@@ -198,7 +206,9 @@ test('all 70 levels (incl. v2.2 belts / locks / holes): witness played with the 
   page.on('console', (m) => {
     if (m.type() === 'error' && m.text().includes('[presenter]')) presenterErrors.push(m.text());
   });
-  await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true }));
+  // reduced motion + Low tier keep 70 levels of software-GL rendering inside the time budget;
+  // animation/quality never change results (CLAUDE.md §8), which this replay also checks.
+  await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true, graphicsQuality: 'low' }));
   const levels: { id: number; witnessMoves: Move[] }[] = await page.evaluate(() => (window as any).__ppe.levels());
   expect(levels).toHaveLength(70);
   for (const lv of levels) {
@@ -214,7 +224,7 @@ test('all 70 levels (incl. v2.2 belts / locks / holes): witness played with the 
 });
 
 test('daily order: same board for the date, generated witness wins, back to home', async ({ page }) => {
-  await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true }));
+  await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true, graphicsQuality: 'low' }));
   await page.evaluate(() => (window as any).__ppe.state().startDaily('2026-12-04'));
   await expect(page.getByTestId('level-pill')).toContainText('每日 12/04');
   const lv = await page.evaluate(() => (window as any).__ppe.state().level);
@@ -233,3 +243,36 @@ test('daily order: same board for the date, generated witness wins, back to home
   await page.getByTestId('next-level').click();
   await expect(page.getByTestId('daily')).toBeVisible();
 });
+
+test('2D fallback board (no WebGL tier): swipe + witness reach the win screen through the same store path', async ({ page }) => {
+  await page.evaluate(() => (window as any).__ppe.state().setSettings({ graphicsQuality: '2d' }));
+  await expect(page.locator('[data-renderer="2d"]')).toBeVisible();
+  await expect(page.getByTestId('board-canvas').locator('canvas')).toHaveCount(0);
+  const before = await snap(page);
+  await swipeAt2d(page, 0, 80);
+  await waitIdle(page);
+  expect((await snap(page)).moves).toBe(before.moves - 1);
+  await page.getByTestId('restart').click();
+  const lv1 = await page.evaluate(() => (window as any).__ppe.levels()[0]);
+  for (const m of lv1.witnessMoves as Move[]) {
+    await keyMove(page, m);
+    await waitIdle(page);
+  }
+  await expect(page.getByTestId('result-won')).toBeVisible();
+  await expect(page.getByTestId('result-stars')).toBeVisible();
+});
+
+async function swipeAt2d(page: Page, r: number, dx: number) {
+  const rows = await page.evaluate(() => (window as any).__ppe.rows());
+  const cols = await page.evaluate(() => (window as any).__ppe.cols());
+  const p = { x: cols[2].x, y: rows[r].y };
+  await page.evaluate(
+    ({ p, dx }) => {
+      const el = document.querySelector('.board2d')!;
+      const fire = (type: string, x: number) => el.dispatchEvent(new PointerEvent(type, { pointerId: 9, pointerType: 'touch', isPrimary: true, clientX: x, clientY: p.y, bubbles: true, button: 0, buttons: 1 }));
+      fire('pointerdown', p.x);
+      fire('pointerup', p.x + dx);
+    },
+    { p, dx },
+  );
+}
