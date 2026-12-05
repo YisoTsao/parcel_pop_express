@@ -39,8 +39,11 @@ export function HomeScreen() {
           📦 每日訂單 {today.slice(5).replace('-', '/')}
           <span className="daily-sub">{doneToday ? `今日已送達 ✓${streak > 1 ? `・連續 ${streak} 天` : ''}` : '每天一張新訂單，人人相同'}</span>
         </button>
-        <button className="btn secondary" onClick={() => goto('select')}>
-          選擇關卡（已完成 {done}/{LEVELS.length}）
+        <button className="btn secondary" data-testid="daily-calendar" onClick={() => goto('calendar')}>
+          📅 每日挑戰日曆{streak > 1 ? `（連續 ${streak} 天）` : ''}
+        </button>
+        <button className="btn secondary" data-testid="open-map" onClick={() => goto('select')}>
+          🗺 配送地圖（已完成 {done}/{LEVELS.length}）
         </button>
         <button className="btn ghost" onClick={() => toggleSettings(true)}>
           設定

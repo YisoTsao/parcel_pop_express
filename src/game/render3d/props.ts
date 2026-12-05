@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { Color } from '../engine';
 import { ease, Tweener } from './tween';
+import { playSfx } from '../../shared/audio';
 import { INK, PAPER, inkRoundRect, makeCanvas, outlineMaterial, outlined, paperGrain, toTexture, toon, vrand, wobblyLine } from './handcraft';
 
 export interface PropsLayout {
@@ -19,7 +20,8 @@ export interface PropsLayout {
 /** Where the props stand for a board size and screen aspect (portrait: truck in front; landscape: truck at the side). */
 export function propsLayout(W: number, H: number, aspect: number): PropsLayout {
   const portrait = aspect < 1.05;
-  const truck = portrait ? { x: 0.2, z: H / 2 + 2.5 } : { x: W / 2 + 2.4, z: H / 2 - 0.6 };
+  // the truck stands on its loading dock just outside the decorative belt loop
+  const truck = portrait ? { x: 0.2, z: H / 2 + 2.55 } : { x: W / 2 + 3.35, z: H / 2 - 0.6 };
   const cat = { x: W / 2 - 0.15, y: 0.23, z: -(H / 2 + 0.38) };
   const bounds: THREE.Vector3[] = [];
   for (const dx of [-1.55, 1.6]) for (const dz of [-0.55, 0.55]) for (const y of [0, 1.45]) bounds.push(new THREE.Vector3(truck.x + dx, y, truck.z + dz));
@@ -124,6 +126,8 @@ export class Truck {
   private readonly disposables: { dispose(): void }[] = [];
   private clock = 0;
   private bounce = 0;
+  /** 0..1: how full the cargo box is; the body sits lower on its springs as it fills. */
+  private load = 0;
   private driving = false;
   private home = new THREE.Vector3();
   private readonly dropTarget = new THREE.Vector3(-1.2, 1.45, 0);
@@ -221,6 +225,7 @@ export class Truck {
   reset(): void {
     this.tw.cancelAll();
     this.driving = false;
+    this.load = 0;
     this.root.position.copy(this.home);
     this.root.visible = true;
     this.body.position.set(0, 0, 0);
@@ -231,8 +236,17 @@ export class Truck {
     }
   }
 
-  /** A collected parcel hops from its board cell into the cargo box. */
-  catchParcel(from: THREE.Vector3, color: Color, delay: number): void {
+  /** No free flyer (or already leaving): the caller ink-dissolves the parcel instead. */
+  get isBusy(): boolean {
+    return this.driving || !this.flyers.some((x) => !x.busy);
+  }
+
+  /**
+   * A collected parcel is posted into the cargo box along a curved (cubic Bezier) arc that
+   * swings out sideways, then the truck dips on its springs a little more with every parcel.
+   * `startScale` matches the shrunken board piece (flyers are 0.34 units = 0.4 of a parcel).
+   */
+  catchParcel(from: THREE.Vector3, color: Color, delay: number, startScale = 0.001): void {
     const f = this.flyers.find((x) => !x.busy);
     if (!f || this.driving) return;
     f.busy = true;
@@ -240,22 +254,35 @@ export class Truck {
     m.material = this.parcelMats[color];
     const target = this.dropTarget.clone().add(this.root.position);
     const start = from.clone();
-    const apex = Math.max(start.y, target.y) + 1.8;
+    const side = (start.x < target.x ? -1 : 1) * (0.8 + Math.abs(start.z - target.z) * 0.15);
+    const c1 = new THREE.Vector3(start.x + side, Math.max(start.y, target.y) + 2.2, start.z);
+    const c2 = new THREE.Vector3(target.x + side * 0.4, target.y + 1.6, target.z - 0.4);
+    const s0 = Math.max(0.001, startScale / 0.4);
     m.position.copy(start);
-    m.scale.setScalar(0.001);
+    m.scale.setScalar(s0);
     m.visible = true;
-    const D = this.reduced ? 0.25 : 0.62;
+    const D = this.reduced ? 0.25 : 0.58;
+    const v = new THREE.Vector3();
     void this.tw
       .to(D, (t) => {
         const u = 1 - t;
-        m.position.set(start.x * u + target.x * t, u * u * start.y + 2 * u * t * apex + t * t * target.y, start.z * u + target.z * t);
-        m.scale.setScalar(t < 0.15 ? t / 0.15 : 1 - Math.max(0, t - 0.85) * 4);
-        m.rotation.set(t * 5, t * 3, 0);
+        // cubic Bezier
+        v.copy(start).multiplyScalar(u * u * u)
+          .addScaledVector(c1, 3 * u * u * t)
+          .addScaledVector(c2, 3 * u * t * t)
+          .addScaledVector(target, t * t * t);
+        m.position.copy(v);
+        const grow = s0 + (1 - s0) * Math.min(1, t * 2.5);
+        m.scale.setScalar(grow * (1 - Math.max(0, t - 0.85) * 4));
+        m.rotation.set(t * 5, t * 3 * Math.sign(side), 0);
       }, ease.inOutCubic, delay)
-      .then(() => {
+      .then((ok) => {
         m.visible = false;
         f.busy = false;
+        if (!ok) return;
         this.bounce = 1;
+        this.load = Math.min(1, this.load + 0.08);
+        playSfx('thud');
       });
   }
 
@@ -279,7 +306,7 @@ export class Truck {
     // idle engine shiver + catch bounce
     this.bounce = Math.max(0, this.bounce - dt * 3.5);
     const b = Math.sin((1 - this.bounce) * Math.PI * 2.5) * this.bounce * 0.07;
-    this.body.position.y = Math.sin(this.clock * 26) * 0.006 + (this.driving ? Math.sin(this.clock * 40) * 0.01 : 0) - Math.abs(b);
+    this.body.position.y = Math.sin(this.clock * 26) * 0.006 + (this.driving ? Math.sin(this.clock * 40) * 0.01 : 0) - Math.abs(b) - this.load * 0.09;
     this.body.rotation.z = this.driving ? 0.04 : b * 0.3;
     if (this.driving) for (const w of this.wheels) w.rotation.z -= dt * 14;
   }
@@ -408,6 +435,7 @@ export class Cat {
   private readonly ears: THREE.Mesh[] = [];
   private readonly tail: THREE.Group[] = [];
   private readonly zzz: THREE.Sprite;
+  private paw: THREE.Mesh | null = null;
   private readonly disposables: { dispose(): void }[] = [];
   private clock = 0;
   private blinkAt = 2;
@@ -443,6 +471,7 @@ export class Cat {
       paw.scale.set(0.08, 0.06, 0.1);
       paw.position.set(x, 0.05, 0.28);
       this.root.add(paw);
+      if (x > 0) this.paw = paw;
     }
     // head
     const skull = outlined(new THREE.Mesh(sphere, fur), ol);
@@ -585,6 +614,15 @@ export class Cat {
       const k = this.hop % 1;
       this.root.position.y = this.baseY + Math.sin(k * Math.PI) * 0.28 * Math.min(1, this.hop);
     } else this.root.position.y = this.baseY;
+    // victory wave: the right paw goes up and waves at the player
+    if (this.paw) {
+      const waving = this.mood === 'happy';
+      const py = waving ? 0.5 : 0.05;
+      this.paw.position.y += (py - this.paw.position.y) * Math.min(1, dt * 10);
+      this.paw.position.z = waving ? 0.3 : 0.28;
+      this.paw.position.x = waving ? 0.24 + (rm ? 0 : Math.sin(this.clock * 12) * 0.06) : 0.12;
+      this.paw.scale.set(0.08, waving ? 0.1 : 0.06, 0.1);
+    }
     // sleepy z
     this.zzz.visible = asleep && !rm;
     if (this.zzz.visible) {

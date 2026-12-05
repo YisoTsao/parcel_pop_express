@@ -2,7 +2,15 @@
  * Tiny synthesized SFX (no external assets). Unlocked on first user gesture;
  * any failure is swallowed so audio can never block play (TEST_PLAN U10).
  */
-type Sfx = 'shift' | 'pop' | 'combo' | 'land' | 'win' | 'lose' | 'tap';
+type Sfx = 'shift' | 'pop' | 'combo' | 'land' | 'win' | 'lose' | 'tap' | 'stamp' | 'thud' | 'honk' | 'whoosh';
+
+/** Major-pentatonic ladder (C5…E7): every chain step climbs one degree, so a long chain audibly "goes up". */
+export const CHAIN_SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637];
+
+/** Pitch of the first note for chain step n (1-based). Pure; unit-tested. */
+export function chainPitch(n: number): number {
+  return CHAIN_SCALE[Math.min(CHAIN_SCALE.length - 1, Math.max(0, n - 1))]!;
+}
 
 let ctx: AudioContext | null = null;
 let enabled = true;
@@ -50,16 +58,35 @@ export function playSfx(name: Sfx, level = 1): void {
       case 'shift':
         tone(300, 0.12, 'triangle', 0.08, 0, 420);
         break;
-      case 'pop':
-        tone(520 + level * 90, 0.14, 'sine', 0.12, 0, 880 + level * 120);
-        break;
-      case 'combo': {
-        // rising major-pentatonic arpeggio: each chain step starts one scale degree higher
-        const scale = [523, 587, 659, 784, 880, 1047, 1175, 1319];
-        const base = Math.min(scale.length - 3, Math.max(0, level - 1));
-        [0, 0.06, 0.12].forEach((d, i) => tone(scale[base + i]!, 0.12 + 0.02 * Math.min(level, 4), 'triangle', 0.08, d));
+      case 'pop': {
+        // one clear: a short pluck on the chain's scale degree
+        const f = chainPitch(level);
+        tone(f, 0.14, 'sine', 0.12, 0, f * 1.5);
         break;
       }
+      case 'combo': {
+        // rising arpeggio starting one degree higher per chain step; longer and fuller from x3
+        const n = Math.max(1, level);
+        const notes = n >= 4 ? [0, 2, 4, 5] : n >= 3 ? [0, 2, 4] : [0, 2];
+        notes.forEach((k, i) => tone(chainPitch(n + k), 0.12 + 0.03 * Math.min(n, 4), 'triangle', 0.08 + 0.01 * Math.min(n, 4), i * 0.055));
+        if (n >= 3) tone(chainPitch(n) / 2, 0.22, 'sine', 0.06, 0);
+        break;
+      }
+      case 'stamp':
+        tone(140, 0.06, 'square', 0.05, 0, 70);
+        break;
+      case 'thud':
+        tone(220, 0.09, 'sine', 0.07, 0, 110);
+        break;
+      case 'whoosh':
+        tone(900, 0.18, 'sawtooth', 0.015, 0, 300);
+        break;
+      case 'honk':
+        tone(392, 0.16, 'square', 0.04);
+        tone(494, 0.16, 'square', 0.035);
+        tone(392, 0.22, 'square', 0.04, 0.22);
+        tone(494, 0.22, 'square', 0.035, 0.22);
+        break;
       case 'land':
         tone(180, 0.08, 'sine', 0.06, 0, 120);
         break;

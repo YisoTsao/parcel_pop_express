@@ -1,6 +1,6 @@
 import { create } from 'zustand';
 
-/** Screen-space anchors of each board row (CSS px within the canvas), for DOM arrow buttons. */
+/** Screen-space anchors of each board row (CSS px within the stage canvas), for DOM arrow buttons. */
 export interface RowAnchor {
   y: number;
   left: number;
@@ -16,8 +16,30 @@ export interface ColAnchor {
   width: number;
 }
 
-export const useLayout = create<{ rows: RowAnchor[] | null; cols: ColAnchor[] | null; set(rows: RowAnchor[], cols: ColAnchor[]): void }>((set) => ({
+/** The free rectangle (stage px) between the DOM HUD and the controls; the camera fits the tray inside it. */
+export interface BoardRect {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+interface LayoutState {
+  rows: RowAnchor[] | null;
+  cols: ColAnchor[] | null;
+  boardRect: BoardRect | null;
+  set(rows: RowAnchor[], cols: ColAnchor[]): void;
+  setBoardRect(r: BoardRect): void;
+}
+
+export const useLayout = create<LayoutState>((set, get) => ({
   rows: null,
   cols: null,
+  boardRect: null,
   set: (rows, cols) => set({ rows, cols }),
+  setBoardRect: (r) => {
+    const o = get().boardRect;
+    if (o && Math.abs(o.x - r.x) < 0.5 && Math.abs(o.y - r.y) < 0.5 && Math.abs(o.w - r.w) < 0.5 && Math.abs(o.h - r.h) < 0.5) return;
+    set({ boardRect: r });
+  },
 }));
