@@ -41,14 +41,33 @@ export function IceIcon({ size = 36 }: { size?: number }) {
   );
 }
 
+/** DOM icon for a locked (chained) parcel. */
+export function LockIcon({ size = 36 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="鎖鏈箱" className="parcel-icon">
+      <rect x="6" y="14" width="88" height="80" rx="16" fill="#3A2A22" />
+      <rect x="6" y="6" width="88" height="80" rx="16" fill="#CFA772" stroke="#3A2A22" strokeWidth="5" />
+      <path d="M6 46 H94 M50 6 V86" stroke="#3A2A22" strokeWidth="12" />
+      <path d="M6 46 H94 M50 6 V86" stroke="#B9BEC4" strokeWidth="6" strokeDasharray="10 5" />
+      <path d="M38 52 V42 A12 12 0 0 1 62 42 V52" fill="none" stroke="#3A2A22" strokeWidth="9" />
+      <rect x="31" y="50" width="38" height="30" rx="6" fill="#E0A93C" stroke="#3A2A22" strokeWidth="5" />
+      <circle cx="50" cy="63" r="4.5" fill="#3A2A22" />
+    </svg>
+  );
+}
+
+type GoalType = 'collectColor' | 'clearCrates' | 'breakIce' | 'openLocks';
+
 /** Icon for any objective type. */
-export function GoalIcon({ type, color, size = 36 }: { type: 'collectColor' | 'clearCrates' | 'breakIce'; color?: Color; size?: number }) {
+export function GoalIcon({ type, color, size = 36 }: { type: GoalType; color?: Color; size?: number }) {
+  if (type === 'openLocks') return <LockIcon size={size} />;
   if (type === 'clearCrates') return <CrateIcon size={size} />;
   if (type === 'breakIce') return <IceIcon size={size} />;
   return <ParcelIcon color={color ?? 'R'} size={size} />;
 }
 
-export function goalName(type: 'collectColor' | 'clearCrates' | 'breakIce', color?: Color): string {
+export function goalName(type: GoalType, color?: Color): string {
+  if (type === 'openLocks') return '打開鎖鏈箱';
   if (type === 'clearCrates') return '拆除木箱';
   if (type === 'breakIce') return '解凍冰凍箱';
   return color ? PARCEL_NAME_FOR_GOAL[color] : '';

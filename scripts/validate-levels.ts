@@ -13,7 +13,7 @@ const levels = (raw as unknown as { levels: LevelDefinition[] }).levels;
 const reportAt = process.argv.indexOf('--report');
 
 const goal = (l: LevelDefinition) =>
-  l.objectives.map((o) => (o.type === 'collectColor' ? `${o.color}×${o.count}` : `${o.type === 'clearCrates' ? '木箱' : '冰'}×${o.count}`)).join(' + ');
+  l.objectives.map((o) => (o.type === 'collectColor' ? `${o.color}×${o.count}` : `${o.type === 'clearCrates' ? '木箱' : o.type === 'openLocks' ? '鎖鏈' : '冰'}×${o.count}`)).join(' + ');
 const lines: string[] = [];
 lines.push('| 關 | 名稱 | 盤面 | 色 | 步數 | 目標 | 盤面現有 / 目標 | 需補貨 | 見證解 | 2 步內可勝 | 盲玩換種子勝率 | 隨機勝率 | 難度 |');
 lines.push('|---|---|---|---|---|---|---|---|---|---|---|---|---|');

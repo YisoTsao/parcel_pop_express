@@ -3,7 +3,7 @@
  * stable piece ids. It only *follows* events; it never recomputes matches, blasts,
  * gravity or spawns. Tested to end exactly on nextState.board.
  */
-import { tileToken, type Blast, type Move, type Pos, type Progress, type ObjectiveProgress, type Special, type StableBoard, type Tile, type TurnEvent } from '../engine';
+import { isFixed, shiftPlan, tileToken, type Blast, type Move, type Pos, type Progress, type ObjectiveProgress, type Special, type StableBoard, type Tile, type TurnEvent } from '../engine';
 
 export interface PieceRef {
   id: number;
@@ -11,8 +11,17 @@ export interface PieceRef {
 }
 export type PieceGrid = (PieceRef | null)[][];
 
+export interface PieceSlide {
+  id: number;
+  from: Pos;
+  to: Pos;
+  wrap: boolean;
+}
+
 export type TimelineStep =
-  | { kind: 'shift'; move: Move; wrapId: number; order: number[] }
+  | { kind: 'shift'; move: Move; slides: PieceSlide[] }
+  /** v2.2 belts, played one after another in list order. */
+  | { kind: 'conveyor'; belts: { move: Move; slides: PieceSlide[] }[] }
   | {
       kind: 'remove';
       cascadeIndex: number;
@@ -21,6 +30,7 @@ export type TimelineStep =
       blasts: Blast[];
       crateHits: { id: number; at: Pos; hp: number }[];
       thawed: { id: number; at: Pos }[];
+      unlocked: { id: number; at: Pos }[];
     }
   | { kind: 'fall'; cascadeIndex: number; moves: { id: number; from: Pos; to: Pos }[] }
   | { kind: 'spawn'; cascadeIndex: number; pieces: { id: number; tile: Tile; at: Pos; dropDistance: number }[] }
@@ -54,21 +64,38 @@ const must = (g: PieceGrid, p: Pos, what: string): PieceRef => {
   return ref;
 };
 
+const fixedRef = (p: PieceRef | null) => isFixed(p ? p.tile : null);
+
+/** Shift the piece grid exactly like the engine shifts tiles (same plan function). */
+export function shiftGrid(grid: PieceGrid, move: Move): { grid: PieceGrid; slides: PieceSlide[] } {
+  const plan = shiftPlan(grid, move, fixedRef);
+  const next = grid.map((r) => r.slice());
+  const slides = plan.map((s) => {
+    const ref = must(grid, s.from, 'shift');
+    next[s.to.r]![s.to.c] = ref;
+    return { id: ref.id, from: s.from, to: s.to, wrap: s.wrap };
+  });
+  return { grid: next, slides };
+}
+
 export function buildTimeline(start: PieceGrid, events: TurnEvent[], ids: IdSource): { steps: TimelineStep[]; grid: PieceGrid } {
   let grid: PieceGrid = start.map((r) => r.slice());
   const steps: TimelineStep[] = [];
   for (const ev of events) {
     switch (ev.type) {
       case 'LINE_SHIFTED': {
-        const m = ev.move;
-        const line = m.line === 'row' ? grid[m.index]!.slice() : grid.map((r) => r[m.index]!);
-        const back = m.direction === 'left' || m.direction === 'up';
-        const wrap = back ? line[0] : line[line.length - 1];
-        const next = back ? [...line.slice(1), line[0]!] : [line[line.length - 1]!, ...line.slice(0, -1)];
-        grid = grid.map((r) => r.slice());
-        if (m.line === 'row') grid[m.index] = next;
-        else next.forEach((p, r) => (grid[r]![m.index] = p));
-        steps.push({ kind: 'shift', move: m, wrapId: wrap?.id ?? -1, order: next.map((p) => p?.id ?? -1) });
+        const r = shiftGrid(grid, ev.move);
+        grid = r.grid;
+        steps.push({ kind: 'shift', move: ev.move, slides: r.slides });
+        break;
+      }
+      case 'CONVEYOR_SHIFTED': {
+        const belts = ev.moves.map((move) => {
+          const r = shiftGrid(grid, move);
+          grid = r.grid;
+          return { move, slides: r.slides };
+        });
+        steps.push({ kind: 'conveyor', belts });
         break;
       }
       case 'MATCH_REMOVED': {
@@ -80,6 +107,7 @@ export function buildTimeline(start: PieceGrid, events: TurnEvent[], ids: IdSour
         const crateHits = ev.crateHits.map((h) => ({ id: must(grid, h.pos, 'crate').id, at: h.pos, hp: h.hp }));
         const thawed = ev.thawed.map((p) => ({ id: must(grid, p, 'thaw').id, at: p }));
         const created = ev.created.map((c) => ({ id: must(grid, c.pos, 'create').id, at: c.pos, special: c.special }));
+        const unlocked = ev.unlocked.map((p) => ({ id: must(grid, p, 'unlock').id, at: p }));
         grid = grid.map((r) => r.slice());
         for (const h of ev.crateHits) {
           const ref = at(grid, h.pos)!;
@@ -91,12 +119,18 @@ export function buildTimeline(start: PieceGrid, events: TurnEvent[], ids: IdSour
           const { ice: _ice, ...rest } = ref.tile;
           grid[p.r]![p.c] = { id: ref.id, tile: rest };
         }
+        for (const p of ev.unlocked) {
+          const ref = at(grid, p)!;
+          if (ref.tile.kind !== 'parcel') throw new TimelineMismatchError('unlock on non-parcel');
+          const { lock: _lock, ...rest } = ref.tile;
+          grid[p.r]![p.c] = { id: ref.id, tile: rest };
+        }
         for (const p of ev.cells) grid[p.r]![p.c] = null;
         for (const c of ev.created) {
           const ref = at(grid, c.pos)!;
           grid[c.pos.r]![c.pos.c] = { id: ref.id, tile: { kind: 'parcel', color: c.color, special: c.special } };
         }
-        steps.push({ kind: 'remove', cascadeIndex: ev.cascadeIndex, removed, created, blasts: ev.blasts, crateHits, thawed });
+        steps.push({ kind: 'remove', cascadeIndex: ev.cascadeIndex, removed, created, blasts: ev.blasts, crateHits, thawed, unlocked });
         break;
       }
       case 'CELLS_FELL': {

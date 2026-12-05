@@ -100,6 +100,8 @@ export function resolveBoard(
   move: Move | null = null,
   maxRounds: number = MAX_CASCADE_ROUNDS,
   colorCount?: number,
+  /** Rounds already played this turn (v2.2 conveyor phase continues the cascade numbering). */
+  roundOffset = 0,
 ): ResolveResult {
   const H = input.length;
   const W = input[0]?.length ?? 0;
@@ -119,6 +121,7 @@ export function resolveBoard(
       throw new EngineError('ENGINE_CASCADE_LIMIT', `cascade exceeded ${maxRounds} rounds`, { rngState: state, turn, maxRounds });
     }
     rounds++;
+    const idx = roundOffset + rounds;
     const tileAt = (k: number) => board[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] ?? null;
 
     // 1. groups and specials to create
@@ -130,7 +133,7 @@ export function resolveBoard(
       g.cells.forEach((k) => matchedKeys.add(k));
       const special = specialForGroup(g.runs);
       if (!special) continue;
-      let cand = g.cells.filter((k) => !(tileAt(k) as ParcelTile).special);
+      let cand = g.cells.filter((k) => !(tileAt(k) as ParcelTile).special && !(tileAt(k) as ParcelTile).lock);
       if (special === 'bomb') {
         const hk = new Set(g.runs.filter((r) => r.dir === 'h').flatMap((r) => r.cells.map((p) => key(p.r, p.c))));
         const vk = new Set(g.runs.filter((r) => r.dir === 'v').flatMap((r) => r.cells.map((p) => key(p.r, p.c))));
@@ -153,7 +156,9 @@ export function resolveBoard(
     }
 
     // 2. removal set and chained special activation
-    const removeKeys = new Set<number>([...matchedKeys].filter((k) => !createKeys.has(k)));
+    // v2.2: a locked parcel in a line opens instead of leaving the board
+    const unlock = new Set<number>([...matchedKeys].filter((k) => (tileAt(k) as ParcelTile).lock));
+    const removeKeys = new Set<number>([...matchedKeys].filter((k) => !createKeys.has(k) && !unlock.has(k)));
     const crateHit = new Set<number>();
     const thaw = new Set<number>();
     const activated = new Set<number>();
@@ -173,8 +178,9 @@ export function resolveBoard(
       for (const p of cells) {
         const k2 = key(p.r, p.c);
         const t = tileAt(k2);
-        if (!t || k2 === k) continue;
+        if (!t || k2 === k || t.kind === 'void') continue;
         if (t.kind === 'crate') crateHit.add(k2);
+        else if (t.lock) unlock.add(k2);
         else if (t.ice) thaw.add(k2);
         else if (!createKeys.has(k2)) {
           removeKeys.add(k2);
@@ -195,7 +201,7 @@ export function resolveBoard(
         if (rr < 0 || rr >= H || cc < 0 || cc >= W) continue;
         const k2 = key(rr, cc);
         const t = tileAt(k2);
-        if (!t) continue;
+        if (!t || t.kind === 'void') continue;
         if (t.kind === 'crate') crateHit.add(k2);
         else if (t.ice && !removeKeys.has(k2)) thaw.add(k2);
       }
@@ -222,6 +228,15 @@ export function resolveBoard(
       thawed.push(pos(k));
       gained.iceBroken++;
     }
+    const unlocked: Pos[] = [];
+    for (const k of [...unlock].sort(byKey)) {
+      const t = tileAt(k);
+      if (!t || t.kind !== 'parcel' || !t.lock) continue;
+      const { lock: _lock, ...open } = t;
+      next[Math.floor(k / KEY_STRIDE)]![k % KEY_STRIDE] = open;
+      unlocked.push(pos(k));
+      gained.locksOpened++;
+    }
     const removed = [...removeKeys].sort(byKey);
     const colors: Color[] = removed.map((k) => (tileAt(k) as ParcelTile).color);
     for (const col of colors) gained.collected[col]++;
@@ -230,11 +245,11 @@ export function resolveBoard(
 
     removedCells += removed.length;
     specialsCreated += created.length;
-    score += removed.length * 10 * rounds + created.length * 50 + crateHits.length * 20 + thawed.length * 20;
+    score += removed.length * 10 * idx + created.length * 50 + crateHits.length * 20 + thawed.length * 20 + unlocked.length * 30;
     events.push({
       type: 'MATCH_REMOVED',
       turn,
-      cascadeIndex: rounds,
+      cascadeIndex: idx,
       cells: removed.map(pos),
       colors,
       matched: [...matchedKeys].sort(byKey).map(pos),
@@ -242,14 +257,15 @@ export function resolveBoard(
       blasts,
       crateHits,
       thawed,
+      unlocked,
     });
 
     const g = applyGravity(next);
-    events.push({ type: 'CELLS_FELL', turn, cascadeIndex: rounds, falls: g.falls });
+    events.push({ type: 'CELLS_FELL', turn, cascadeIndex: idx, falls: g.falls });
     const f = refill(g.board, state, colorCount);
     state = f.rngState;
     board = f.board;
-    events.push({ type: 'CELLS_SPAWNED', turn, cascadeIndex: rounds, spawns: f.spawns });
+    events.push({ type: 'CELLS_SPAWNED', turn, cascadeIndex: idx, spawns: f.spawns });
   }
 
   return { board: board as StableBoard, rngState: state, gained, rounds, removedCells, specialsCreated, score, events };

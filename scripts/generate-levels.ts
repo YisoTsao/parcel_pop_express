@@ -1,5 +1,5 @@
 /**
- * Level generator CLI (rules v2.1). Uses src/game/levelgen (same code the daily challenge runs in the browser).
+ * Level generator CLI (rules v2.2). Uses src/game/levelgen (same code the daily challenge runs in the browser).
  *
  *   bun scripts/generate-levels.ts                 → levels 1–50 into src/game/data/levels.v2.json
  *   bun scripts/generate-levels.ts 7               → regenerate only level 7
@@ -65,16 +65,40 @@ const NAMES: Record<number, [string, string?]> = {
   48: ['最後防線', '每一步都要拆箱或出貨。'],
   49: ['倉庫之王', '接近終點了！'],
   50: ['傳說快遞員', '第四章結業考！完成就是傳說。'],
+  // v2.2 previews of the later bands (conveyors, locks, irregular boards)
+  51: ['輸送帶上線', '黑色輸送帶每回合結束會自動把那一欄推一格。'],
+  52: ['順流而下', '先想好輸送帶下一步會把貨箱送到哪裡。'],
+  53: ['搭便車', '輸送帶推完也可能接著連鎖，免費！'],
+  54: ['五色貨櫃', '第 5 種顏色：紫色愛心箱。'],
+  55: ['輸送帶休息站', '輕鬆關：看輸送帶幫你出貨。'],
+  56: ['雙向輸送', '兩條輸送帶方向相反，留意紅色滾筒那端。'],
+  57: ['交通尖峰', '輸送帶也會帶著木箱移動。'],
+  58: ['分揀中心', '把同色貨箱送上輸送帶的路線。'],
+  59: ['夜間分揀', '輕鬆關：練習預判兩條輸送帶。'],
+  60: ['輸送帶主任', '輸送帶章節小考！'],
+  76: ['鎖鏈登場', '鎖鏈箱固定不動，但能和同色連線；一連線就解鎖。'],
+  77: ['繞過鎖頭', '整排滑動時，貨箱會繞過鎖鏈箱。'],
+  78: ['冰與鎖', '冰凍箱要在旁邊消除，鎖鏈箱要直接連進線裡。'],
+  79: ['卡住的貨', '貨箱掉落時會穿過鎖鏈箱，落到下面的空位。'],
+  80: ['開鎖休息站', '輕鬆關：火箭和炸彈也能開鎖。'],
+  151: ['缺角倉庫', '棋盤有破洞！貨箱會繞過破洞滑動和掉落。'],
+  152: ['中庭花園', '中間的洞把棋盤分成一圈，善用直欄。'],
+  153: ['柱子迷宮', '破洞會切斷連線，換個方向湊。'],
+  154: ['八角倉庫', '角落的排比較短，滑起來節奏不同。'],
+  155: ['大結局', '破洞、木箱、冰塊一次到齊！'],
 };
 
 const args = process.argv.slice(2);
 const OUT = args[1] ?? 'src/game/data/levels.v2.json';
-const range = args[0]?.includes('-') ? args[0].split('-').map(Number) : args[0] ? [Number(args[0]), Number(args[0])] : [1, 50];
-const [from, to] = range as [number, number];
+/** "7", "51-60" or "51-60,76-80,151-155". Generated levels replace same-id levels already in OUT; others are kept. */
+const ids = (args[0] ?? '1-50').split(',').flatMap((part) => {
+  const [a, b] = part.split('-').map(Number) as [number, number?];
+  return Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i);
+});
 
-const existing: LevelDefinition[] = existsSync(OUT) && args[0] && !args[0].includes('-') ? JSON.parse(readFileSync(OUT, 'utf8')).levels : [];
+const existing: LevelDefinition[] = existsSync(OUT) ? JSON.parse(readFileSync(OUT, 'utf8')).levels : [];
 const byId = new Map(existing.map((l) => [l.id, l]));
-for (let n = from; n <= to; n++) {
+for (const n of ids) {
   const t0 = Date.now();
   const p = levelProfile(n);
   const [name, hint] = NAMES[n] ?? [`${p.chapter} ${n}`];

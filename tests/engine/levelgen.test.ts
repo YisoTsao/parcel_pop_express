@@ -71,10 +71,13 @@ describe('difficulty ramp', () => {
     expect([at(6).width, at(6).colors, at(6).allowColumnMoves]).toEqual([6, 4, true]);
     expect(at(20).specialsFocus).toBe(true);
     expect(at(31).crates).not.toBeNull();
-    expect([at(60).width, at(60).colors, at(60).pendingMechanics]).toEqual([7, 5, ['conveyor']]);
-    expect([at(80).width, at(80).ice !== null, at(80).pendingMechanics]).toEqual([7, true, ['locked']]);
-    expect([at(120).width, at(120).collectGoals >= 2]).toEqual([8, true]);
-    expect(at(151).pendingMechanics).toContain('irregularBoard');
+    // v2.2: conveyors / locks / holes are real mechanics now
+    expect([at(51).width, at(51).colors, at(51).conveyors]).toEqual([7, 5, [{ line: 'col', index: 1, direction: 'down' }]]);
+    expect(at(70).conveyors).toHaveLength(2);
+    expect([at(80).width, at(80).ice !== null, (at(80).locks?.n ?? 0) > 0]).toEqual([7, true, true]);
+    expect([at(120).width, at(120).collectGoals >= 2, at(120).conveyors, at(120).holes]).toEqual([8, true, [], null]);
+    expect(at(151).holes).toHaveLength(8);
+    expect(at(151).pendingMechanics).toEqual(['sixthColor']);
   });
   it('win-rate bar falls inside each band (harder later)', () => {
     expect(levelProfile(6).targetWinRate).toBeGreaterThan(levelProfile(15).targetWinRate);

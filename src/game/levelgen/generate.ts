@@ -13,6 +13,7 @@
 import {
   COLORS,
   findMatches,
+  objectiveHave,
   parseBoardRows,
   replay,
   validateLevel,
@@ -20,6 +21,7 @@ import {
   type Color,
   type LevelDefinition,
   type Objective,
+  type Pos,
   type Progress,
 } from '../engine';
 import { altSeeds, playBlind, seedWinRate } from './analyze';
@@ -51,13 +53,22 @@ function makeRng(seed: number) {
   };
 }
 
-export function makeBoard(p: LevelProfile, seed: number): string[] | null {
+export interface BoardDraft {
+  board: string[];
+  locks: Pos[];
+}
+
+export function makeBoard(p: LevelProfile, seed: number): BoardDraft | null {
   const rnd = makeRng(seed);
   const palette = COLORS.slice(0, p.colors);
-  const g: string[][] = Array.from({ length: p.height }, () => Array.from({ length: p.width }, () => palette[rnd(palette.length)]!));
+  const g: string[][] = Array.from({ length: p.height }, (_, r) =>
+    Array.from({ length: p.width }, (_, c) => (p.holes?.[r]?.[c] === '#' ? '#' : palette[rnd(palette.length)]!)),
+  );
+  const locks: Pos[] = [];
+  const locked = (r: number, c: number) => locks.some((l) => l.r === r && l.c === c);
   const plain = (lo: number) => {
     const out: [number, number][] = [];
-    for (let r = lo; r < p.height; r++) for (let c = 0; c < p.width; c++) if (/[A-Z]/.test(g[r]![c]!)) out.push([r, c]);
+    for (let r = lo; r < p.height; r++) for (let c = 0; c < p.width; c++) if (/[A-Z]/.test(g[r]![c]!) && !locked(r, c)) out.push([r, c]);
     return out;
   };
   // obstacles sit in the lower 2/3 so early moves can reach them
@@ -78,9 +89,18 @@ export function makeBoard(p: LevelProfile, seed: number): string[] | null {
       g[r]![c] = g[r]![c]!.toLowerCase();
     }
   }
+  if (p.locks) {
+    for (let i = 0; i < p.locks.n; i++) {
+      const cells = plain(1);
+      if (!cells.length) return null;
+      const [r, c] = cells[rnd(cells.length)]!;
+      locks.push({ r, c });
+    }
+    locks.sort((a, b) => a.r - b.r || a.c - b.c);
+  }
   for (let guard = 0; guard < 800; guard++) {
-    const m = findMatches(parseBoardRows(g.map((row) => row.join(''))));
-    if (m.length === 0) return g.map((row) => row.join(''));
+    const m = findMatches(parseBoardRows(g.map((row) => row.join('')), locks));
+    if (m.length === 0) return { board: g.map((row) => row.join('')), locks };
     const at = m[rnd(m.length)]!;
     const cur = g[at.r]![at.c]!;
     const col = palette[rnd(palette.length)]!;
@@ -99,7 +119,7 @@ function pickGoalColors(p: LevelProfile, board: string[], seed: number): Color[]
 }
 
 function delivered(o: Objective, pr: Progress): number {
-  return o.type === 'collectColor' ? pr.collected[o.color] : o.type === 'clearCrates' ? pr.cratesCleared : pr.iceBroken;
+  return objectiveHave(o, pr);
 }
 
 /** Quantile with q in [0,1] over an ascending-sorted copy. */
@@ -117,15 +137,21 @@ export function generateLevel(p: LevelProfile, id: number, baseSeed: number, opt
 
   for (let t = 0; t < maxTries; t++) {
     const candSeed = xorshift32((baseSeed + t * 0x9e3779b1) >>> 0 || 1);
-    const board = makeBoard(p, candSeed ^ 0x5bd1e995);
-    if (!board) {
+    const draft = makeBoard(p, candSeed ^ 0x5bd1e995);
+    if (!draft) {
       fail('board');
       continue;
     }
+    const board = draft.board;
     const goalColors = pickGoalColors(p, board, candSeed);
-    const shape: Objective[] = [
+    const obstacles: Objective[] = [
       ...(p.crates ? [{ type: 'clearCrates', count: p.crates.n } as Objective] : []),
       ...(p.ice ? [{ type: 'breakIce', count: p.ice.n } as Objective] : []),
+      ...(p.locks ? [{ type: 'openLocks', count: p.locks.n } as Objective] : []),
+    ];
+    // keep at least one delivery (colour) goal: it is what the truck carries away
+    const shape: Objective[] = [
+      ...obstacles.slice(0, 3 - Math.min(1, goalColors.length)),
       ...goalColors.map((color) => ({ type: 'collectColor', color, count: 1 }) as Objective),
     ].slice(0, 3);
     const base: LevelDefinition = {
@@ -138,6 +164,8 @@ export function generateLevel(p: LevelProfile, id: number, baseSeed: number, opt
       seed: candSeed,
       allowColumnMoves: p.allowColumnMoves,
       board,
+      ...(draft.locks.length ? { locks: draft.locks } : {}),
+      ...(p.conveyors.length ? { conveyors: p.conveyors.map((m) => ({ ...m })) } : {}),
       objectives: shape,
       witnessMoves: [],
       ...(opts.hint ? { hint: opts.hint } : {}),
@@ -184,7 +212,8 @@ export function generateLevel(p: LevelProfile, id: number, baseSeed: number, opt
     }
     joint = jointOf(objectives);
     // obstacle goals must ask for a meaningful share of the obstacles on the board
-    if (objectives.some((o) => o.type !== 'collectColor' && o.count < Math.ceil((o.type === 'clearCrates' ? p.crates!.n : p.ice!.n) * 0.6))) {
+    const onBoard = (o: Objective) => (o.type === 'clearCrates' ? p.crates!.n : o.type === 'breakIce' ? p.ice!.n : p.locks!.n);
+    if (objectives.some((o) => o.type !== 'collectColor' && o.count < Math.ceil(onBoard(o) * 0.6))) {
       fail('obstaclesTooHard');
       continue;
     }
