@@ -3,7 +3,7 @@ import { findMatches } from './findMatches';
 import { isValidSeed } from './rng';
 import { isValidMove, replay } from './applyMove';
 import { objectiveKey } from './objectives';
-import { COLORS, RULE_VERSION, type LevelDefinition, type LevelFile, type StableBoard } from './types';
+import { COLORS, DEFAULT_COLOR_COUNT, MAX_BOARD, MAX_COLORS, MIN_BOARD, MIN_COLORS, RULE_VERSION, type LevelDefinition, type LevelFile, type StableBoard } from './types';
 
 export interface LevelIssue {
   levelId: number | null;
@@ -11,7 +11,7 @@ export interface LevelIssue {
   message: string;
 }
 
-export const MAX_LEVELS = 99;
+export const MAX_LEVELS = 999;
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
 /** Structural + rule validation of one level (LEVEL_DATA_SPEC v2, GAME_RULES §8). */
@@ -23,22 +23,28 @@ export function validateLevel(raw: unknown, opts: { checkWitness?: boolean } = {
 
   if (!(typeof raw.id === 'number' && Number.isInteger(raw.id) && raw.id >= 1 && raw.id <= MAX_LEVELS)) bad('id', `must be integer 1–${MAX_LEVELS}`);
   if (!(typeof raw.name === 'string' && raw.name.length >= 1 && raw.name.length <= 40)) bad('name', 'must be 1–40 chars');
-  if (raw.width !== 6) bad('width', 'must be 6');
-  if (raw.height !== 6) bad('height', 'must be 6');
+  const dimOk = (v: unknown) => typeof v === 'number' && Number.isInteger(v) && v >= MIN_BOARD && v <= MAX_BOARD;
+  if (!dimOk(raw.width)) bad('width', `must be integer ${MIN_BOARD}–${MAX_BOARD}`);
+  if (!dimOk(raw.height)) bad('height', `must be integer ${MIN_BOARD}–${MAX_BOARD}`);
+  const W = dimOk(raw.width) ? (raw.width as number) : 6;
+  const H = dimOk(raw.height) ? (raw.height as number) : 6;
+  const colors = raw.colors === undefined ? DEFAULT_COLOR_COUNT : raw.colors;
+  if (!(typeof colors === 'number' && Number.isInteger(colors) && colors >= MIN_COLORS && colors <= MAX_COLORS)) bad('colors', `must be integer ${MIN_COLORS}–${MAX_COLORS}`);
+  const palette = new Set<string>(COLORS.slice(0, typeof colors === 'number' ? colors : DEFAULT_COLOR_COUNT));
   if (!(typeof raw.moveLimit === 'number' && Number.isInteger(raw.moveLimit) && raw.moveLimit >= 1 && raw.moveLimit <= 99)) bad('moveLimit', 'must be integer 1–99');
   if (!isValidSeed(raw.seed)) bad('seed', 'must be integer 1..4294967295');
   if (typeof raw.allowColumnMoves !== 'boolean') bad('allowColumnMoves', 'must be boolean');
 
   let grid: StableBoard | null = null;
-  if (!Array.isArray(raw.board) || raw.board.length !== 6) bad('board', 'must have 6 rows');
+  if (!Array.isArray(raw.board) || raw.board.length !== H) bad('board', `must have ${H} rows`);
   else {
     let ok = true;
     raw.board.forEach((row, r) => {
-      if (typeof row !== 'string' || row.length !== 6) {
-        bad(`board[${r}]`, 'must be a 6-char string');
+      if (typeof row !== 'string' || row.length !== W) {
+        bad(`board[${r}]`, `must be a ${W}-char string`);
         ok = false;
-      } else if (![...row].every((ch) => parseToken(ch))) {
-        bad(`board[${r}]`, 'only R/B/G/Y, r/b/g/y (frozen), 1/2 (tape crate) allowed');
+      } else if (![...row].every((ch) => parseToken(ch) && (/[12]/.test(ch) || palette.has(ch.toUpperCase())))) {
+        bad(`board[${r}]`, `only ${[...palette].join('/')} (lowercase = frozen), 1/2 (tape crate) allowed`);
         ok = false;
       }
     });
@@ -56,7 +62,7 @@ export function validateLevel(raw: unknown, opts: { checkWitness?: boolean } = {
       if (!isObj(o)) return bad(`objectives[${i}]`, 'must be an object');
       if (!(typeof o.count === 'number' && Number.isInteger(o.count) && o.count > 0)) bad(`objectives[${i}].count`, 'must be positive integer');
       if (o.type === 'collectColor') {
-        if (!(COLORS as readonly unknown[]).includes(o.color)) bad(`objectives[${i}].color`, 'invalid colour');
+        if (!palette.has(o.color as string)) bad(`objectives[${i}].color`, 'colour not in this level\'s palette');
       } else if (o.type === 'clearCrates') {
         if (grid && typeof o.count === 'number' && o.count > countTiles(grid, (t) => t.kind === 'crate'))
           bad(`objectives[${i}].count`, 'more crates required than exist on the board');
@@ -73,7 +79,7 @@ export function validateLevel(raw: unknown, opts: { checkWitness?: boolean } = {
   if (!Array.isArray(raw.witnessMoves)) bad('witnessMoves', 'must be an array');
   else {
     raw.witnessMoves.forEach((m, i) => {
-      if (!isValidMove(m, raw.allowColumnMoves === true)) bad(`witnessMoves[${i}]`, 'invalid move for this level');
+      if (!isValidMove(m, raw.allowColumnMoves === true, W, H)) bad(`witnessMoves[${i}]`, 'invalid move for this level');
     });
     if (typeof raw.moveLimit === 'number' && raw.witnessMoves.length > raw.moveLimit) bad('witnessMoves', 'longer than moveLimit');
   }

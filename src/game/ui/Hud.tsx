@@ -4,11 +4,12 @@ import { GoalIcon, goalName } from './ParcelIcon';
 export function ObjectiveBar() {
   const hud = useGame((s) => s.hud);
   const levelId = useGame((s) => s.levelId);
+  const daily = useGame((s) => s.dailyDate);
   if (!hud) return null;
   return (
     <section className="card goals" aria-label="配送目標">
       <div className="goals-head">
-        <span className="pill">第 {String(levelId).padStart(2, '0')} 關</span>
+        <span className="pill" data-testid="level-pill">{daily ? `每日 ${daily.slice(5).replace('-', '/')}` : `第 ${String(levelId).padStart(2, '0')} 關`}</span>
         <span className="goals-title">配送目標</span>
       </div>
       <ul className="goal-list">

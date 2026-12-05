@@ -53,9 +53,13 @@ export function playSfx(name: Sfx, level = 1): void {
       case 'pop':
         tone(520 + level * 90, 0.14, 'sine', 0.12, 0, 880 + level * 120);
         break;
-      case 'combo':
-        [0, 0.06, 0.12].forEach((d, i) => tone(660 + i * 220 + level * 40, 0.12, 'triangle', 0.08, d));
+      case 'combo': {
+        // rising major-pentatonic arpeggio: each chain step starts one scale degree higher
+        const scale = [523, 587, 659, 784, 880, 1047, 1175, 1319];
+        const base = Math.min(scale.length - 3, Math.max(0, level - 1));
+        [0, 0.06, 0.12].forEach((d, i) => tone(scale[base + i]!, 0.12 + 0.02 * Math.min(level, 4), 'triangle', 0.08, d));
         break;
+      }
       case 'land':
         tone(180, 0.08, 'sine', 0.06, 0, 120);
         break;

@@ -1,4 +1,4 @@
-import { BOARD_SIZE, COLORS, type Board, type Cell, type Color, type StableBoard, type Tile } from './types';
+import { COLORS, type Board, type Cell, type Color, type StableBoard, type Tile } from './types';
 
 const COLOR_SET = new Set<string>(COLORS);
 
@@ -43,7 +43,8 @@ export function cloneBoard(board: Board): Board {
 }
 
 export function isStable(board: Board): board is StableBoard {
-  return board.length === BOARD_SIZE && board.every((row) => row.length === BOARD_SIZE && row.every((c) => c !== null));
+  const w = board[0]?.length ?? 0;
+  return board.length > 0 && board.every((row) => row.length === w && row.every((c) => c !== null));
 }
 
 /** A tile that can take part in a colour line. */

@@ -3,7 +3,7 @@ import { addCounts, cloneProgress, emptyProgress, objectiveProgress, objectivesM
 import { resolveBoard } from './resolve';
 import { applyShift } from './shift';
 import {
-  BOARD_SIZE,
+  DEFAULT_COLOR_COUNT,
   EngineError,
   RULE_VERSION,
   type GameState,
@@ -16,10 +16,14 @@ import {
 
 /** Fresh state for a level. Restart = call this again. */
 export function createGameState(level: LevelDefinition): GameState {
+  const board = parseBoardRows(level.board);
   return {
     ruleVersion: RULE_VERSION,
     levelId: level.id,
-    board: parseBoardRows(level.board),
+    width: board[0]?.length ?? level.width,
+    height: board.length,
+    colorCount: level.colors ?? DEFAULT_COLOR_COUNT,
+    board,
     moveLimit: level.moveLimit,
     remainingMoves: level.moveLimit,
     allowColumnMoves: level.allowColumnMoves,
@@ -36,12 +40,12 @@ export function createGameState(level: LevelDefinition): GameState {
   };
 }
 
-export function isValidMove(move: unknown, allowColumnMoves = true): move is Move {
+export function isValidMove(move: unknown, allowColumnMoves = true, width = 6, height = width): move is Move {
   if (typeof move !== 'object' || move === null) return false;
   const m = move as Record<string, unknown>;
-  if (typeof m.index !== 'number' || !Number.isInteger(m.index) || m.index < 0 || m.index >= BOARD_SIZE) return false;
-  if (m.line === 'row') return m.direction === 'left' || m.direction === 'right';
-  if (m.line === 'col') return allowColumnMoves && (m.direction === 'up' || m.direction === 'down');
+  if (typeof m.index !== 'number' || !Number.isInteger(m.index) || m.index < 0) return false;
+  if (m.line === 'row') return m.index < height && (m.direction === 'left' || m.direction === 'right');
+  if (m.line === 'col') return allowColumnMoves && m.index < width && (m.direction === 'up' || m.direction === 'down');
   return false;
 }
 
@@ -56,12 +60,12 @@ function addProgress(a: Progress, b: Progress): Progress {
 export function applyMove(state: GameState, move: Move, maxRounds?: number): TurnResult {
   if (state.status !== 'ready') throw new EngineError('ENGINE_NOT_READY', `cannot move while status=${state.status}`);
   if (state.remainingMoves <= 0) throw new EngineError('ENGINE_NOT_READY', 'no moves remaining');
-  if (!isValidMove(move, state.allowColumnMoves)) throw new EngineError('ENGINE_INVALID_MOVE', `invalid move ${JSON.stringify(move)}`);
+  if (!isValidMove(move, state.allowColumnMoves, state.width, state.height)) throw new EngineError('ENGINE_INVALID_MOVE', `invalid move ${JSON.stringify(move)}`);
 
   const turn = state.turn + 1;
   const events: TurnEvent[] = [{ type: 'LINE_SHIFTED', turn, move: { ...move } }];
   const shifted = applyShift(state.board, move);
-  const res = resolveBoard(shifted as GameState['board'], state.rngState, turn, move, maxRounds);
+  const res = resolveBoard(shifted as GameState['board'], state.rngState, turn, move, maxRounds, state.colorCount);
   events.push(...res.events);
 
   const progress = res.rounds > 0 ? addProgress(state.progress, res.gained) : cloneProgress(state.progress);
@@ -108,17 +112,22 @@ export function replay(level: LevelDefinition, moves: Move[]): { state: GameStat
   return { state, events: all };
 }
 
-/** All legal moves in fixed order: rows 0..5 (left, right), then columns 0..5 (up, down) if allowed. */
-export function legalMoves(allowColumnMoves: boolean): Move[] {
+/** All legal moves in fixed order: rows 0..h-1 (left, right), then columns 0..w-1 (up, down) if allowed. */
+export function legalMoves(allowColumnMoves: boolean, width = 6, height = width): Move[] {
   const out: Move[] = [];
-  for (let i = 0; i < BOARD_SIZE; i++) {
+  for (let i = 0; i < height; i++) {
     out.push({ line: 'row', index: i, direction: 'left' }, { line: 'row', index: i, direction: 'right' });
   }
   if (allowColumnMoves)
-    for (let i = 0; i < BOARD_SIZE; i++) out.push({ line: 'col', index: i, direction: 'up' }, { line: 'col', index: i, direction: 'down' });
+    for (let i = 0; i < width; i++) out.push({ line: 'col', index: i, direction: 'up' }, { line: 'col', index: i, direction: 'down' });
   return out;
 }
 
 export function moveLabel(m: Move): string {
   return `${m.line === 'row' ? 'R' : 'C'}${m.index}${m.direction[0]!.toUpperCase()}`;
+}
+
+/** Legal moves for a level definition (uses its board size). */
+export function levelMoves(level: Pick<LevelDefinition, 'allowColumnMoves' | 'board'>): Move[] {
+  return legalMoves(level.allowColumnMoves, level.board[0]?.length ?? 6, level.board.length);
 }

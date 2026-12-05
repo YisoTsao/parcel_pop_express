@@ -1,8 +1,10 @@
-# GAME_RULES — 邏輯引擎權威規格 v2（ruleVersion 2.0.0）
+# GAME_RULES — 邏輯引擎權威規格 v2.1（ruleVersion 2.1.0）
 
 > **Highest priority.** 若任何文件衝突，核心操作與回合結算以本文件及通過的測試案例為準。禁止憑視覺動畫推論規則。
 >
 > **v2 變更（2026-11-19，需求方選定「方案 A：橫直滑動＋特殊箱＋障礙」）**：新增直欄滑動（依關卡開放）、火箭/炸彈特殊箱、膠帶箱與冰凍箱障礙、`clearCrates` / `breakIce` 目標。v1 的「P0 不做特殊箱/障礙」限制由需求方明確解除，見 `DECISIONS.md` D17。仍**不做**體力、IAP、廣告、彩虹箱、第 5 色。
+
+> **v2.1 變更（2026-12-04，需求方難度規劃）**：棋盤大小改為每關 5–8 寬 × 5–8 高（`width`/`height`），顏色數改為每關 3–5 色（`colors`，取 `[R,B,G,Y,P]` 的前 N 個，P＝紫色愛心箱）。補箱公式改為 `colorIndex = state % colors`；`colors=4` 時與 v2.0 **逐位元相同**（舊 30 關 witness 全部照樣重播勝利）。其餘規則不變。下文出現的「6」「4 色」在 v2.1 皆指該關的 width/height/colors。見 `DECISIONS.md` D25。
 
 ## 1. 定義與座標
 
@@ -58,7 +60,7 @@
 
 - 消除後每一縱列獨立重力向下，保留非空格由上到下的相對順序（膠帶箱也會掉落）。
 - 補箱順序精確固定：依 `c = 0..5`，每欄的空缺從**該欄最上方到最下方**填入，依次從 PRNG 取得 `R/B/G/Y`，補入的一律是普通貨箱。
-- PRNG：32-bit unsigned `xorshift32`，seed 為非 0 uint32。每次取樣**先更新 state**，`colorIndex = state % 4`，對應 `[R,B,G,Y]`。使用 `>>>0`。勿用 `Math.random`。
+- PRNG：32-bit unsigned `xorshift32`，seed 為非 0 uint32。每次取樣**先更新 state**，`colorIndex = state % colors`，對應 `[R,B,G,Y,P]` 的前 `colors` 個（預設 4 → `[R,B,G,Y]`）。使用 `>>>0`。勿用 `Math.random`。
 - 補完後再掃描；有連線就重複「消除/特殊箱/障礙 → 重力 → 補箱」直到穩定。同一回合第 2 輪起為連鎖。
 - **保護上限**：每次操作最多 64 輪，超出為 `ENGINE_CASCADE_LIMIT` 錯誤，保留可重現資訊；不得靜默判勝。
 - 同樣 initial board + seed + 操作序列必得到一模一樣的局面。
@@ -75,7 +77,7 @@
 
 ## 8. 關卡合法性
 
-- 6×6；字元僅 `R/B/G/Y`（貨箱）、`r/b/g/y`（冰凍貨箱）、`1/2`（膠帶箱 hp）；seed 為非零 uint32；moveLimit 1–99。
+- width/height 5–8、colors 3–5；字元僅該關調色盤內的大寫（貨箱）、小寫（冰凍貨箱）、`1/2`（膠帶箱 hp）；收集目標顏色也須在調色盤內；seed 為非零 uint32；moveLimit 1–99。
 - 初始盤面不得有任何可消除連線（冰凍箱與膠帶箱不構成連線）。
 - `clearCrates` / `breakIce` 的 count 不得超過盤面上的膠帶箱 / 冰凍箱數量。
 - 每關必須有可重播到 `won` 的 witness（只供測試，runtime 不使用）；witness 的直欄步只能出現在 `allowColumnMoves` 關卡。

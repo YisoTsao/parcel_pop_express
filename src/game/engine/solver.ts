@@ -1,4 +1,4 @@
-import { applyMove, createGameState, legalMoves } from './applyMove';
+import { applyMove, createGameState, levelMoves } from './applyMove';
 import { boardToRows } from './board';
 import { objectivesMet } from './objectives';
 import type { GameState, LevelDefinition, Move, Objective, Progress } from './types';
@@ -33,7 +33,7 @@ export function solve(level: LevelDefinition, limits: SolveLimits = {}): SolveRe
   const maxMs = limits.maxMs ?? 5_000;
   const maxDepth = limits.maxDepth ?? Infinity;
   const t0 = Date.now();
-  const moves = legalMoves(level.allowColumnMoves);
+  const moves = levelMoves(level);
   const start = createGameState(level);
   const seen = new Set<string>([stateKey(start)]);
   let frontier: { state: GameState; path: Move[] }[] = [{ state: start, path: [] }];
@@ -81,7 +81,7 @@ export function remainingNeed(s: GameState): number {
  * A found path is real proof of solvability; failing to find one proves nothing.
  */
 export function beamSearch(level: LevelDefinition, width = 200): Move[] | null {
-  const moves = legalMoves(level.allowColumnMoves);
+  const moves = levelMoves(level);
   let beam: { state: GameState; path: Move[] }[] = [{ state: createGameState(level), path: [] }];
   for (let depth = 0; depth < level.moveLimit; depth++) {
     const seen = new Set<string>();

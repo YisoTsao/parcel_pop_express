@@ -8,10 +8,12 @@ export interface SaveData {
   soundEnabled: boolean;
   reducedMotion: boolean;
   graphicsQuality: Quality;
+  /** Local dates (YYYY-MM-DD) whose daily order was delivered; newest last, capped. */
+  dailyDone: string[];
 }
 
 /** Highest level id in the shipped level file (levels.v2.json). */
-export const MAX_LEVEL_ID = 30;
+export const MAX_LEVEL_ID = 50;
 const KEY = 'parcel-pop-express.save';
 
 export function defaultQuality(): Quality {
@@ -39,6 +41,7 @@ export function defaultSave(): SaveData {
     soundEnabled: true,
     reducedMotion: prefersReducedMotion(),
     graphicsQuality: defaultQuality(),
+    dailyDone: [],
   };
 }
 
@@ -56,6 +59,7 @@ export function sanitize(raw: unknown): SaveData {
     soundEnabled: typeof o.soundEnabled === 'boolean' ? o.soundEnabled : d.soundEnabled,
     reducedMotion: typeof o.reducedMotion === 'boolean' ? o.reducedMotion : d.reducedMotion,
     graphicsQuality: o.graphicsQuality === 'low' || o.graphicsQuality === 'medium' || o.graphicsQuality === 'high' ? o.graphicsQuality : d.graphicsQuality,
+    dailyDone: Array.isArray(o.dailyDone) ? o.dailyDone.filter((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-60) : [],
   };
 }
 
@@ -73,5 +77,19 @@ export function writeSave(data: SaveData): void {
     localStorage.setItem(KEY, JSON.stringify(data));
   } catch {
     /* storage unavailable: play on without saving */
+  }
+}
+
+/** Consecutive days up to `today` with a delivered daily order. */
+export function dailyStreak(done: string[], today: string): number {
+  const set = new Set(done);
+  let n = 0;
+  const d = new Date(`${today}T12:00:00`);
+  for (;;) {
+    const p = (x: number) => String(x).padStart(2, '0');
+    const k = `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+    if (!set.has(k)) return n;
+    n++;
+    d.setDate(d.getDate() - 1);
   }
 }
