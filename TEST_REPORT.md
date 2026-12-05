@@ -1,5 +1,21 @@
 # TEST_REPORT — 規則 v2.1：Level Generator ＋ Solver、50 關、每日訂單
 
+## v2.2（2026-12-05）— 輸送帶 / 鎖鏈箱 / 不規則棋盤 / 貨車與貓咪 / Kraft & Ink 美術
+
+環境：雲端容器 Linux，Chromium 1243（SwiftShader WebGL），Bun 1.4.4。
+
+| 命令 | 結果 |
+|---|---|
+| `bun run typecheck` | PASS |
+| `bun run test`（Vitest，6 檔） | PASS 163/163（新增 `rules-v22.test.ts` 13 項；presenter 隨機對局涵蓋 70 關，時間軸最終盤面 = engine） |
+| `bun run validate:levels -- --report docs/LEVEL_REPORT.md` | PASS：70 關合法、witness 決定性重播勝利、無運氣型關卡 |
+| `bun run build` | PASS |
+| `PW_CHROMIUM_PATH=/opt/pw-browsers/chromium bunx playwright test --trace off` | 先前 15 項（桌面滑鼠＋手機觸控）PASS；「70 關鍵盤重播 witness 到勝利畫面」PASS（23.9 分鐘，Reduced Motion），過程中**沒有**任何 presenter 硬同步錯誤 |
+
+未測（NOT RUN）：Android Chrome / iOS Safari 實機、實機 FPS。SwiftShader 截圖只代表外觀，不代表效能。
+已知小問題：直向版面下方欄箭頭（DOM）會蓋到貨車車頂一小部分（不影響操作）。
+
+
 執行日期：2026-12-04　環境：雲端 Linux 容器、Bun、Node 22、Chromium 1243（Playwright，SwiftShader 軟體 WebGL）
 
 | 指令 | 結果 | 內容 |

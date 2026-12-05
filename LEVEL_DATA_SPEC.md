@@ -39,6 +39,14 @@
 - `objectives`: 1–3 個；`collectColor`（同色不可重複）、`clearCrates`、`breakIce` 各最多一個；count 正整數，障礙目標不得超過盤面數量。
 - `witnessMoves`: `Move[]`（見 GAME_RULES §2），長度 ≤ moveLimit，必須 replay 到 `won`。
 
+## 3.1 v2.2 選填欄位
+
+- `board` 字元另可用 `#`（破洞）。
+- `locks?: {r,c}[]`：鎖鏈箱位置（普通貨箱上）。
+- `conveyors?: {line,index,direction}[]`：自動輸送帶，格式同 Move。
+- 目標另有 `{type:'openLocks', count}`。
+- 檔案 `ruleVersion` 可為 `2.1.0` 或 `2.2.0`。
+
 ## 4. 產生與校準（v2.1）
 
 `bun run generate:levels` 使用 `src/game/levelgen/`（與瀏覽器內每日訂單同一份程式）：

@@ -19,11 +19,11 @@ export interface PropsLayout {
 /** Where the props stand for a board size and screen aspect (portrait: truck in front; landscape: truck at the side). */
 export function propsLayout(W: number, H: number, aspect: number): PropsLayout {
   const portrait = aspect < 1.05;
-  const truck = portrait ? { x: 0.2, z: H / 2 + 1.95 } : { x: W / 2 + 2.3, z: H / 2 - 0.6 };
+  const truck = portrait ? { x: 0.2, z: H / 2 + 2.5 } : { x: W / 2 + 2.4, z: H / 2 - 0.6 };
   const cat = { x: W / 2 - 0.15, y: 0.23, z: -(H / 2 + 0.38) };
   const bounds: THREE.Vector3[] = [];
   for (const dx of [-1.55, 1.6]) for (const dz of [-0.55, 0.55]) for (const y of [0, 1.45]) bounds.push(new THREE.Vector3(truck.x + dx, y, truck.z + dz));
-  for (const dx of [-0.4, 0.4]) bounds.push(new THREE.Vector3(cat.x + dx, cat.y + 1.05, cat.z - 0.3), new THREE.Vector3(cat.x + dx, cat.y, cat.z + 0.3));
+  for (const dx of [-0.5, 0.5]) bounds.push(new THREE.Vector3(cat.x + dx, cat.y + 1.4, cat.z - 0.4), new THREE.Vector3(cat.x + dx, cat.y, cat.z + 0.4));
   return { truck, cat, bounds };
 }
 
@@ -67,6 +67,32 @@ function truckSideTexture(): THREE.CanvasTexture {
   ctx.stroke();
   inkRoundRect(ctx, 54, 88, 60, 46, 8, rnd, 6);
   inkRoundRect(ctx, 8, 8, 496, 240, 20, rnd, 7);
+  return toTexture(cv);
+}
+
+/** Roof of the cargo box (what the tilted camera mostly sees): painted logo stamp. */
+function roofTexture(): THREE.CanvasTexture {
+  const [cv, ctx] = makeCanvas(512, 256);
+  const rnd = vrand(4048);
+  paperGrain(ctx, 512, 256, PAPER, 72, 1.2);
+  ctx.save();
+  ctx.translate(256, 128);
+  ctx.rotate(-0.05);
+  ctx.fillStyle = '#E2654B';
+  ctx.beginPath();
+  ctx.roundRect(-200, -70, 400, 140, 18);
+  ctx.fill();
+  ctx.restore();
+  inkRoundRect(ctx, 56, 58, 400, 140, 18, rnd, 6);
+  ctx.fillStyle = '#FFF6E0';
+  ctx.font = '900 76px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 8;
+  ctx.strokeStyle = INK;
+  ctx.strokeText('轉轉物流', 256, 126);
+  ctx.fillText('轉轉物流', 256, 126);
+  inkRoundRect(ctx, 10, 10, 492, 236, 18, rnd, 6);
   return toTexture(cv);
 }
 
@@ -116,7 +142,8 @@ export class Truck {
     const yellow = toon('#F0B83C');
     const side = new THREE.MeshBasicMaterial({ map: truckSideTexture(), polygonOffset: true, polygonOffsetFactor: -2 });
     const win = new THREE.MeshBasicMaterial({ map: windowTexture(), polygonOffset: true, polygonOffsetFactor: -2 });
-    this.disposables.push(ol, olThin, cream, red, dark, hub, yellow, side, win, side.map!, win.map!);
+    const roofMat = new THREE.MeshBasicMaterial({ map: roofTexture(), polygonOffset: true, polygonOffsetFactor: -2 });
+    this.disposables.push(ol, olThin, cream, red, dark, hub, yellow, side, win, side.map!, win.map!, roofMat, roofMat.map!);
 
     const cargoGeo = new RoundedBoxGeometry(2.0, 1.1, 1.0, 3, 0.1);
     const cabGeo = new RoundedBoxGeometry(0.82, 0.86, 0.96, 3, 0.16);
@@ -138,6 +165,12 @@ export class Truck {
     logo.position.set(-0.45, 0.98, 0.502);
     const cab = outlined(new THREE.Mesh(cabGeo, red), ol);
     cab.position.set(1.02, 0.86, 0);
+    const roofGeo = new THREE.PlaneGeometry(1.84, 0.88);
+    roofGeo.rotateX(-Math.PI / 2);
+    this.disposables.push(roofGeo);
+    const roof = new THREE.Mesh(roofGeo, roofMat);
+    roof.position.set(-0.45, 1.535, 0);
+    this.body.add(roof);
     const window1 = new THREE.Mesh(winGeo, win);
     window1.position.set(1.1, 1.0, 0.482);
     const lamp = outlined(new THREE.Mesh(lampGeo, yellow), olThin);
@@ -476,6 +509,7 @@ export class Cat {
 
   place(x: number, y: number, z: number): void {
     this.root.position.set(x, y, z);
+    this.root.scale.setScalar(1.4);
   }
 
   reset(): void {

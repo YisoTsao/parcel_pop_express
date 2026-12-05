@@ -4763,7 +4763,7 @@
       "height": 7,
       "colors": 5,
       "moveLimit": 17,
-      "seed": 2411706058,
+      "seed": 3380259311,
       "allowColumnMoves": true,
       "board": [
         "YPYBPYB",
@@ -4779,6 +4779,11 @@
           "line": "col",
           "index": 1,
           "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
         }
       ],
       "objectives": [
@@ -4789,7 +4794,7 @@
         {
           "type": "collectColor",
           "color": "P",
-          "count": 41
+          "count": 44
         }
       ],
       "witnessMoves": [
@@ -4800,43 +4805,8 @@
         },
         {
           "line": "row",
-          "index": 1,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 0,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 2,
+          "index": 5,
           "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 0,
-          "direction": "down"
-        },
-        {
-          "line": "row",
-          "index": 5,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "left"
-        },
-        {
-          "line": "col",
-          "index": 5,
-          "direction": "down"
         },
         {
           "line": "row",
@@ -4845,18 +4815,58 @@
         },
         {
           "line": "row",
-          "index": 2,
-          "direction": "left"
-        },
-        {
-          "line": "row",
           "index": 5,
           "direction": "right"
         },
         {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
+        },
+        {
           "line": "row",
-          "index": 0,
+          "index": 1,
           "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
         }
       ],
       "hint": "兩條輸送帶方向相反，留意紅色滾筒那端。"
@@ -4884,6 +4894,11 @@
           "line": "col",
           "index": 1,
           "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
         }
       ],
       "objectives": [
@@ -4894,7 +4909,7 @@
         {
           "type": "collectColor",
           "color": "R",
-          "count": 37
+          "count": 42
         }
       ],
       "witnessMoves": [
@@ -4905,38 +4920,48 @@
         },
         {
           "line": "row",
-          "index": 2,
-          "direction": "right"
+          "index": 1,
+          "direction": "left"
         },
         {
           "line": "row",
           "index": 1,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
           "direction": "right"
         },
         {
           "line": "row",
           "index": 5,
-          "direction": "right"
+          "direction": "left"
         },
         {
           "line": "row",
           "index": 6,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 0,
           "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
         },
         {
           "line": "row",
@@ -4944,24 +4969,19 @@
           "direction": "left"
         },
         {
-          "line": "row",
-          "index": 1,
-          "direction": "left"
+          "line": "col",
+          "index": 6,
+          "direction": "down"
         },
         {
           "line": "row",
-          "index": 2,
+          "index": 5,
           "direction": "left"
         },
         {
-          "line": "row",
+          "line": "col",
           "index": 3,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
+          "direction": "down"
         }
       ],
       "hint": "輸送帶也會帶著木箱移動。"
@@ -4989,6 +5009,11 @@
           "line": "col",
           "index": 1,
           "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
         }
       ],
       "objectives": [
@@ -4999,79 +5024,74 @@
         {
           "type": "collectColor",
           "color": "G",
-          "count": 33
+          "count": 43
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 4,
-          "direction": "right"
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "down"
         },
         {
           "line": "row",
-          "index": 1,
+          "index": 3,
           "direction": "right"
         },
         {
           "line": "row",
           "index": 5,
           "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 6,
-          "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 1,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 0,
-          "direction": "right"
         },
         {
           "line": "row",
           "index": 4,
-          "direction": "right"
+          "direction": "left"
         },
         {
           "line": "col",
+          "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "row",
           "index": 6,
-          "direction": "up"
+          "direction": "left"
         },
         {
           "line": "col",
-          "index": 5,
-          "direction": "up"
+          "index": 4,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 4,
+          "direction": "left"
         },
         {
           "line": "col",
-          "index": 5,
+          "index": 2,
           "direction": "up"
         },
         {
           "line": "row",
-          "index": 2,
-          "direction": "right"
+          "index": 5,
+          "direction": "left"
         },
         {
           "line": "row",
           "index": 1,
-          "direction": "left"
+          "direction": "right"
         }
       ],
       "hint": "把同色貨箱送上輸送帶的路線。"
@@ -5099,6 +5119,11 @@
           "line": "col",
           "index": 1,
           "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
         }
       ],
       "objectives": [
@@ -5109,10 +5134,30 @@
         {
           "type": "collectColor",
           "color": "Y",
-          "count": 41
+          "count": 44
         }
       ],
       "witnessMoves": [
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 6,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 2,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 0,
+          "direction": "up"
+        },
         {
           "line": "row",
           "index": 6,
@@ -5125,23 +5170,28 @@
         },
         {
           "line": "row",
-          "index": 3,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 6,
-          "direction": "right"
-        },
-        {
-          "line": "row",
           "index": 4,
           "direction": "left"
         },
         {
           "line": "row",
-          "index": 1,
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
           "direction": "right"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "down"
         },
         {
           "line": "col",
@@ -5149,39 +5199,9 @@
           "direction": "up"
         },
         {
-          "line": "row",
-          "index": 4,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 4,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
-        },
-        {
           "line": "col",
           "index": 3,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 6,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 4,
-          "direction": "left"
+          "direction": "down"
         }
       ],
       "hint": "輕鬆關：練習預判兩條輸送帶。"
@@ -5209,6 +5229,11 @@
           "line": "col",
           "index": 1,
           "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 5,
+          "direction": "up"
         }
       ],
       "objectives": [
@@ -5219,7 +5244,7 @@
         {
           "type": "collectColor",
           "color": "R",
-          "count": 39
+          "count": 41
         }
       ],
       "witnessMoves": [
@@ -5229,18 +5254,8 @@
           "direction": "left"
         },
         {
-          "line": "col",
-          "index": 1,
-          "direction": "down"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "up"
-        },
-        {
           "line": "row",
-          "index": 1,
+          "index": 2,
           "direction": "left"
         },
         {
@@ -5250,63 +5265,63 @@
         },
         {
           "line": "col",
-          "index": 5,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 1,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 1,
-          "direction": "left"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "down"
-        },
-        {
-          "line": "col",
-          "index": 1,
-          "direction": "down"
-        },
-        {
-          "line": "row",
-          "index": 5,
-          "direction": "right"
-        },
-        {
-          "line": "row",
           "index": 3,
+          "direction": "up"
+        },
+        {
+          "line": "col",
+          "index": 4,
+          "direction": "up"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 1,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 5,
+          "direction": "left"
+        },
+        {
+          "line": "row",
+          "index": 2,
           "direction": "right"
         },
         {
           "line": "col",
-          "index": 2,
+          "index": 4,
           "direction": "up"
         },
         {
           "line": "col",
           "index": 2,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 6,
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 4,
           "direction": "up"
         },
         {
-          "line": "row",
-          "index": 6,
-          "direction": "left"
+          "line": "col",
+          "index": 3,
+          "direction": "down"
         },
         {
           "line": "row",
-          "index": 6,
-          "direction": "left"
+          "index": 4,
+          "direction": "right"
         }
       ],
       "hint": "輸送帶章節小考！"

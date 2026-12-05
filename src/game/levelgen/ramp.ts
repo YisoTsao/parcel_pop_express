@@ -60,7 +60,7 @@ interface Band {
   crates?: { n: [number, number]; hp2From: number };
   ice?: { n: [number, number] };
   locks?: { n: [number, number] };
-  /** Belt columns; the second belt joins at t >= 0.5 of the band. */
+  /** Belt columns; the second belt joins at t >= 0.2 of the band (level 56). */
   belts?: Move[];
   win: [number, number];
   specialsFocus?: boolean;
@@ -93,7 +93,7 @@ export function levelProfile(levelNumber: number): LevelProfile {
   const win = breather ? Math.min(0.95, lerp(band.win[0], band.win[1], t) + 0.1) : lerp(band.win[0], band.win[1], t);
   const goals = Math.round(lerp(band.goals[0], band.goals[1], t));
   const crates = band.crates ? Math.round(lerp(band.crates.n[0], band.crates.n[1], t)) : 0;
-  const belts = band.belts ? band.belts.slice(0, t >= 0.5 ? 2 : 1) : [];
+  const belts = band.belts ? band.belts.slice(0, t >= 0.2 ? 2 : 1) : [];
   return {
     levelNumber,
     band: band.band,

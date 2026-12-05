@@ -191,12 +191,16 @@ test('lose flow: run out of moves -> lost screen -> retry', async ({ page }) => 
   expect((await snap(page)).moves).toBe(LV[0]!.moveLimit);
 });
 
-test('all 50 levels: witness played with the keyboard reaches the win screen', async ({ page }, info) => {
+test('all 70 levels (incl. v2.2 belts / locks / holes): witness played with the keyboard reaches the win screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop-mouse', 'keyboard replay runs once, on desktop');
-  test.setTimeout(900_000);
+  test.setTimeout(1_500_000);
+  const presenterErrors: string[] = [];
+  page.on('console', (m) => {
+    if (m.type() === 'error' && m.text().includes('[presenter]')) presenterErrors.push(m.text());
+  });
   await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true }));
   const levels: { id: number; witnessMoves: Move[] }[] = await page.evaluate(() => (window as any).__ppe.levels());
-  expect(levels).toHaveLength(50);
+  expect(levels).toHaveLength(70);
   for (const lv of levels) {
     await page.evaluate((id) => (window as any).__ppe.state().startLevel(id), lv.id);
     for (const m of lv.witnessMoves) {
@@ -205,6 +209,8 @@ test('all 50 levels: witness played with the keyboard reaches the win screen', a
     }
     await expect(page.getByTestId('result-won')).toBeVisible();
   }
+  // the animated timeline must end exactly on the engine board every turn (no hard-sync fallbacks)
+  expect(presenterErrors).toEqual([]);
 });
 
 test('daily order: same board for the date, generated witness wins, back to home', async ({ page }) => {
