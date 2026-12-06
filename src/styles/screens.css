@@ -340,3 +340,39 @@
   .sign-rope { display: none; }
   .menu-settings { zoom: 0.8; }
 }
+
+/* ------------------------------------------------------------ delivery map v2.6 */
+.select .topbar h1.page-title, .calendar .topbar h1.page-title { color: var(--warm-cream); font-weight: 700; text-shadow: none; letter-spacing: 5px; font-size: 21px; padding: 9px 30px; }
+.select .chapter { overflow: hidden; }
+.select .chapter-head { position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-areas: 'art art' 'info prog'; gap: 10px 14px; padding: 12px 14px 12px; }
+.select .chapter-art { grid-area: art; height: 96px; border-radius: 12px; overflow: hidden; display: grid; place-items: center; box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.7); }
+.select .chapter-postcard { width: 100%; height: 100%; object-fit: cover; margin: 0; border-radius: 0; }
+.select .chapter-dock .chapter-art { background: linear-gradient(180deg, #cfe3ea, #8fb6c4); }
+.select .chapter-freezer .chapter-art { background: linear-gradient(180deg, #f2f8fb, #cfe3ec); }
+.chapter-art-icon { font-size: 46px; color: rgba(255, 255, 255, 0.9); text-shadow: 0 3px 0 rgba(47, 94, 80, 0.35); }
+.select .chapter-info { grid-area: info; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.chapter-no { align-self: flex-start; padding: 1px 10px; border-radius: 4px; background: var(--postal-red); color: var(--warm-cream); font-size: 12px; font-weight: 700; letter-spacing: 2px; }
+.select .chapter-head h2 { margin: 2px 0 0; font-size: 22px; font-weight: 700; letter-spacing: 3px; color: var(--postal-forest); }
+.select .chapter-head p { margin: 0; font-size: 13px; font-weight: 600; color: var(--dark-cocoa); opacity: 0.8; }
+.select .chapter-progress { grid-area: prog; align-self: end; display: flex; flex-direction: column; align-items: flex-end; gap: 5px; width: 120px; }
+.select .chapter-progress .kit-progress { width: 100%; }
+.select .chapter-count { grid-row: auto; grid-column: auto; padding: 2px 12px; border-radius: 999px; background: var(--postal-forest); color: var(--warm-cream); font-family: var(--kit-num); font-size: 15px; font-weight: 700; }
+
+/* themed terrain behind the road */
+.select .chapter-warehouse .road { background: radial-gradient(circle at 18% 12%, rgba(255, 255, 230, 0.35), transparent 30%), radial-gradient(circle at 80% 55%, rgba(255, 255, 230, 0.25), transparent 35%), radial-gradient(rgba(70, 110, 50, 0.16) 1.2px, transparent 1.6px) 0 0 / 22px 22px, linear-gradient(180deg, #b9cf96, #a8c486); }
+.select .chapter-dock .road { background: repeating-linear-gradient(170deg, transparent 0 26px, rgba(255, 255, 255, 0.16) 26px 28px), radial-gradient(circle at 70% 20%, rgba(255, 255, 255, 0.25), transparent 35%), linear-gradient(180deg, #9cc4cf, #7fb0c0); }
+.select .chapter-freezer .road { background: radial-gradient(rgba(255, 255, 255, 0.85) 1.3px, transparent 1.8px) 0 0 / 26px 26px, radial-gradient(rgba(255, 255, 255, 0.6) 1px, transparent 1.4px) 13px 13px / 26px 26px, linear-gradient(180deg, #e3eef3, #cfe1ea); }
+.select .road-bed { stroke: #e6d6b4; }
+.select .chapter-dock .road-bed { stroke: #d9c7a0; }
+.select .chapter-freezer .road-bed { stroke: #f7f3ea; }
+.map-decor { position: absolute; inset: 0; pointer-events: none; }
+.map-sprite { position: absolute; transform: translate(-50%, -50%); line-height: 0; filter: drop-shadow(0 2px 0 rgba(60, 40, 25, 0.12)); }
+.map-sprite svg { display: block; height: auto; }
+
+/* clearer node labels */
+.select .node-label { width: 150px; padding: 7px 10px 8px; gap: 4px; }
+.select .node-name { font-size: 15px; font-weight: 700; letter-spacing: 0.5px; }
+.select .node-meta .lv-mech { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 4px; background: var(--postal-red-dk); }
+.select .node-num { font-weight: 700; }
+@media (max-width: 420px) { .select .node-label { width: 132px; } .select .node-name { font-size: 14px; } }
+.version.credits { line-height: 1.5; font-size: 11px; } .version.credits a { color: var(--postal-forest); }

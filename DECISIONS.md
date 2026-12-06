@@ -117,3 +117,8 @@
 | D75 | E2E 環境 | 先前 E2E 0/10 失敗、3D 載入 60–90 秒 | 根因是終端機在 Rosetta 下，系統 Chrome 以 x86 執行（V8 慢 20–50 倍）。新增 `scripts/chrome-native.sh` 以 arm64 啟動；`playwright.config.ts` 新增可選 `PW_ANGLE`（預設仍 swiftshader）。**未修改任何測試、seed 或 witness** | 測試環境問題，不是遊戲效能問題 |
 | D76 | 背景音樂 | 需求方提供 `Louis Adrien - How Delightful.mp3`（320 kbps、5.4 MB） | 以 lame 轉成 128 kbps（2.2 MB）放在 `public/audio/how-delightful.mp3`；`src/shared/music.ts` 用 `<audio>` 串流循環（不解碼進記憶體），首次點擊後才播放、分頁隱藏時暫停、選單 0.42 / 遊玩 0.28 音量、勝敗短曲時壓到 30%。存檔新增 `musicEnabled`（舊存檔預設開啟），設定面板新增「背景音樂」 | 音樂不蓋過音效；授權由需求方確認 |
 | D77 | 新增 30 關 | 主線缺 61–75、81–95 | 用既有產生器（同規則、同校準流程）產出 61–75（輸送帶章節）與 81–95（冷凍倉），既有 70 關內容逐位元未變；`levels.test.ts` 的關卡 id 清單與 E2E 的關卡數改為 100（內容變更，不是遮蓋缺陷） | 補齊章節銜接 |
+| D78 | 移除背景音樂 | D76 的音檔是需訂閱才無浮水印的試聽版，不可上線 | 刪除 `public/audio/how-delightful.mp3`；`music.ts` 保留（`TRACK = null` 時完全不下載、不播放），設定面板的「背景音樂」開關隱藏。有授權音檔後只要改 `TRACK` | 避免發佈有浮水印 / 未授權音樂 |
+| D79 | 關卡編號跳號 | 地圖 95 之後直接是 151 | 不規則棋盤終章 151–155 改為 96–100（內容、seed、解法不變，只改 id）。存檔讀取時自動把 151–155 的通關紀錄、最後關卡與星星轉成 96–100；`generate-levels.ts` 以 `PROFILE_OF` 對回原 profile 與 seed，重產結果相同。101–150（8×8 大訂單）未來加入時排在 100 之後 | 地圖連續；舊存檔不遺失 |
+| D80 | 中文字「破洞」 | 系統中文字型（PingFang / 正黑）沒有 900 字重，瀏覽器偽粗體在筆畫重疊處留下空洞；combo 字卡的 `-webkit-text-stroke` 也會描出字內輪廓 | 全域 `font-synthesis: none`（只用字型真有的字重）；combo 外框改 `paint-order: stroke fill` | 文字清楚，不需外連字型 |
+| D81 | 背景音樂 Space Jazz | 需求方選定 Kevin MacLeod "Space Jazz"（CC BY 4.0，需標註） | 重新編碼 96 kbps（4.4 MB，串流播放）放 `public/audio/space-jazz.mp3`；設定面板底部與 `CREDITS.md` 標註完整 attribution 文字與授權連結；音樂開關恢復顯示 | 符合 CC BY 4.0 標註要求 |
+| D82 | 配送地圖 | 文字不清、背景空 | 章節頭改明信片（總倉/碼頭/冷凍庫各用既有 webp）+ 章節標籤 + 進度條；道路背景依章節換地景（草地點紋、海浪紋、雪點），兩側以 `MapDecor` 放 SVG 小樹、花叢、小屋、池塘 / 帆船、浮標、海浪 / 雪松、冰塊、雪花（固定種子位置） | 依母版 ART_003 地圖語言，零圖片檔 |

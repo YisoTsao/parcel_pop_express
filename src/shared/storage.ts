@@ -24,6 +24,9 @@ export interface SaveData {
 
 /** Upper bound for a shipped level id (v2.2 ships previews up to 155; the daily order uses 999 and is stored by date). */
 export const MAX_LEVEL_ID = 998;
+/** v2.6: the irregular-board finale moved from ids 151–155 to 96–100 (no gap after 95). */
+export const LEGACY_LEVEL_IDS: Record<number, number> = { 151: 96, 152: 97, 153: 98, 154: 99, 155: 100 };
+const migrateId = (n: number) => LEGACY_LEVEL_IDS[n] ?? n;
 const KEY = 'parcel-pop-express.save';
 
 export function defaultQuality(): Quality {
@@ -64,7 +67,9 @@ function sanitizeStars(raw: unknown): Record<string, Stars> {
   if (typeof raw !== 'object' || raw === null) return out;
   for (const [k, v] of Object.entries(raw as Record<string, unknown>)) {
     if (!/^(\d{1,3}|d\d{4}-\d{2}-\d{2})$/.test(k)) continue;
-    if (v === 1 || v === 2 || v === 3) out[k] = v;
+    if (v !== 1 && v !== 2 && v !== 3) continue;
+    const key = /^\d+$/.test(k) ? String(LEGACY_LEVEL_IDS[Number(k)] ?? k) : k;
+    out[key] = Math.max(out[key] ?? 0, v) as Stars;
   }
   return out;
 }
@@ -77,9 +82,9 @@ export function sanitize(raw: unknown): SaveData {
   return {
     schemaVersion: 1,
     completedLevelIds: Array.isArray(o.completedLevelIds)
-      ? [...new Set(o.completedLevelIds.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_LEVEL_ID))]
+      ? [...new Set(o.completedLevelIds.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_LEVEL_ID).map(migrateId))]
       : d.completedLevelIds,
-    lastLevelId: Number.isInteger(o.lastLevelId) && (o.lastLevelId as number) >= 1 && (o.lastLevelId as number) <= MAX_LEVEL_ID ? (o.lastLevelId as number) : 1,
+    lastLevelId: Number.isInteger(o.lastLevelId) && (o.lastLevelId as number) >= 1 && (o.lastLevelId as number) <= MAX_LEVEL_ID ? migrateId(o.lastLevelId as number) : 1,
     soundEnabled: typeof o.soundEnabled === 'boolean' ? o.soundEnabled : d.soundEnabled,
     reducedMotion: typeof o.reducedMotion === 'boolean' ? o.reducedMotion : d.reducedMotion,
     graphicsQuality: o.graphicsQuality === 'low' || o.graphicsQuality === 'medium' || o.graphicsQuality === 'high' || o.graphicsQuality === '2d' ? o.graphicsQuality : d.graphicsQuality,

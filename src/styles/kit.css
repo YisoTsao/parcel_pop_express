@@ -34,6 +34,10 @@
   --kit-lift: 0 3px 0 rgba(81, 63, 51, 0.45), 0 8px 18px rgba(60, 40, 25, 0.22);
 }
 
+/* System CJK fonts (PingFang TC / JhengHei) stop at semibold/bold; letting the browser fake
+   900 strokes the glyph outline and leaves "holes" in characters. Use the real weights only. */
+html { font-synthesis-weight: none; font-synthesis: none; }
+
 .kit-icon { flex: none; display: block; }
 
 /* ---------- shared focus / disabled / press ---------- */

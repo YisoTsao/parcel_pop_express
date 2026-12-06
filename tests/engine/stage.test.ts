@@ -30,9 +30,13 @@ describe('save sanitize v2.3 fields', () => {
     expect(s.stars).toEqual({});
     expect(s.haptics).toBe(true);
     expect(s.parallax).toBe(true);
-    // v2.2 preview levels above 50 are no longer dropped
-    expect(s.completedLevelIds).toContain(151);
-    expect(s.lastLevelId).toBe(151);
+    // levels above 50 are kept; the old finale ids 151–155 migrate to 96–100 (v2.6)
+    expect(s.completedLevelIds).toEqual([1, 2, 96]);
+    expect(s.lastLevelId).toBe(96);
+  });
+  it('migrates stars of the moved finale levels (151–155 → 96–100)', () => {
+    const s = sanitize({ ...defaultSave(), stars: { '155': 3, '20': 2 } });
+    expect(s.stars).toEqual({ '100': 3, '20': 2 });
   });
   it('drops malformed star entries and accepts the 2d tier', () => {
     const s = sanitize({ ...defaultSave(), graphicsQuality: '2d', stars: { '3': 3, d2026_x: 2, '7': 5, 'd2026-12-05': 2 } });

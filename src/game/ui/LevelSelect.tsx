@@ -3,10 +3,12 @@ import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { GoalIcon } from './ParcelIcon';
 import { StarRow } from './Stars';
-import { PostalIconButton } from './kit';
+import { PostalIconButton, ProgressBar } from './kit';
+import { MapDecor } from './MapDecor';
 import { CHAPTERS, type Chapter } from '../../shared/theme';
 import type { LevelDefinition } from '../engine';
 
+const POSTCARD = { warehouse: '/art/post-office.webp', dock: '/art/harbor.webp', freezer: '/art/cold-store.webp' } as const;
 const STEP = 86; // px between nodes along the road
 
 function mechanics(l: LevelDefinition): string[] {
@@ -25,21 +27,31 @@ function ChapterMap({ chapter, levels, nextId }: { chapter: Chapter; levels: Lev
   const pos = levels.map((_, i) => ({ x: 50 + Math.sin(i * 0.95) * 30, y: 40 + i * STEP }));
   const height = 40 + levels.length * STEP;
   const path = pos.map((p, i) => `${i ? 'L' : 'M'} ${p.x} ${p.y}`).join(' ');
+  const doneCount = levels.filter((l) => done.includes(l.id)).length;
   return (
     <section className={`chapter chapter-${chapter.theme}`} aria-label={chapter.title}>
       <header className="chapter-head">
-        {chapter.theme === 'warehouse' && <img className="chapter-postcard" src="/art/post-office.webp" alt="森林郵局總倉" />}
-        <h2>{chapter.title}</h2>
-        <p>{chapter.subtitle}</p>
-        <span className="chapter-count">
-          {levels.filter((l) => done.includes(l.id)).length}/{levels.length}
-        </span>
+        <div className="chapter-art" aria-hidden>
+          <img className="chapter-postcard" src={POSTCARD[chapter.theme]} alt="" />
+        </div>
+        <div className="chapter-info">
+          <span className="chapter-no">{chapter.title.split('・')[0]}</span>
+          <h2>{chapter.title.split('・')[1] ?? chapter.title}</h2>
+          <p>{chapter.subtitle}</p>
+        </div>
+        <div className="chapter-progress">
+          <span className="chapter-count">
+            {doneCount}/{levels.length}
+          </span>
+          <ProgressBar value={doneCount} max={levels.length} tone="gold" label={`${chapter.title} 進度`} />
+        </div>
       </header>
       <div className="road" style={{ height }}>
         <svg className="road-line" viewBox={`0 0 100 ${height}`} preserveAspectRatio="none" aria-hidden>
           <path d={path} className="road-bed" vectorEffect="non-scaling-stroke" />
           <path d={path} className="road-dash" vectorEffect="non-scaling-stroke" />
         </svg>
+        <MapDecor theme={chapter.theme} pos={pos} />
         {levels.map((l, i) => {
           const isDone = done.includes(l.id);
           const isNext = l.id === nextId;

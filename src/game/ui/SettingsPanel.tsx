@@ -1,4 +1,5 @@
 import { useGame } from '../state/gameStore';
+import { HAS_MUSIC } from '../../shared/music';
 import { RULE_VERSION } from '../engine';
 import type { Quality } from '../../shared/storage';
 
@@ -28,10 +29,10 @@ export function SettingsPanel() {
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={() => toggleSettings(false)}>
       <div className="modal settings" onClick={(e) => e.stopPropagation()}>
         <h2 id="settings-title">設定</h2>
-        <label className="row-setting">
+        {HAS_MUSIC && <label className="row-setting">
           <span>背景音樂</span>
           <input type="checkbox" data-testid="music" checked={save.musicEnabled} onChange={(e) => setSettings({ musicEnabled: e.target.checked })} />
-        </label>
+        </label>}
         <label className="row-setting">
           <span>音效</span>
           <input type="checkbox" checked={save.soundEnabled} onChange={(e) => setSettings({ soundEnabled: e.target.checked })} />
@@ -72,7 +73,16 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
-        <p className="version">音樂：Louis Adrien〈How Delightful〉<br />Web Demo v2.5 · 規則 {RULE_VERSION}</p>
+        <p className="version credits">
+          背景音樂："Space Jazz" Kevin MacLeod (incompetech.com)
+          <br />
+          Licensed under Creative Commons: By Attribution 4.0 License
+          <br />
+          <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+            creativecommons.org/licenses/by/4.0
+          </a>
+        </p>
+        <p className="version">Web Demo v2.6 · 規則 {RULE_VERSION}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>
             完成

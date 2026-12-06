@@ -32,7 +32,7 @@ async function run(label, kind, quality, cpu, level) {
 await run('Pixel7 medium 6x6', 'mobile', 'medium', 4, 12);
 await run('Pixel7 low 6x6', 'mobile', 'low', 4, 12);
 await run('Pixel7 high 6x6', 'mobile', 'high', 4, 12);
-await run('Pixel7 medium 8x8', 'mobile', 'medium', 4, 151);
+await run('Pixel7 medium 8x8', 'mobile', 'medium', 4, 96);
 await run('Desktop high 6x6', 'desktop', 'high', 1, 12);
 
 

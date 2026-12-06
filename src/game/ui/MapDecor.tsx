@@ -1,0 +1,135 @@
+import type { ReactElement } from 'react';
+import type { ChapterTheme } from '../../shared/theme';
+
+/**
+ * Hand-drawn map scenery for the delivery map (fills the empty sides of each chapter road).
+ * Deterministic placement from the node layout; decorative only (aria-hidden).
+ */
+type Sprite = (k: number) => ReactElement;
+
+const tree: Sprite = (k) => (
+  <svg viewBox="0 0 40 48" width={34 + (k % 3) * 6}>
+    <ellipse cx="20" cy="45" rx="12" ry="3" fill="rgba(60,80,40,.22)" />
+    <rect x="17" y="30" width="6" height="15" rx="2" fill="#8A5C37" />
+    <circle cx="20" cy="20" r="14" fill={['#6E9A5C', '#5F8C55', '#7DA466'][k % 3]} />
+    <circle cx="13" cy="25" r="8" fill={['#5F8C55', '#557F4C', '#6E9A5C'][k % 3]} />
+    <circle cx="27" cy="24" r="9" fill={['#7DA466', '#6E9A5C', '#5F8C55'][k % 3]} />
+    <circle cx="16" cy="14" r="4" fill="rgba(255,255,255,.18)" />
+  </svg>
+);
+const flowers: Sprite = (k) => (
+  <svg viewBox="0 0 40 24" width={34}>
+    <ellipse cx="20" cy="18" rx="16" ry="6" fill="#6E9A5C" />
+    {[6, 14, 22, 30].map((x, i) => (
+      <g key={x}>
+        <circle cx={x + 2} cy={12 + (i % 2) * 3} r="3.2" fill={(i + k) % 3 ? '#FFF8EA' : '#F4D9A6'} />
+        <circle cx={x + 2} cy={12 + (i % 2) * 3} r="1.2" fill="#E4AD48" />
+      </g>
+    ))}
+  </svg>
+);
+const house: Sprite = (k) => (
+  <svg viewBox="0 0 44 40" width={40}>
+    <ellipse cx="22" cy="37" rx="18" ry="3" fill="rgba(60,80,40,.22)" />
+    <rect x="8" y="18" width="28" height="18" rx="2" fill="#F6E7C8" />
+    <path d="M4 20 L22 6 L40 20 Z" fill={k % 2 ? '#C65D42' : '#2F5E50'} />
+    <rect x="19" y="25" width="7" height="11" rx="1" fill="#2F5E50" />
+    <rect x="11" y="23" width="5" height="5" fill="#BFE3F0" />
+    <rect x="29" y="23" width="5" height="5" fill="#BFE3F0" />
+  </svg>
+);
+const pond: Sprite = () => (
+  <svg viewBox="0 0 48 24" width={46}>
+    <ellipse cx="24" cy="12" rx="22" ry="10" fill="#9CC4CF" stroke="#7FA9B5" strokeWidth="2" />
+    <path d="M12 11 q4 -3 8 0 M26 14 q4 -3 8 0" stroke="#E4F2F5" strokeWidth="2" fill="none" strokeLinecap="round" />
+  </svg>
+);
+const waves: Sprite = () => (
+  <svg viewBox="0 0 48 20" width={44}>
+    {[4, 12].map((y) => (
+      <path key={y} d={`M2 ${y + 4} q5 -6 10 0 t10 0 t10 0 t10 0`} stroke="#FFFFFF" strokeOpacity=".75" strokeWidth="2.5" fill="none" strokeLinecap="round" />
+    ))}
+  </svg>
+);
+const boat: Sprite = (k) => (
+  <svg viewBox="0 0 48 40" width={44}>
+    <path d="M6 26 H42 L36 36 H12 Z" fill={k % 2 ? '#C65D42' : '#2F5E50'} />
+    <rect x="23" y="6" width="2.5" height="20" fill="#5E4636" />
+    <path d="M25.5 8 L38 22 H25.5 Z" fill="#FFF8EA" />
+    <path d="M23 10 L13 22 H23 Z" fill="#F4D9A6" />
+  </svg>
+);
+const buoy: Sprite = () => (
+  <svg viewBox="0 0 30 34" width={26}>
+    <ellipse cx="15" cy="30" rx="12" ry="3" fill="rgba(255,255,255,.5)" />
+    <path d="M8 28 L11 10 H19 L22 28 Z" fill="#C65D42" />
+    <rect x="10" y="16" width="10" height="4" fill="#FFF8EA" />
+    <circle cx="15" cy="8" r="3" fill="#E4AD48" />
+  </svg>
+);
+const crate: Sprite = (k) => (
+  <svg viewBox="0 0 36 32" width={30}>
+    <rect x="4" y="8" width="28" height="22" rx="3" fill={k % 2 ? '#C9A06A' : '#A77C4A'} />
+    <rect x="15" y="8" width="6" height="22" fill="#E2C48D" />
+  </svg>
+);
+const pine: Sprite = (k) => (
+  <svg viewBox="0 0 36 48" width={30 + (k % 3) * 5}>
+    <ellipse cx="18" cy="45" rx="11" ry="3" fill="rgba(60,90,110,.2)" />
+    <rect x="15.5" y="36" width="5" height="9" fill="#8A5C37" />
+    <path d="M18 4 L32 38 H4 Z" fill="#4F7F6E" />
+    <path d="M18 4 L26 22 H10 Z" fill="#FFFFFF" />
+    <path d="M10 22 q8 4 16 0 L29 30 q-11 5 -22 0 Z" fill="#FFFFFF" opacity=".9" />
+  </svg>
+);
+const snowflake: Sprite = () => (
+  <svg viewBox="0 0 24 24" width={20}>
+    <path d="M12 2 V22 M3.3 7 L20.7 17 M20.7 7 L3.3 17" stroke="#FFFFFF" strokeWidth="2.2" strokeLinecap="round" />
+  </svg>
+);
+const iceBlock: Sprite = () => (
+  <svg viewBox="0 0 36 30" width={30}>
+    <rect x="4" y="6" width="28" height="22" rx="4" fill="#CDEFFC" stroke="#8FC6DA" strokeWidth="2" />
+    <path d="M9 11 L15 11 M9 15 L12 15" stroke="#FFFFFF" strokeWidth="2.5" strokeLinecap="round" />
+  </svg>
+);
+
+const SETS: Record<ChapterTheme, Sprite[]> = {
+  warehouse: [tree, tree, flowers, house, tree, pond, flowers, crate],
+  dock: [waves, boat, buoy, waves, crate, boat, waves, buoy],
+  freezer: [pine, snowflake, iceBlock, pine, snowflake, pine, iceBlock, snowflake],
+};
+
+const hash = (n: number) => {
+  let x = (n * 0x9e3779b1) >>> 0;
+  x = Math.imul(x ^ (x >>> 15), 0x85ebca6b) >>> 0;
+  return ((x ^ (x >>> 13)) >>> 0) / 4294967296;
+};
+
+/** Sprites on the side of each node that has no label card, plus a few in the outer margins. */
+export function MapDecor({ theme, pos }: { theme: ChapterTheme; pos: { x: number; y: number }[] }) {
+  const set = SETS[theme];
+  const items: { x: number; y: number; k: number }[] = [];
+  pos.forEach((p, i) => {
+    // label card sits right of the node when x <= 50, left otherwise → decorate the other side
+    const free = p.x > 50 ? [p.x + 14, 96] : [4, p.x - 14];
+    const span = free[1]! - free[0]!;
+    if (span > 8) {
+      items.push({ x: free[0]! + hash(i * 3 + 1) * span, y: p.y - 18 + hash(i * 5 + 2) * 20, k: i });
+      if (span > 18) items.push({ x: free[0]! + hash(i * 11 + 4) * span, y: p.y + 22 + hash(i * 13 + 5) * 18, k: i + 5 });
+    }
+    items.push({ x: hash(i * 7 + 3) > 0.5 ? 3 + hash(i) * 5 : 92 + hash(i) * 5, y: p.y + 40, k: i + 11 });
+  });
+  return (
+    <div className="map-decor" aria-hidden>
+      {items.map((d, j) => {
+        const S = set[(d.k + j) % set.length]!;
+        return (
+          <span key={j} className="map-sprite" style={{ left: `${d.x}%`, top: d.y }}>
+            {S(d.k + j)}
+          </span>
+        );
+      })}
+    </div>
+  );
+}

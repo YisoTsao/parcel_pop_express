@@ -4,7 +4,13 @@
  * guarded, playback only starts after a user gesture (browser autoplay rules), pauses while
  * the tab is hidden, and ducks under the win / lose jingles.
  */
-const TRACK = '/audio/how-delightful.mp3';
+/**
+ * "Space Jazz" Kevin MacLeod (incompetech.com), CC BY 4.0 — credit shown in Settings and CREDITS.md.
+ * Re-encoded to 96 kbps. Set to null to ship without music (nothing is downloaded then).
+ */
+const TRACK: string | null = '/audio/space-jazz.mp3';
+
+export const HAS_MUSIC = TRACK !== null;
 /** Menu a bit louder; gameplay quieter so it never covers the sound effects. */
 const LEVEL = { menu: 0.42, play: 0.28 } as const;
 
@@ -41,7 +47,7 @@ class Music {
   }
 
   private audio(): HTMLAudioElement | null {
-    if (this.el) return this.el;
+    if (this.el || !TRACK) return this.el;
     try {
       const a = new Audio(TRACK);
       a.loop = true;
@@ -55,7 +61,7 @@ class Music {
   }
 
   private target(): number {
-    if (!this.enabled || !this.unlocked || (typeof document !== 'undefined' && document.hidden)) return 0;
+    if (!TRACK || !this.enabled || !this.unlocked || (typeof document !== 'undefined' && document.hidden)) return 0;
     return LEVEL[this.scene] * (performance.now() < this.duckUntil ? 0.3 : 1);
   }
 

@@ -111,16 +111,22 @@ const NAMES: Record<number, [string, string?]> = {
   93: ['雙重保險', '冰塊和鎖鏈都要清乾淨才算送達。'],
   94: ['冰點以下', '動手前想好這一步會不會引發連鎖。'],
   95: ['冷凍主任', '冷凍倉前段小考！'],
-  151: ['缺角倉庫', '棋盤有破洞！貨箱會繞過破洞滑動和掉落。'],
-  152: ['中庭花園', '中間的洞把棋盤分成一圈，善用直欄。'],
-  153: ['柱子迷宮', '破洞會切斷連線，換個方向湊。'],
-  154: ['八角倉庫', '角落的排比較短，滑起來節奏不同。'],
-  155: ['大結局', '破洞、木箱、冰塊一次到齊！'],
+  96: ['缺角倉庫', '棋盤有破洞！貨箱會繞過破洞滑動和掉落。'],
+  97: ['中庭花園', '中間的洞把棋盤分成一圈，善用直欄。'],
+  98: ['柱子迷宮', '破洞會切斷連線，換個方向湊。'],
+  99: ['八角倉庫', '角落的排比較短，滑起來節奏不同。'],
+  100: ['大結局', '破洞、木箱、冰塊一次到齊！'],
 };
 
 const args = process.argv.slice(2);
 const OUT = args[1] ?? 'src/game/data/levels.v2.json';
-/** "7", "51-60" or "51-60,76-80,151-155". Generated levels replace same-id levels already in OUT; others are kept. */
+/**
+ * Shipped ids 96–100 are the irregular-board finale built from the 151+ profile (v2.6 moved them
+ * from 151–155 so the map has no gap). Profile + seed still come from the original number, so
+ * regenerating them is byte-identical apart from the id.
+ */
+const PROFILE_OF: Record<number, number> = { 96: 151, 97: 152, 98: 153, 99: 154, 100: 155 };
+/** "7", "51-60" or "51-75,81-95,96-100". Generated levels replace same-id levels already in OUT; others are kept. */
 const ids = (args[0] ?? '1-50').split(',').flatMap((part) => {
   const [a, b] = part.split('-').map(Number) as [number, number?];
   return Array.from({ length: (b ?? a) - a + 1 }, (_, i) => a + i);
@@ -130,11 +136,12 @@ const existing: LevelDefinition[] = existsSync(OUT) ? JSON.parse(readFileSync(OU
 const byId = new Map(existing.map((l) => [l.id, l]));
 for (const n of ids) {
   const t0 = Date.now();
-  const p = levelProfile(n);
+  const pn = PROFILE_OF[n] ?? n;
+  const p = levelProfile(pn);
   const [name, hint] = NAMES[n] ?? [`${p.chapter} ${n}`];
   let g = null;
   for (let attempt = 0; attempt < 6 && !g; attempt++) {
-    const cand = generateLevel(p, n, (n * 7919 + attempt * 104729) >>> 0, { name, hint, calibrationSeeds: 48, holdoutSeeds: 64, maxTries: 60 });
+    const cand = generateLevel(p, n, (pn * 7919 + attempt * 104729) >>> 0, { name, hint, calibrationSeeds: 48, holdoutSeeds: 64, maxTries: 60 });
     // exhaustive: no win in fewer than minMoves
     const quick = solve({ ...cand.level, moveLimit: p.minMoves - 1 }, { maxNodes: 600_000, maxMs: 60_000 });
     if (quick.status === 'unsolvable') g = cand;

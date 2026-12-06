@@ -204,7 +204,7 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 }
 .hint { background: var(--paper); border: 1.5px solid var(--ink); color: var(--ink); transform: rotate(-0.5deg); }
 .topbar h1 { color: var(--ink); text-shadow: 2px 2px 0 var(--paper); }
-.combo-toast { color: var(--paper); -webkit-text-stroke: 2px var(--ink); text-shadow: 3px 4px 0 var(--ink); }
+.combo-toast { color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 3px 4px 0 var(--ink); }
 .combo-toast.c3, .combo-toast.c4 { color: #ffe07a; -webkit-text-stroke-color: var(--ink); text-shadow: 3px 4px 0 var(--ink); }
 .modal-backdrop { background: rgba(58, 42, 34, 0.42); }
 .ribbon { background: var(--cta); border: 2.5px solid var(--ink); box-shadow: var(--hard-shadow); }
