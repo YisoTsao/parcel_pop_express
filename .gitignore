@@ -8,3 +8,10 @@ playwright-report
 .env
 .env.*
 !.env.example
+
+# docs images (screenshots, art references) stay local
+docs/**/*.png
+docs/**/*.jpg
+docs/**/*.jpeg
+docs/**/*.gif
+docs/**/*.webp
