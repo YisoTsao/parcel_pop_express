@@ -29,6 +29,10 @@ export function SettingsPanel() {
       <div className="modal settings" onClick={(e) => e.stopPropagation()}>
         <h2 id="settings-title">設定</h2>
         <label className="row-setting">
+          <span>背景音樂</span>
+          <input type="checkbox" data-testid="music" checked={save.musicEnabled} onChange={(e) => setSettings({ musicEnabled: e.target.checked })} />
+        </label>
+        <label className="row-setting">
           <span>音效</span>
           <input type="checkbox" checked={save.soundEnabled} onChange={(e) => setSettings({ soundEnabled: e.target.checked })} />
         </label>
@@ -68,7 +72,7 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
-        <p className="version">Web Demo v2.3 · 規則 {RULE_VERSION}</p>
+        <p className="version">音樂：Louis Adrien〈How Delightful〉<br />Web Demo v2.5 · 規則 {RULE_VERSION}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>
             完成

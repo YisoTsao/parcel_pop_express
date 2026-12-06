@@ -1,4 +1,5 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
+import { music } from '../shared/music';
 import { hasWebGL } from '../game/render3d/webgl';
 import { useGame } from '../game/state/gameStore';
 import { GameShell } from './GameShell';
@@ -12,6 +13,7 @@ const HomeDiorama = lazy(() => import('../game/render3d/HomeDiorama'));
 export function App() {
   const screen = useGame((s) => s.screen);
   const quality = useGame(s => s.save.graphicsQuality);
+  useEffect(() => music.setScene(screen === 'playing' ? 'play' : 'menu'), [screen]);
   return (
     <div className="app" data-screen={screen}>
       <div className="bg" aria-hidden>

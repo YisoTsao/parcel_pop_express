@@ -18,6 +18,8 @@ export interface SaveData {
   haptics: boolean;
   /** Device-tilt / pointer parallax of the background layers. */
   parallax: boolean;
+  /** Background music (separate from sound effects). */
+  musicEnabled: boolean;
 }
 
 /** Upper bound for a shipped level id (v2.2 ships previews up to 155; the daily order uses 999 and is stored by date). */
@@ -53,6 +55,7 @@ export function defaultSave(): SaveData {
     stars: {},
     haptics: true,
     parallax: true,
+    musicEnabled: true,
   };
 }
 
@@ -84,6 +87,7 @@ export function sanitize(raw: unknown): SaveData {
     stars: sanitizeStars(o.stars),
     haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
     parallax: typeof o.parallax === 'boolean' ? o.parallax : d.parallax,
+    musicEnabled: typeof o.musicEnabled === 'boolean' ? o.musicEnabled : d.musicEnabled,
   };
 }
 

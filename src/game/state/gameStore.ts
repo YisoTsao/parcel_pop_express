@@ -21,6 +21,7 @@ import {
 } from '../engine';
 import { loadSave, writeSave, type Quality, type SaveData } from '../../shared/storage';
 import { setSoundEnabled } from '../../shared/audio';
+import { music } from '../../shared/music';
 import { setHapticsEnabled } from '../../shared/haptics';
 import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
@@ -86,7 +87,7 @@ export interface GameStore {
   onHudProgress(turnId: number, progress: Progress): void;
   onCombo(turnId: number, n: number): void;
   finishTurn(turnId: number): void;
-  setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'reducedMotion' | 'graphicsQuality' | 'haptics' | 'parallax'>>): void;
+  setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'musicEnabled' | 'reducedMotion' | 'graphicsQuality' | 'haptics' | 'parallax'>>): void;
   /** Stars earned by the last win (display only). */
   lastStars: 1 | 2 | 3 | null;
   toggleSettings(open?: boolean): void;
@@ -98,6 +99,7 @@ function hudFrom(s: GameState): HudView {
 
 const initialSave = loadSave();
 setSoundEnabled(initialSave.soundEnabled);
+music.setEnabled(initialSave.musicEnabled);
 setHapticsEnabled(initialSave.haptics);
 
 export const useGame = create<GameStore>((set, get) => {
@@ -253,6 +255,7 @@ export const useGame = create<GameStore>((set, get) => {
   setSettings(patch) {
     const save = { ...get().save, ...patch };
     if (patch.soundEnabled !== undefined) setSoundEnabled(patch.soundEnabled);
+    if (patch.musicEnabled !== undefined) music.setEnabled(patch.musicEnabled);
     if (patch.haptics !== undefined) setHapticsEnabled(patch.haptics);
     writeSave(save);
     set({ save });

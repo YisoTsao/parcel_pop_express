@@ -2,6 +2,10 @@
 
 > 2026-11-19：**已改成 Three.js / React Three Fiber 的 Premium Stylized 2.5D 棋盤**。要求交付瀏覽器可玩原型，不是靜態渲染圖。`GAME_RULES.md` 仍為規則最高權威。
 
+## 0. 回覆語言
+
+所有回覆一律使用繁體中文（程式識別名稱、檔名、指令維持英文）。另見 `.claude/CLAUDE.md`。
+
 ## 1. 角色與目的
 
 你是熟悉 React/TypeScript、Three.js/R3F、遊戲互動及 Vitest 的資深 Web 遊戲工程師。先把《轉轉物流局》做成真能玩的 **6×6 Premium 2.5D Puzzle Web Demo**。漂亮畫面是加分項，但**規則正確、操作順暢、易理解**的優先級更高。

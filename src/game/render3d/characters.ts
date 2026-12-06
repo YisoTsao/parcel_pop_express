@@ -15,7 +15,7 @@ import * as THREE from 'three';
 import { groundedModel, type ArmPose } from './groundedModel';
 
 export type GirlState = 'idle' | 'greeting' | 'readingOrder' | 'pointing' | 'thinking' | 'celebrate' | 'worried';
-export type CatState = 'idle' | 'sitting' | 'walking' | 'carryParcel' | 'pushParcel' | 'happyJump' | 'celebrate';
+export type CatState = 'idle' | 'greeting' | 'sitting' | 'walking' | 'carryParcel' | 'pushParcel' | 'happyJump' | 'celebrate';
 type AnyState = GirlState | CatState;
 
 interface StateSpec {
@@ -33,7 +33,7 @@ const SPECS: Record<AnyState, StateSpec> = {
   readingOrder: { priority: 1, duration: 4, cooldown: 6 },
   thinking: { priority: 1, duration: 3.2, cooldown: 8 },
   walking: { priority: 1, duration: 0, cooldown: 0 },
-  greeting: { priority: 2, duration: 2.2, cooldown: 4 },
+  greeting: { priority: 2, duration: 2.6, cooldown: 4 },
   pointing: { priority: 2, duration: 2.4, cooldown: 3 },
   carryParcel: { priority: 2, duration: 1.1, cooldown: 0.5 },
   pushParcel: { priority: 2, duration: 1.2, cooldown: 1.5 },
@@ -73,6 +73,10 @@ export class CharacterController<S extends AnyState = AnyState> {
   private yaw = 0;
   private yawTarget = 0;
   private readonly tailUniform: { value: number } | null = null;
+  private readonly pose: ArmPose | null;
+  /** Arm angles about the shoulders (rad): pose.radians = resting, 0 = T-pose, < 0 = raised. */
+  private readonly armL = { value: 0 };
+  private readonly armR = { value: 0 };
   private readonly shaded: THREE.Material[] = [];
   /** Facing (radians around Y) the character returns to; pointing turns toward `lookAt`. */
   facing = 0;
@@ -80,8 +84,12 @@ export class CharacterController<S extends AnyState = AnyState> {
 
   constructor(source: THREE.Object3D, opts: CharacterOptions) {
     this.root.name = opts.name;
-    this.model = groundedModel(source, opts.pose ?? null);
-    this.ownsGeometry = !!opts.pose;
+    // Arms are posed on the GPU (no rig): the authored T-pose geometry stays shared with the
+    // GLB cache and each arm rotates about its shoulder by a per-frame uniform angle.
+    this.model = groundedModel(source, null);
+    this.ownsGeometry = false;
+    this.pose = opts.pose ?? null;
+    if (this.pose) this.armL.value = this.armR.value = this.pose.radians;
     this.model.scale.multiplyScalar(opts.height);
     this.model.traverse((o) => {
       if (o instanceof THREE.Mesh) {
@@ -95,11 +103,9 @@ export class CharacterController<S extends AnyState = AnyState> {
     this.state = this.base;
     this.t = Math.random() * 10; // desync idle loops between characters (visual only)
 
-    if (opts.tail) {
-      // Clone materials so the wag only affects this character, then bend vertices behind
-      // tail.z sideways, more toward the tip. Normalised model space: y up, +z = front.
+    if (opts.tail || this.pose) {
       const u = { value: 0 };
-      this.tailUniform = u;
+      this.tailUniform = opts.tail ? u : null;
       let minZ = 0;
       this.model.traverse((o) => {
         if (o instanceof THREE.Mesh) {
@@ -107,23 +113,41 @@ export class CharacterController<S extends AnyState = AnyState> {
           minZ = Math.min(minZ, o.geometry.boundingBox!.min.z);
         }
       });
+      const p = this.pose;
+      const f = (n: number) => n.toFixed(4);
+      // shared arm test + rotation (raw GLB space: y 0..1 up, +z front)
+      const armHead = p
+        ? `float aReach = abs(position.x) - ${f(p.shoulderX)};
+           bool isArm = aReach > 0.0 && position.y > ${f(p.minY)} && position.y < ${f(p.maxY)} && position.z >= ${f(p.minZ)};
+           float aDir = sign(position.x);
+           float aAng = (aDir > 0.0 ? uArmR : uArmL) * smoothstep(0.0, 0.08, max(aReach, 0.0));
+           float aC = cos(aAng); float aS = sin(aAng);`
+        : '';
+      const armPos = p
+        ? `if (isArm) { float dy = position.y - ${f(p.shoulderY)};
+             transformed.x = aDir * (${f(p.shoulderX)} + aReach * aC + dy * aS);
+             transformed.y = ${f(p.shoulderY)} + dy * aC - aReach * aS; }`
+        : '';
+      const armNormal = p ? `if (isArm) { vec3 n0 = objectNormal; objectNormal.x = n0.x * aC + aDir * n0.y * aS; objectNormal.y = n0.y * aC - aDir * n0.x * aS; }` : '';
+      const tail = opts.tail
+        ? `{ float tz = ${f(opts.tail.z)};
+             float span = max(0.0001, tz - (${f(minZ)}));
+             float k = clamp((tz - position.z) / span, 0.0, 1.0) * (1.0 - smoothstep(${f(opts.tail.top)} - 0.06, ${f(opts.tail.top)}, position.y));
+             transformed.x += sin(uTail - k * 1.6) * ${f(opts.tail.amp)} * k * k; }`
+        : '';
       this.model.traverse((o) => {
         if (!(o instanceof THREE.Mesh)) return;
         const m = (o.material as THREE.Material).clone();
         m.onBeforeCompile = (sh) => {
           sh.uniforms.uTail = u;
+          sh.uniforms.uArmL = this.armL;
+          sh.uniforms.uArmR = this.armR;
           sh.vertexShader = sh.vertexShader
-            .replace('#include <common>', '#include <common>\nuniform float uTail;')
-            .replace(
-              '#include <begin_vertex>',
-              `#include <begin_vertex>
-              float tz = ${opts.tail!.z.toFixed(4)} ;
-              float span = max(0.0001, tz - (${minZ.toFixed(4)}));
-              float k = clamp((tz - position.z) / span, 0.0, 1.0) * (1.0 - smoothstep(${opts.tail!.top.toFixed(4)} - 0.06, ${opts.tail!.top.toFixed(4)}, position.y));
-              transformed.x += sin(uTail - k * 1.6) * ${opts.tail!.amp.toFixed(4)} * k * k;`,
-            );
+            .replace('#include <common>', '#include <common>\nuniform float uTail;\nuniform float uArmL;\nuniform float uArmR;')
+            .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${armHead}\n${armNormal}`)
+            .replace('#include <begin_vertex>', `#include <begin_vertex>\n${armPos}\n${tail}`);
         };
-        m.customProgramCacheKey = () => `tail-${opts.name}`;
+        m.customProgramCacheKey = () => `char-${opts.name}`;
         o.material = m;
         this.shaded.push(m);
       });
@@ -184,6 +208,9 @@ export class CharacterController<S extends AnyState = AnyState> {
     let sxz = 1;
     this.yawTarget = this.facing;
     let wag = 2.2; // tail wag speed (rad/s)
+    const rest = this.pose?.radians ?? 0;
+    let armL = rest;
+    let armR = rest;
 
     // breathing on every state
     const breathe = Math.sin(t * 2.1) * 0.012 * calm;
@@ -208,24 +235,34 @@ export class CharacterController<S extends AnyState = AnyState> {
         y = Math.abs(Math.sin(s * 2.2)) * 0.015 * calm;
         break;
       case 'greeting': {
-        // a friendly bounce and side-to-side wave of the whole body
-        y = Math.abs(Math.sin(s * 6.5)) * 0.06 * calm * Math.max(0, 1 - s / 2.2);
-        rz = Math.sin(s * 9) * 0.07 * calm * Math.max(0, 1 - s / 2.2);
+        // happy hop-hop while waving one raised arm (arm via the GPU shoulder rotation)
+        const fade = Math.max(0, 1 - Math.max(0, s - 2.1) / 0.5);
+        const hop = Math.abs(Math.sin(s * 5.6));
+        y = hop * 0.18 * calm * fade;
+        sy += (hop < 0.25 ? -0.06 : 0.02) * calm * fade;
+        rz = Math.sin(s * 5.6) * 0.04 * calm * fade;
+        armR = rest + (-1.15 - rest) * Math.min(1, s * 5) * fade + Math.sin(s * 13) * 0.42 * calm * fade;
+        armL = rest - 0.35 * fade;
+        wag = 6;
         break;
       }
       case 'pointing':
         this.yawTarget = this.lookAt;
         rx = 0.08 * Math.min(1, s * 4);
+        armR = rest * (1 - Math.min(1, s * 4)) + 0.05;
         y = Math.max(0, Math.sin(s * 8)) * 0.02 * calm;
         break;
       case 'worried':
         rz = Math.sin(s * 22) * 0.035 * calm * Math.max(0, 1 - s / 1.2);
         rx = -0.06;
         sy -= 0.03;
+        armL = armR = Math.min(1.4, rest + 0.25);
         break;
       case 'walking':
         y = Math.abs(Math.sin(t * 9)) * 0.05 * calm;
         rz = Math.sin(t * 9) * 0.06 * calm;
+        armL = rest + Math.sin(t * 9) * 0.18 * calm;
+        armR = rest - Math.sin(t * 9) * 0.18 * calm;
         wag = 3.5;
         break;
       case 'carryParcel':
@@ -245,6 +282,7 @@ export class CharacterController<S extends AnyState = AnyState> {
         const squash = p < 0.12 || p > 0.88 ? 0.1 : -0.05;
         sy += squash * calm;
         sxz -= squash * 0.5 * calm;
+        armL = armR = rest + (-0.55 - rest) * Math.sin(p * Math.PI);
         wag = 6;
         break;
       }
@@ -252,12 +290,17 @@ export class CharacterController<S extends AnyState = AnyState> {
         const k = s % 1.1;
         y = Math.sin(Math.min(1, k / 0.75) * Math.PI) * 0.28 * calm;
         rz = Math.sin(s * 3) * 0.06 * calm;
+        armL = -0.7 + Math.sin(s * 8) * 0.3 * calm;
+        armR = -0.7 - Math.sin(s * 8) * 0.3 * calm;
         wag = 7;
         break;
       }
     }
 
     this.yaw += (this.yawTarget - this.yaw) * Math.min(1, dt * 6);
+    const ka = Math.min(1, dt * 14);
+    this.armL.value += (armL - this.armL.value) * ka;
+    this.armR.value += (armR - this.armR.value) * ka;
     this.pivot.position.y = y;
     this.pivot.rotation.set(rx, this.yaw, rz);
     this.pivot.scale.set(sxz, sy, sxz);

@@ -1,0 +1,103 @@
+/**
+ * Background music (docs/PROJECT_STATUS.md §音訊). One looping track through an <audio> element (streamed,
+ * not decoded into memory), faded with a small rAF tween. Never blocks play: every call is
+ * guarded, playback only starts after a user gesture (browser autoplay rules), pauses while
+ * the tab is hidden, and ducks under the win / lose jingles.
+ */
+const TRACK = '/audio/how-delightful.mp3';
+/** Menu a bit louder; gameplay quieter so it never covers the sound effects. */
+const LEVEL = { menu: 0.42, play: 0.28 } as const;
+
+class Music {
+  private el: HTMLAudioElement | null = null;
+  private enabled = true;
+  private unlocked = false;
+  private scene: keyof typeof LEVEL = 'menu';
+  private duckUntil = 0;
+  private vol = 0;
+  private raf = 0;
+
+  setEnabled(on: boolean): void {
+    this.enabled = on;
+    this.sync();
+  }
+
+  /** Call from the first pointer / key gesture. */
+  unlock(): void {
+    if (this.unlocked) return;
+    this.unlocked = true;
+    this.sync();
+  }
+
+  setScene(scene: keyof typeof LEVEL): void {
+    this.scene = scene;
+    this.sync();
+  }
+
+  /** Lower the music for a short jingle. */
+  duck(seconds: number): void {
+    this.duckUntil = performance.now() + seconds * 1000;
+    this.sync();
+  }
+
+  private audio(): HTMLAudioElement | null {
+    if (this.el) return this.el;
+    try {
+      const a = new Audio(TRACK);
+      a.loop = true;
+      a.preload = 'auto';
+      a.volume = 0;
+      this.el = a;
+    } catch {
+      this.el = null;
+    }
+    return this.el;
+  }
+
+  private target(): number {
+    if (!this.enabled || !this.unlocked || (typeof document !== 'undefined' && document.hidden)) return 0;
+    return LEVEL[this.scene] * (performance.now() < this.duckUntil ? 0.3 : 1);
+  }
+
+  /** Fade toward the current target volume; play/pause at the ends. */
+  sync(): void {
+    if (typeof window === 'undefined') return;
+    const want = this.target();
+    if (want > 0) {
+      const a = this.audio();
+      if (a && a.paused) void a.play().catch(() => undefined);
+    }
+    if (this.raf) return;
+    const step = () => {
+      this.raf = 0;
+      const a = this.el;
+      if (!a) return;
+      const goal = this.target();
+      this.vol += Math.sign(goal - this.vol) * Math.min(Math.abs(goal - this.vol), 0.02);
+      try {
+        a.volume = Math.max(0, Math.min(1, this.vol));
+      } catch {
+        /* iOS: volume is read-only; on/off still works through play/pause */
+      }
+      if (goal === 0 && this.vol <= 0.001) {
+        a.pause();
+        return;
+      }
+      if (Math.abs(goal - this.vol) > 0.001 || performance.now() < this.duckUntil) this.raf = requestAnimationFrame(step);
+    };
+    this.raf = requestAnimationFrame(step);
+  }
+}
+
+export const music = new Music();
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => music.sync());
+  const first = () => {
+    music.unlock();
+    window.removeEventListener('pointerdown', first);
+    window.removeEventListener('keydown', first);
+  };
+  window.addEventListener('pointerdown', first);
+  window.addEventListener('keydown', first);
+}

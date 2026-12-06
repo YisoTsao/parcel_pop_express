@@ -16,6 +16,13 @@ import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, flowerClump, flowe
  */
 
 const HOUSE_SHIFT = new THREE.Vector3(0, 0, 0);
+const LANE_Z = 6.75;
+const TRUCK_PARK_X = 3.7;
+/** Truck timetable (s): parked → drives off to the right → away → arrives from the left. */
+const TRUCK = { period: 30, leave: 14, gone: 17.5, back: 24, park: 28.5, run: 19 };
+/** Cat patrol: door spot ↔ the parked truck's tail. */
+const CAT_HOME = new THREE.Vector3(0.55, 0.1, 3.95);
+const CAT_TRUCK = new THREE.Vector3(1.2, 0.1, 6.0);
 
 function View() {
   const { camera, size, invalidate } = useThree();
@@ -121,16 +128,25 @@ function PostOffice() {
     add(lampPost(kit), -3.15, 0.08, 2.75);
     add(handCart(kit), -1.1, 0.08, 5.35, 0.45);
     statics.add(stonePath(kit, [0, 2.95], [0.5, 8.5], 1.7));
-    statics.add(stonePath(kit, [0.6, 5.2], [4.4, 6.4], 1.1, 19));
-    add(fence(kit, 5), -6.6, 0.0, 7.2);
-    add(fence(kit, 4), 2.4, 0.0, 8.1);
+    statics.add(stonePath(kit, [0.6, 5.0], [2.4, 5.9], 1.1, 19));
+    // dirt lane in front of the post office: the truck drives along it like a normal car
+    const lane = kit.box(40, 0.04, 1.9, '#CDB98E', 'stone', 0.01);
+    lane.castShadow = false;
+    add(lane, 0, 0.04, LANE_Z);
+    for (const z of [LANE_Z - 1.0, LANE_Z + 1.0]) {
+      const edge = kit.box(40, 0.05, 0.12, '#B9A67C', 'stone', 0.01);
+      edge.castShadow = false;
+      add(edge, 0, 0.045, z);
+    }
+    add(fence(kit, 5), -6.6, 0.0, 7.95);
+    add(fence(kit, 4), 2.4, 0.0, 8.15);
     add(fence(kit, 3), -6.9, 0.0, 4.4, Math.PI / 2);
-    [[-2.6, 3.0, 1], [-1.6, 6.8, 2], [-4.4, 6.6, 3], [2.0, 7.4, 4], [-3.4, 4.6, 5], [1.5, 3.0, 6], [5.6, 7.3, 7]].forEach(([x, z, s]) => add(flowerClump(kit, s!, s! % 3 ? PAL.white : '#F4D9A6'), x!, 0.05, z!));
+    [[-2.6, 3.0, 1], [-1.6, 8.9, 2], [-4.4, 5.3, 3], [1.2, 8.9, 4], [-3.4, 4.6, 5], [1.5, 3.0, 6], [5.6, 8.9, 7]].forEach(([x, z, s]) => add(flowerClump(kit, s!, s! % 3 ? PAL.white : '#F4D9A6'), x!, 0.05, z!));
     add(flowerPot(kit, 21), 1.25, 0.42, 2.62);
     add(flowerPot(kit, 22, '#F4D9A6'), -1.3, 0.42, 2.62);
     add(bush(kit, 4, 1.1), -4.6, 0.05, 2.0);
-    [[-7.4, 6.2, 1.3], [-5.2, 8.6, 1.0], [-8.6, 3.0, 1.2], [6.8, 6.4, 1.1], [7.6, 4.2, 1.3], [-2.6, 8.9, 0.8], [3.6, 9.2, 0.9]].forEach(([x, z, s], i) => add(bush(kit, 30 + i, s!), x!, 0.02, z!));
-    [[-5.6, 5.4, 11], [-7.2, 7.9, 12], [-3.8, 7.9, 13], [5.0, 8.6, 14], [6.6, 8.0, 15], [-8.2, 5.0, 16]].forEach(([x, z, n]) => add(flowerClump(kit, n!, n! % 2 ? PAL.white : '#F4D9A6'), x!, 0.03, z!));
+    [[-7.4, 5.1, 1.3], [-5.2, 8.6, 1.0], [-8.6, 3.0, 1.2], [6.8, 5.0, 1.1], [7.6, 4.2, 1.3], [-2.6, 8.9, 0.8], [3.6, 9.2, 0.9]].forEach(([x, z, s], i) => add(bush(kit, 30 + i, s!), x!, 0.02, z!));
+    [[-5.6, 5.4, 11], [-7.2, 8.7, 12], [-3.8, 8.8, 13], [5.0, 8.6, 14], [6.6, 9.0, 15], [-8.2, 5.0, 16]].forEach(([x, z, n]) => add(flowerClump(kit, n!, n! % 2 ? PAL.white : '#F4D9A6'), x!, 0.03, z!));
     add(bush(kit, 9, 0.9), 6.2, 0.05, 2.2);
     add(parcel(kit, 0.62), 2.1, 0.12, 3.05, 0.3);
     add(parcel(kit, 0.48, PAL.kraftDk), 2.6, 0.12, 3.4, -0.2);
@@ -143,13 +159,13 @@ function PostOffice() {
     add(girl.root, -0.75, 0.1, 3.65, 0, root);
     const cat = new CharacterController<CatState>(catGltf.scene, { name: 'CourierCat', height: CAT_HEIGHT * 0.8, pose: CAT_POSE, tail: CAT_TAIL });
     cat.facing = cat.lookAt = -0.35;
-    add(cat.root, 0.55, 0.1, 3.95, 0, root);
+    add(cat.root, CAT_HOME.x, CAT_HOME.y, CAT_HOME.z, 0, root);
 
     const mats = {} as Record<Color, THREE.Material>;
     for (const color of COLORS) mats[color] = new THREE.MeshStandardMaterial({ color: PARCEL_HEX[color] });
     const truck = new Truck(mats);
     truck.root.scale.setScalar(1.15);
-    add(truck.root, 4.6, 0.12, 4.9, -0.42, root);
+    add(truck.root, TRUCK_PARK_X, 0.1, LANE_Z, 0, root);
     return { kit, root, girl, cat, truck, mats };
   }, [girlGltf.scene, catGltf.scene]);
 
@@ -159,7 +175,7 @@ function PostOffice() {
   }, [cast, reduced]);
   useEffect(() => {
     cast.girl.request('greeting');
-    cast.cat.request('happyJump');
+    cast.cat.request('greeting');
     return () => {
       cast.girl.dispose();
       cast.cat.dispose();
@@ -169,27 +185,83 @@ function PostOffice() {
     };
   }, [cast]);
 
-  // ambient loop: girl alternates reading the order / waving, cat hops now and then,
-  // the truck leaves and returns every ~28 s (off with reduced motion)
-  const clock = useMemo(() => ({ t: 0, next: 4, truckPhase: 0 }), []);
+  // ambient loop (off with reduced motion): the girl hop-waves or reads the order, the cat
+  // patrols to the parked truck and back, the truck drives off and returns along the lane
+  const clock = useMemo(() => ({ t: 0, next: 4, catPhase: 0 as 0 | 1 | 2 | 3, catT: 0 }), []);
+  const tmp = useMemo(() => new THREE.Vector3(), []);
   useFrame((_, raw) => {
     const dt = Math.min(raw, 1 / 20);
     clock.t += dt;
     wind.value += reduced ? 0 : dt;
     if (clock.t > clock.next) {
-      clock.next = clock.t + 5 + (clock.t % 3);
-      const r = Math.floor(clock.t) % 3;
-      cast.girl.request(r === 0 ? 'greeting' : 'readingOrder');
-      if (r !== 1) cast.cat.request('happyJump');
+      clock.next = clock.t + 5 + (clock.t % 2.5);
+      cast.girl.request(Math.floor(clock.t) % 3 === 2 ? 'readingOrder' : 'greeting');
     }
     cast.girl.update(dt);
-    cast.cat.update(dt);
-    if (!reduced) {
-      const cycle = clock.t % 28;
-      const away = cycle > 18 ? Math.min(1, (cycle - 18) / 2.5) * (cycle < 25.5 ? 1 : Math.max(0, 1 - (cycle - 25.5) / 2.5)) : 0;
-      const eased = away * away * (3 - 2 * away);
-      cast.truck.root.position.set(4.6 + Math.cos(0.42) * 9 * eased, 0.12, 4.9 - Math.sin(0.42) * 9 * eased);
+
+    // truck: straight along +x, ease-in on departure, ease-out on arrival
+    const c = clock.t % TRUCK.period;
+    let x = TRUCK_PARK_X;
+    let moving = false;
+    if (!reduced && c > TRUCK.leave && c < TRUCK.park) {
+      if (c < TRUCK.gone) {
+        const u = (c - TRUCK.leave) / (TRUCK.gone - TRUCK.leave);
+        x = TRUCK_PARK_X + TRUCK.run * u * u;
+        moving = true;
+      } else if (c < TRUCK.back) x = TRUCK_PARK_X + TRUCK.run;
+      else {
+        const u = (c - TRUCK.back) / (TRUCK.park - TRUCK.back);
+        x = TRUCK_PARK_X - TRUCK.run * (1 - u) * (1 - u);
+        moving = true;
+      }
     }
+    cast.truck.root.position.x = x;
+    cast.truck.root.visible = Math.abs(x - TRUCK_PARK_X) < TRUCK.run - 0.5;
+    cast.truck.setCruising(moving);
+    cast.truck.update(dt);
+    const parked = x === TRUCK_PARK_X;
+
+    // cat: 0 wait at the door, 1 walk to the truck, 2 load (only while parked), 3 walk back
+    const cat = cast.cat;
+    clock.catT += dt;
+    const walk = (from: THREE.Vector3, to: THREE.Vector3, secs: number) => {
+      const u = Math.min(1, clock.catT / secs);
+      cat.root.position.lerpVectors(from, to, u);
+      tmp.subVectors(to, from);
+      cat.facing = Math.atan2(tmp.x, tmp.z);
+      return u >= 1;
+    };
+    if (reduced) {
+      cat.root.position.copy(CAT_HOME);
+    } else if (clock.catPhase === 0) {
+      cat.facing = -0.35;
+      if (clock.catT > 1.2 && clock.catT < 1.3) cat.request(Math.floor(clock.t) % 2 ? 'greeting' : 'happyJump');
+      if (clock.catT > 4.5 && parked && c < TRUCK.leave - 6) {
+        clock.catPhase = 1;
+        clock.catT = 0;
+        cat.setBase('walking');
+      }
+    } else if (clock.catPhase === 1) {
+      if (walk(CAT_HOME, CAT_TRUCK, 2.4)) {
+        clock.catPhase = 2;
+        clock.catT = 0;
+        cat.setBase('idle');
+        cat.facing = 1.2;
+        cat.request('pushParcel');
+      }
+    } else if (clock.catPhase === 2) {
+      if (clock.catT > 1.4 && clock.catT < 1.5) cat.request('happyJump');
+      if (clock.catT > 2.6) {
+        clock.catPhase = 3;
+        clock.catT = 0;
+        cat.setBase('walking');
+      }
+    } else if (walk(CAT_TRUCK, CAT_HOME, 2.4)) {
+      clock.catPhase = 0;
+      clock.catT = 0;
+      cat.setBase('idle');
+    }
+    cat.update(dt);
   });
 
   return (

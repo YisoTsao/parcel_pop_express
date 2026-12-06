@@ -349,6 +349,9 @@ export class Truck {
   /** The departure request is processed after the last batch has entered the bed. */
   driveOff(): void { this.depart = true; }
 
+  /** Menu diorama: spin wheels + road bounce while an outside script moves the truck. */
+  setCruising(on: boolean): void { this.driving = on; }
+
   update(dt: number): void {
     this.clock += dt;
     this.tw.update(dt);

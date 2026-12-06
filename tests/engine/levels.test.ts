@@ -5,7 +5,7 @@ import { loadLevelFile, replay, solve, validateLevel, validateLevelFile, type Le
 import { level, STABLE } from './helpers';
 
 const MAIN = LEVELS.filter((l) => l.id <= 50);
-const PREVIEW_IDS = [...Array.from({ length: 10 }, (_, i) => 51 + i), 76, 77, 78, 79, 80, 151, 152, 153, 154, 155];
+const PREVIEW_IDS = [...Array.from({ length: 25 }, (_, i) => 51 + i), ...Array.from({ length: 20 }, (_, i) => 76 + i), 151, 152, 153, 154, 155];
 
 describe('E17 bundled generated levels (1–50 main ramp + v2.2 band previews)', () => {
   it('file passes schema, stable-board and witness validation', () => {
@@ -15,10 +15,10 @@ describe('E17 bundled generated levels (1–50 main ramp + v2.2 band previews)',
     expect(LEVELS.map((l) => l.id)).toEqual([...Array.from({ length: 50 }, (_, i) => i + 1), ...PREVIEW_IDS]);
     expect(LEVELS.filter((l) => !l.allowColumnMoves).map((l) => l.id)).toEqual([1, 2, 3, 4, 5]);
   });
-  it('previews use their band mechanics: belts 51–60, locks 76–80, holes 151–155', () => {
+  it('later bands use their mechanics: belts 51–75, locks 76–95, holes 151–155', () => {
     const get = (id: number) => LEVELS.find((l) => l.id === id)!;
-    for (let id = 51; id <= 60; id++) expect(get(id).conveyors?.every((m) => m.line === 'col')).toBe(true);
-    for (const id of [76, 77, 78, 79, 80]) expect(get(id).locks?.length).toBeGreaterThan(0);
+    for (let id = 51; id <= 75; id++) expect(get(id).conveyors?.every((m) => m.line === 'col')).toBe(true);
+    for (let id = 76; id <= 95; id++) expect(get(id).locks?.length).toBeGreaterThan(0);
     for (const id of [151, 152, 153, 154, 155]) expect(get(id).board.join('')).toContain('#');
     for (const id of PREVIEW_IDS) expect(get(id).objectives.some((o) => o.type === 'collectColor')).toBe(true);
   });

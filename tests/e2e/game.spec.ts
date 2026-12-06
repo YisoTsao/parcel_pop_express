@@ -199,7 +199,7 @@ test('lose flow: run out of moves -> lost screen -> retry', async ({ page }) => 
   expect((await snap(page)).moves).toBe(LV[0]!.moveLimit);
 });
 
-test('all 70 levels (incl. v2.2 belts / locks / holes): witness played with the keyboard reaches the win screen', async ({ page }, info) => {
+test('all 100 levels (incl. v2.2 belts / locks / holes): witness played with the keyboard reaches the win screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop-mouse', 'keyboard replay runs once, on desktop');
   test.setTimeout(2_700_000); // software-GL full-screen stage: ~25 min for 70 levels in the cloud container
   const presenterErrors: string[] = [];
@@ -210,7 +210,7 @@ test('all 70 levels (incl. v2.2 belts / locks / holes): witness played with the 
   // animation/quality never change results (CLAUDE.md §8), which this replay also checks.
   await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true, graphicsQuality: 'low' }));
   const levels: { id: number; witnessMoves: Move[] }[] = await page.evaluate(() => (window as any).__ppe.levels());
-  expect(levels).toHaveLength(70);
+  expect(levels).toHaveLength(100);
   for (const lv of levels) {
     await page.evaluate((id) => (window as any).__ppe.state().startLevel(id), lv.id);
     for (const m of lv.witnessMoves) {

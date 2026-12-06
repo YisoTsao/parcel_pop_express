@@ -115,3 +115,5 @@
 | D73 | 環境組裝方式 | 母版需要大量道具；Blender 可用但每次迭代慢 | 規則性道具先以 `kitbash.ts` 程式化 primitive + 共用材質組裝，靜態部分 `bakeStatic()` 合併成每材質一個網格（遊玩 draw calls 328→144 →實際 115）；要轉 GLB 時改寫為 Blender 腳本（ASSET_PIPELINE） | 可快速對照母版迭代，且不增加下載量 |
 | D74 | 載入順序 | 角色 GLB 2.5 MB 不能拖慢可玩棋盤 | 工作站與角色在棋盤配置完成 120ms 後才掛載，並放在獨立 Suspense | 棋盤優先（CLAUDE.md §5） |
 | D75 | E2E 環境 | 先前 E2E 0/10 失敗、3D 載入 60–90 秒 | 根因是終端機在 Rosetta 下，系統 Chrome 以 x86 執行（V8 慢 20–50 倍）。新增 `scripts/chrome-native.sh` 以 arm64 啟動；`playwright.config.ts` 新增可選 `PW_ANGLE`（預設仍 swiftshader）。**未修改任何測試、seed 或 witness** | 測試環境問題，不是遊戲效能問題 |
+| D76 | 背景音樂 | 需求方提供 `Louis Adrien - How Delightful.mp3`（320 kbps、5.4 MB） | 以 lame 轉成 128 kbps（2.2 MB）放在 `public/audio/how-delightful.mp3`；`src/shared/music.ts` 用 `<audio>` 串流循環（不解碼進記憶體），首次點擊後才播放、分頁隱藏時暫停、選單 0.42 / 遊玩 0.28 音量、勝敗短曲時壓到 30%。存檔新增 `musicEnabled`（舊存檔預設開啟），設定面板新增「背景音樂」 | 音樂不蓋過音效；授權由需求方確認 |
+| D77 | 新增 30 關 | 主線缺 61–75、81–95 | 用既有產生器（同規則、同校準流程）產出 61–75（輸送帶章節）與 81–95（冷凍倉），既有 70 關內容逐位元未變；`levels.test.ts` 的關卡 id 清單與 E2E 的關卡數改為 100（內容變更，不是遮蓋缺陷） | 補齊章節銜接 |
