@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useGame } from '../game/state/gameStore';
-import { MoveCounter, ObjectiveBar } from '../game/ui/Hud';
+import { LevelTitle, MoveCounter, ObjectiveBar } from '../game/ui/Hud';
 import { hasWebGL } from '../game/render3d/webgl';
 import { useLayout } from '../game/render3d/layoutStore';
 import { Board2D } from '../game/board2d/Board2D';
@@ -8,6 +8,9 @@ import { themeFor } from '../shared/theme';
 import { RowArrows } from '../game/ui/RowArrows';
 import { ComboToast } from '../game/ui/ComboToast';
 import { ResultModal } from '../game/ui/ResultModal';
+import { DispatchTools } from '../game/ui/DispatchTools';
+import { StationNote } from '../game/ui/StationNote';
+import { GameLogo, PostalIconButton } from '../game/ui/kit';
 import { unlockAudio } from '../shared/audio';
 
 // Three.js / R3F / drei live in their own chunk: menus never download them.
@@ -57,7 +60,7 @@ function useBoardRect() {
     const measure = () => {
       const r = el.getBoundingClientRect();
       // On wide screens the tray may grow past the narrow HUD column (the stage is full-width).
-      const w = Math.min(window.innerWidth - 16, Math.max(r.width, r.height * 1.1));
+      const w = r.width;
       setRect({ x: r.left + r.width / 2 - w / 2, y: r.top, w, h: r.height });
     };
     measure();
@@ -74,20 +77,11 @@ function useBoardRect() {
   return ref;
 }
 
-function LevelHint() {
-  const cols = useGame((s) => s.game?.allowColumnMoves ?? false);
-  const hint = useGame((s) => s.level?.hint);
-  return (
-    <p className="hint" data-testid="level-hint">
-      <span aria-hidden>{cols ? '✥' : '⟷'}</span> {hint ?? (cols ? '左右滑動整排、上下滑動整欄，湊出 3 個同色' : '左右滑動整排貨箱，湊出 3 個同色')}
-    </p>
-  );
-}
-
 /** Playing screen: DOM HUD on top, the WebGL board in the middle, controls below. */
 export function GameShell() {
   const { restart, goto, toggleSettings, select, submitMove } = useGame.getState();
-  const sound = useGame((s) => s.save.soundEnabled);
+  const turn = useGame(s => s.turnSeq);
+  const session = useGame(s => s.session);
   const engineError = useGame((s) => s.engineError);
   const boardRef = useBoardRect();
 
@@ -118,36 +112,25 @@ export function GameShell() {
   return (
     <div className="screen playing">
       <Stage />
-      <header className="topbar">
-        <button className="icon-btn" aria-label="返回" onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')}>
-          ‹
-        </button>
-        <h1 className="brand">轉轉物流局</h1>
-        <button className="icon-btn" aria-label="設定" onClick={() => toggleSettings(true)}>
-          ⚙
-        </button>
+      <header className="play-top">
+        <div className="play-top-left">
+          <PostalIconButton icon="back" label="返回" onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')} />
+          <LevelTitle />
+        </div>
+        <div className="hud-row">
+          <ObjectiveBar />
+          <MoveCounter />
+        </div>
+        <div className="play-top-right">
+          <GameLogo compact width={176} className="play-logo" />
+          <PostalIconButton icon="gear" label="設定" onClick={() => toggleSettings(true)} />
+        </div>
       </header>
-      <div className="hud-row">
-        <ObjectiveBar />
-        <MoveCounter />
-      </div>
+      <StationNote />
       <main className="board-area" ref={boardRef} aria-label="棋盤" />
-      <LevelHint />
-      <footer className="controls">
-        <button className="btn secondary" data-testid="restart" onClick={() => restart()}>
-          ↺ 重新開始
-        </button>
-        <button
-          className="btn ghost"
-          aria-pressed={sound}
-          onClick={() => {
-            unlockAudio();
-            useGame.getState().setSettings({ soundEnabled: !sound });
-          }}
-        >
-          {sound ? '🔊 音效開' : '🔇 音效關'}
-        </button>
-      </footer>
+      <div className="dock">
+        <DispatchTools key={session + '-' + turn} />
+      </div>
       <ResultModal />
       {engineError && (
         <div className="modal-backdrop" role="alertdialog">

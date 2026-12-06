@@ -1,74 +1,61 @@
 import { useGame } from '../state/gameStore';
 import { GoalIcon, goalName } from './ParcelIcon';
+import { ProgressBar } from './kit';
 
-/** Decorative barcode from the level number (stable, purely visual). */
-function Barcode({ seed }: { seed: number }) {
-  const bars: number[] = [];
-  let x = seed * 2654435761;
-  for (let i = 0; i < 22; i++) {
-    x = (x ^ (x << 13)) >>> 0;
-    x = (x ^ (x >>> 17)) >>> 0;
-    x = (x ^ (x << 5)) >>> 0;
-    bars.push(1 + (x % 3));
-  }
-  let pos = 0;
+/** LevelBadge (ART_003 HUD): forest number tab + kraft wooden name plate. */
+export function LevelTitle() {
+  const levelId = useGame((s) => s.levelId);
+  const daily = useGame((s) => s.dailyDate);
+  const name = useGame((s) => s.level?.name);
   return (
-    <svg className="barcode" viewBox="0 0 80 16" preserveAspectRatio="none" aria-hidden>
-      {bars.map((w, i) => {
-        const r = i % 2 === 0 ? <rect key={i} x={pos} y={0} width={w} height={16} /> : null;
-        pos += w + 0.6;
-        return r;
-      })}
-    </svg>
+    <div className="level-badge">
+      <span className="level-badge-num" data-testid="level-pill">
+        {levelId === 0 ? '試營運' : daily ? `每日 ${daily.slice(5).replace('-', '/')}` : `第 ${levelId} 關`}
+      </span>
+      {name && <span className="level-badge-name">{name}</span>}
+    </div>
   );
 }
 
-/** The goals as the truck's shipping manifest (出貨單): one line per item, ticked when loaded. */
+/** ObjectiveCounter: order ticket with one row per goal (icon, count, progress rail). */
 export function ObjectiveBar() {
   const hud = useGame((s) => s.hud);
-  const levelId = useGame((s) => s.levelId);
-  const daily = useGame((s) => s.dailyDate);
   if (!hud) return null;
-  const allDone = hud.progress.every((p) => p.done);
   return (
-    <section className="card goals manifest" aria-label="配送目標（出貨單）">
-      <div className="goals-head">
-        <span className="pill" data-testid="level-pill">{daily ? `每日 ${daily.slice(5).replace('-', '/')}` : `第 ${String(levelId).padStart(2, '0')} 關`}</span>
-        <span className="goals-title">出貨單</span>
-        <span className="manifest-no">No.{daily ? daily.replace(/-/g, '').slice(2) : String(levelId).padStart(4, '0')}</span>
-        <Barcode seed={daily ? Number(daily.replace(/-/g, '')) : levelId} />
-      </div>
-      <ul className="goal-list">
+    <section className="order-ticket" aria-label="配送目標">
+      <span className="order-ticket-head">目標</span>
+      <ul className="order-goals">
         {hud.progress.map((p) => (
-          <li key={p.color ?? p.type} className={`goal ${p.done ? 'done' : ''}`} data-testid={`goal-${p.color ?? p.type}`}>
-            <span className={`tick ${p.done ? 'on' : ''}`} aria-hidden>{p.done ? '✓' : ''}</span>
-            <GoalIcon type={p.type} color={p.color} size={30} />
-            <span className="goal-count" aria-label={`${goalName(p.type, p.color)} ${p.current} / ${p.target}`}>
-              {p.current}/{p.target}
+          <li key={p.color ?? p.type} className={`order-goal ${p.done ? 'done' : ''}`} data-testid={`goal-${p.color ?? p.type}`}>
+            <GoalIcon type={p.type} color={p.color} size={34} />
+            <span className="order-goal-body">
+              <span className="order-goal-count" aria-label={`${goalName(p.type, p.color)} ${p.current} / ${p.target}`}>
+                {p.current}
+                <small>/{p.target}</small>
+              </span>
+              <ProgressBar value={p.current} max={p.target} />
             </span>
-            <span className="goal-meter" aria-hidden>
-              <span style={{ width: `${Math.min(100, (p.current / Math.max(1, p.target)) * 100)}%` }} />
-            </span>
+            {p.done && (
+              <span className="order-check" aria-hidden>
+                ✓
+              </span>
+            )}
           </li>
         ))}
       </ul>
-      {allDone && (
-        <span className="manifest-stamp" aria-hidden>
-          已裝車
-        </span>
-      )}
     </section>
   );
 }
 
+/** MoveCounter: forest-green perforated stamp with the remaining moves. */
 export function MoveCounter() {
   const hud = useGame((s) => s.hud);
   if (!hud) return null;
   const low = hud.remainingMoves <= 2;
   return (
-    <section className={`card moves ${low ? 'low' : ''}`} aria-label="剩餘步數">
-      <span className="moves-label">剩餘步數</span>
-      <span className="moves-num" data-testid="moves" aria-live="polite">
+    <section className={`move-stamp ${low ? 'low' : ''}`} aria-label="剩餘步數">
+      <span className="move-stamp-label">剩餘步數</span>
+      <span className="move-stamp-num" data-testid="moves" aria-live="polite">
         {hud.remainingMoves}
       </span>
     </section>

@@ -1,9 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 
 const executablePath = process.env.PW_CHROMIUM_PATH || undefined;
+// Default: software GL (portable CI). PW_ANGLE=metal (macOS) / gl uses the real GPU; the
+// software path needs ~8 s per 3D load on an M1 Pro, close to the 5 s expect timeouts.
+const angle = process.env.PW_ANGLE || 'swiftshader';
 const launchOptions = {
   executablePath,
-  args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+  args: angle === 'swiftshader' ? ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--use-gl=angle', `--use-angle=${angle}`],
 };
 
 export default defineConfig({

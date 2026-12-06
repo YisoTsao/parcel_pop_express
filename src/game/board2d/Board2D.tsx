@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { useGame } from '../state/gameStore';
 import { useLayout } from '../render3d/layoutStore';
 import { decideSwipe } from '../render3d/gesture';
-import { ParcelIcon } from '../ui/ParcelIcon';
+import { ParcelIcon, LockIcon } from '../ui/ParcelIcon';
 import { unlockAudio, playSfx } from '../../shared/audio';
 import type { Move, Tile } from '../engine';
 
@@ -98,7 +98,7 @@ export function Board2D({ noWebGL }: { noWebGL: boolean }) {
       <span className={`t2d parcel ${t.ice ? 'ice' : ''} ${t.lock ? 'lock' : ''}`}>
         <ParcelIcon color={t.color} size={Math.round(cell * 0.82)} />
         {t.special && <span className="t2d-special">{t.special === 'bomb' ? '✹' : t.special === 'rocketRow' ? '⟷' : '↕'}</span>}
-        {t.lock && <span className="t2d-lock">🔒</span>}
+        {t.lock && <span className="t2d-lock"><LockIcon size={15} /></span>}
       </span>
     );
   };

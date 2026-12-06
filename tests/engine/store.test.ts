@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { visualTestLevel } from '../../src/game/data/visualTest';
 import { useGame } from '../../src/game/state/gameStore';
 import { getLevel, LEVELS } from '../../src/game/data/levels';
 import { applyMove, createGameState, type Move } from '../../src/game/engine';
@@ -70,6 +71,24 @@ describe('game store flow', () => {
       s = applyMove(s, m).nextState;
     }
     expect(useGame.getState().game).toEqual(s);
+  });
+
+  it('undo restores the committed state and HUD after a cascading turn', () => {
+    const before = useGame.getState();
+    play(witness[0]!);
+    expect(useGame.getState().game!.rngState).not.toBe(before.game!.rngState);
+    useGame.getState().undo();
+    expect(useGame.getState().game).toEqual(before.game);
+    expect(useGame.getState().hud).toEqual(before.hud);
+    expect(useGame.getState().previous).toBeNull();
+  });
+
+  it('the visual test can be won without writing campaign or daily progression', () => {
+    const save = useGame.getState().save;
+    useGame.getState().startVisualTest();
+    for (const move of visualTestLevel.witnessMoves) play(move);
+    expect(useGame.getState().game?.status).toBe('won');
+    expect(useGame.getState().save).toBe(save);
   });
 
   it('nextLevel advances and wraps to select after the last level', () => {

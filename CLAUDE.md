@@ -93,3 +93,14 @@
 首次執行請簡要列出 repo 現況、既存檔案與技術選擇，然後直接完成 M0 與 M1；不要重複問已寫清楚的設定。
 
 每次回報包含：已完成檔案、可執行功能、測試命令與結果、未完成/風險及接下來的最小工作項。若有無法執行的命令，明確寫出原因與手動驗證替代方式。
+
+## 11. 美術與 UI 規範 v2.5（2026-12-06 起，所有後續 AI 開發必須遵守）
+
+- **視覺最高參考**：`docs/art-reference/ART_001_MAIN_MENU.png`、`ART_002_GAMEPLAY.png`、`ART_003_UI_DESIGN_SYSTEM.png`。視覺規格以 `docs/ART_DIRECTION.md`（v2.5）為準，**取代**根目錄 `ART_DIRECTION.md` 的美術部分；規則仍以 `GAME_RULES.md` 為準（DECISIONS D69）。
+- 必讀：`docs/ART_DIRECTION.md`、`docs/UI_DESIGN_SYSTEM.md`、`docs/SCENE_LAYOUT.md`、`docs/ENVIRONMENT_SPEC.md`、`docs/CHARACTER_ANIMATION_SPEC.md`、`docs/ASSET_LIST.md`、`docs/ASSET_PIPELINE.md`、`docs/PERFORMANCE_BUDGET.md`、`docs/VISUAL_REFACTOR_PLAN.md`、`docs/PROJECT_STATUS.md`。
+- 角色只能用既有 `public/art/cute-girl.glb`、`public/art/orange-cat.glb`；不得重新生成、改外觀，正式場景不得用 PNG 立牌取代。兩者無骨架：不可宣稱有肢體動畫，表演一律透過 `render3d/characters.ts` 的 `CharacterController.request()`。
+- UI 一律用 `src/game/ui/kit` 元件與 `src/styles/kit.css` token；新畫面樣式寫在 `src/styles/screens.css`（新 class，不沿用 `game.css` 舊規則）。不得把母版裁成整張背景；所有文字、數值由程式渲染。
+- 3D 道具用 `render3d/kitbash.ts` 的 `Kit` 共用幾何/材質，靜態群組用 `bakeStatic()` 合併；遵守 `docs/PERFORMANCE_BUDGET.md` 的 draw call / 三角形預算。
+- 每個重要畫面改動後執行 `node scripts/visual-snap.mjs <label>` 截圖，實際查看並與母版比較；不能只看 tsc/build。Apple Silicon 在 Rosetta 終端機下請用 `PW_CHROMIUM_PATH=$PWD/scripts/chrome-native.sh`。
+- E2E：`PW_ANGLE=metal PW_CHROMIUM_PATH=$PWD/scripts/chrome-native.sh npx playwright test`（預設 swiftshader 在本機桌面測試會逾時，屬既有環境成本）。
+- 未授權不得使用 Tripo、MCP 或付費 API；缺少的資產記入 `docs/ASSET_LIST.md`。

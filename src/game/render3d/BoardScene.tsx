@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef } from 'react';
+import { useGLTF } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useGame } from '../state/gameStore';
@@ -16,7 +17,9 @@ import { unlockAudio, playSfx } from '../../shared/audio';
  * applyMove once, and the view only plays the returned events.
  */
 export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile; reducedMotion: boolean }) {
-  const assets = useMemo(() => createAssets(), []);
+  const {nodes} = useGLTF('/art/parcel.glb', false, false);
+  const geometry = (nodes.Parcel as THREE.Mesh).geometry;
+  const assets = useMemo(() => createAssets(geometry), [geometry]);
   const view = useMemo(() => new BoardView(assets), [assets]);
   useEffect(() => () => {
     view.dispose();
@@ -33,7 +36,6 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
     if (g) {
       view.configure({
         conveyors: g.conveyors,
-        goalColors: g.objectives.flatMap((o) => (o.type === 'collectColor' ? [o.color] : [])),
       });
       view.reset(g.board);
     }

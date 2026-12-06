@@ -1,6 +1,8 @@
-# 轉轉物流局 Parcel Pop Express — Web Demo v2.3
+# 轉轉物流局 Meow Express
 
-可在瀏覽器實際遊玩的整排／整欄平移消除遊戲（規則 v2.1：5×5–8×8、3–5 色、火箭、炸彈、木箱、冰凍箱；50 關＋每日訂單）。Three.js / React Three Fiber 的 Premium Stylized 2.5D 棋盤，React DOM HUD，純 TypeScript 規則引擎。
+瀏覽器策略消除遊戲。整排或整欄循環移動，貨箱消除後經輸送帶送往裝卸區。正式版本包含 70 關及固定日期種子的每日訂單。
+
+森林郵局視覺採 Three.js、React Three Fiber 與 Blender GLB。啟動後可開啟 `/visual-test` 直接試玩獨立的五色 8×8 場景。參考圖、規格與實際遊戲截圖見 [翻新報告](docs/VISUAL_REDESIGN.md)。
 
 ## 啟動
 
@@ -15,7 +17,7 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 |---|---|
 | `bun run test` | Vitest：規則引擎、關卡驗證、presenter 一致性、store 流程 |
 | `bun run build` | TypeScript strict 型別檢查 + Vite production build |
-| `bun run validate:levels` | 50 關 schema / witness replay / 窮舉不能太快過關 / 需補貨標示 / 盲玩換種子勝率（`-- --report docs/LEVEL_REPORT.md` 寫報表） |
+| `bun run validate:levels` | 70 關 schema / witness replay / 窮舉不能太快過關 / 需補貨標示 / 盲玩換種子勝率（`-- --report docs/LEVEL_REPORT.md` 寫報表） |
 | `bun run generate:levels` | Level Generator：重產 1–50 關（`7` 只重產第 7 關；`51-150 /tmp/preview.json` 預覽後段） |
 | `bun run e2e` | Playwright 桌面滑鼠 + 模擬觸控 E2E（會先 build 並啟動 preview） |
 
