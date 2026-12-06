@@ -25,6 +25,8 @@ import { setHapticsEnabled } from '../../shared/haptics';
 import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
 
+import { visualTestLevel } from '../data/visualTest';
+
 export type Screen = 'home' | 'select' | 'playing' | 'calendar';
 export type Phase = 'idle' | 'resolving' | 'result';
 
@@ -72,6 +74,9 @@ export interface GameStore {
   startLevel(id: number): void;
   /** Generates (deterministically, from the local date) and starts today's daily order. */
   startDaily(date?: string): void;
+  previous: GameState | null;
+  undo(): void;
+  startVisualTest(): void;
   restart(): void;
   nextLevel(): void;
   select(r: number, c: number): void;
@@ -99,6 +104,7 @@ export const useGame = create<GameStore>((set, get) => {
   const begin = (level: LevelDefinition, dailyDate: string | null, save: SaveData) => {
     const game = createGameState(level);
     set({
+      previous: null,
       screen: 'playing',
       levelId: level.id,
       level,
@@ -117,6 +123,12 @@ export const useGame = create<GameStore>((set, get) => {
     });
   };
   return {
+  previous: null,
+  startVisualTest() { begin(visualTestLevel, null, get().save); },
+  undo() {
+    const { previous, phase, session } = get();
+    if (previous && phase === 'idle') set({ game: previous, hud: hudFrom(previous), previous: null, combo: null, session: session + 1 });
+  },
   screen: 'home',
   levelId: initialSave.lastLevelId,
   level: null,
@@ -177,6 +189,7 @@ export const useGame = create<GameStore>((set, get) => {
       const { nextState, events } = applyMove(game, move);
       const id = get().turnSeq + 1;
       set({
+        previous: game,
         game: nextState,
         phase: 'resolving',
         turnSeq: id,
@@ -216,7 +229,7 @@ export const useGame = create<GameStore>((set, get) => {
     let nextSave = save;
     const daily = get().dailyDate;
     let lastStars: 1 | 2 | 3 | null = null;
-    if (game.status === 'won') {
+    if (game.status === 'won' && game.levelId !== visualTestLevel.id) {
       lastStars = starsFor(game.moveLimit, game.remainingMoves);
       const key = starKey(game.levelId, daily);
       const best = Math.max(save.stars[key] ?? 0, lastStars) as 1 | 2 | 3;

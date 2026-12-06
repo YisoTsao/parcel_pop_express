@@ -227,7 +227,7 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
    The board area is an empty, click-through placeholder the camera fits into.
    ===================================================================== */
 .screen.playing { position: relative; pointer-events: none; }
-.screen.playing > header, .screen.playing > .hud-row, .screen.playing > .hint, .screen.playing > .controls { position: relative; z-index: 2; pointer-events: auto; }
+.screen.playing > header, .screen.playing > .hud-row, .screen.playing > .dock { position: relative; z-index: 2; pointer-events: auto; }
 .screen.playing .modal-backdrop { pointer-events: auto; }
 .board-area { pointer-events: none; }
 .stage { position: fixed; inset: 0; z-index: 0; pointer-events: none; background: #c99b63; }
@@ -342,3 +342,37 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 .cal-num { font-size: 15px; line-height: 1; }
 .cal-note { margin: 0; font-size: 12px; color: var(--text-2); text-align: center; }
 .calendar .cal-card { overflow-y: auto; }
+
+/* Forest post office */
+:root {--ink:#294e43;--paper:#fff4de;--text:#284b40;--text-2:#615e4d;--cta:#b75027;--cta-ink:#873e25;--wood:#487763;--hard-shadow:0 3px 0 #ab936a,0 6px 14px #48382126;--panel:#fff8e9}
+.bg{background:#cfdfc6}
+.bg>*{display:none}
+.frame:has(.playing),.frame:has(.home){max-width:none}
+.frame:has(.home){padding:0;justify-content:center}
+.home{width:min(410px,92vw);height:auto;max-height:96dvh;overflow:auto;display:block;margin-left:clamp(16px,6vw,120px);background:#fff4deed;border:1px solid #f6dfad;border-radius:22px;padding:28px;box-shadow:0 14px 64px #32291950}
+.home .logo h1{font-size:clamp(32px,4vw,56px);color:#264e41;text-shadow:none;letter-spacing:.035em;margin:0}
+.home .logo .en,.brand small,.director small{display:block;font:800 10px/1.5 system-ui;letter-spacing:.22em;color:#6d7560}
+.home .logo-boxes{margin-bottom:8px}
+.home .howto{padding:12px 0;border:0;border-top:1px solid #cbba96;border-radius:0;background:none;box-shadow:none;margin:16px 0 4px;font-size:14px}
+.home-actions{gap:9px}.home-actions .btn,.playing .btn,.playing .icon-btn{border:1px solid #c5ab7d;border-radius:13px;box-shadow:0 3px 0 #a28b66,0 5px 10px #493b2a18;text-shadow:none}
+.home-actions .btn.primary{background:#376651;border-color:#355a45}
+.home-actions .ghost{background:transparent;border:0;box-shadow:none;min-height:32px}
+.stage[data-theme=warehouse],.stage[data-theme=warehouse] .canvas-wrap{background:transparent}
+.stage[data-theme=warehouse]{background:#cbb995}
+.playing .paper-grain{display:none}
+@media(max-width:650px){.frame:has(.home){justify-content:flex-end;padding:12px}.home{width:100%;margin:0 auto;padding:14px 18px}.home .logo-boxes{display:none}.home .home-actions{display:grid;grid-template-columns:1fr 1fr}.home-actions .big,.home-actions .daily-btn{grid-column:span 2}.home-actions .ghost{grid-column:span 2}.bg{background-position:65% 10%}.controls{gap:5px}.controls .btn{font-size:14px}.playing .hint{font-size:12px}.playing .board-area{min-height:0}}
+.mb-coins .coin{background:#e0ab46;border:2px solid #f4d493;color:#83581e;border-radius:50%;text-align:center}
+.stage[data-theme=dock]{background:#c8b695}
+.stage[data-theme=freezer]{background:#d1dddb}
+.chapter-postcard{display:block;width:100%;height:74px;object-fit:cover;border-radius:10px;margin-bottom:9px}
+
+/* The depot is rendered behind the interface in world space. */
+.home-diorama { position: absolute; inset: 0; pointer-events: none; }
+.home {
+  background: #fff4df;
+  border: 1px solid #e4c995;
+  box-shadow: 0 6px 0 #b49a71, 0 18px 32px #294b413b;
+}
+.home .logo-boxes { display: none; }
+.home .logo h1 { font-size: clamp(31px, 3.5vw, 50px); }
+.home .howto p { margin: 5px 0; }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
@@ -8,9 +8,17 @@ import { BoardScene } from './BoardScene';
 import { CameraRig } from './CameraRig';
 import { LightingRig } from './LightingRig';
 import { QUALITY, type Quality3D } from './quality';
-import { Scenery } from './Scenery';
+import { Scenery } from './SceneryLayer';
 import { InkPost } from './InkPost';
-import { themeFor } from '../../shared/theme';
+import { themeFor, type ChapterTheme } from '../../shared/theme';
+import { buildFloor } from './floor';
+import { StationLayer } from './StationLayer';
+
+function StageFloor({ theme, shadows }: { theme: ChapterTheme; shadows: boolean }) {
+  const floor = useMemo(() => buildFloor(theme, shadows), [theme, shadows]);
+  useEffect(() => () => floor.dispose(), [floor]);
+  return <primitive object={floor.root} />;
+}
 
 /**
  * Drops the device pixel ratio one step when the frame rate stays low (keeps phones smooth),
@@ -64,12 +72,14 @@ export function GameCanvas({ onFallback }: { onFallback(): void }) {
         orthographic
         shadows={profile.shadowMap > 0 ? { type: THREE.PCFSoftShadowMap } : false}
         dpr={profile.dpr}
-        gl={{ antialias: profile.antialias && !profile.inkPost, alpha: false, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.0 }}
+        gl={{ antialias: profile.antialias && !profile.inkPost, alpha: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1.0 }}
         camera={{ position: [0, 9.5, 8.6], zoom: 40, near: 0.1, far: 200 }}
-        onCreated={({ gl }) => {
+        onCreated={({ gl, scene }) => {
           const mine = canvasKey;
           // read-only perf probe for E2E / perf logs (same gate as window.__ppe)
-          if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) (window as unknown as { __ppeGl?: unknown }).__ppeGl = gl;
+          if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) {
+            Object.assign(window, { __ppeGl: gl, __ppeScene: scene });
+          }
           gl.domElement.addEventListener('webglcontextlost', (e) => {
             e.preventDefault();
             // R3F force-loses the old context when a Canvas is replaced (quality change); ignore that.
@@ -77,12 +87,15 @@ export function GameCanvas({ onFallback }: { onFallback(): void }) {
           });
         }}
       >
+        <color attach="background" args={['#dbc8a8']} />
         <CameraRig />
+        <StageFloor theme={theme} shadows={profile.shadowMap > 0} />
         <LightingRig profile={profile} theme={theme} />
         <Scenery theme={theme} profile={profile} reducedMotion={reducedMotion} parallax={parallax} />
+        <StationLayer theme={theme} shadows={profile.shadowMap > 0} reducedMotion={reducedMotion} />
         <BoardScene profile={profile} reducedMotion={reducedMotion} />
         {profile.contactShadows && (
-          <ContactShadows position={[0, 0.006, 0]} scale={9} resolution={512} far={PARCEL_H * 1.6} blur={1.6} opacity={0.5} color="#6b4a2b" />
+          <ContactShadows frames={1} position={[0, 0.006, 0]} scale={9} resolution={512} far={PARCEL_H * 1.6} blur={1.6} opacity={0.5} color="#6b4a2b" />
         )}
         <AdaptiveDpr max={profile.dpr[1]} />
         {profile.inkPost && <InkPost />}

@@ -1,3 +1,5 @@
+import { lazy, Suspense } from 'react';
+import { hasWebGL } from '../game/render3d/webgl';
 import { useGame } from '../game/state/gameStore';
 import { GameShell } from './GameShell';
 import { HomeScreen } from '../game/ui/HomeScreen';
@@ -5,15 +7,21 @@ import { LevelSelect } from '../game/ui/LevelSelect';
 import { SettingsPanel } from '../game/ui/SettingsPanel';
 import { DailyCalendar } from '../game/ui/DailyCalendar';
 
+const HomeDiorama = lazy(() => import('../game/render3d/HomeDiorama'));
+
 export function App() {
   const screen = useGame((s) => s.screen);
+  const quality = useGame(s => s.save.graphicsQuality);
   return (
-    <div className="app">
+    <div className="app" data-screen={screen}>
       <div className="bg" aria-hidden>
         <span className="cloud c1" />
         <span className="cloud c2" />
         <span className="hill" />
       </div>
+      {screen === 'home' && quality !== '2d' && hasWebGL() && (
+        <Suspense fallback={null}><HomeDiorama /></Suspense>
+      )}
       <div className="frame">
         {screen === 'home' && <HomeScreen />}
         {screen === 'select' && <LevelSelect />}

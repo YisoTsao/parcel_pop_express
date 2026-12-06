@@ -3,6 +3,7 @@ import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { GoalIcon } from './ParcelIcon';
 import { StarRow } from './Stars';
+import { PostalIconButton } from './kit';
 import { CHAPTERS, type Chapter } from '../../shared/theme';
 import type { LevelDefinition } from '../engine';
 
@@ -27,6 +28,7 @@ function ChapterMap({ chapter, levels, nextId }: { chapter: Chapter; levels: Lev
   return (
     <section className={`chapter chapter-${chapter.theme}`} aria-label={chapter.title}>
       <header className="chapter-head">
+        {chapter.theme === 'warehouse' && <img className="chapter-postcard" src="/art/post-office.webp" alt="森林郵局總倉" />}
         <h2>{chapter.title}</h2>
         <p>{chapter.subtitle}</p>
         <span className="chapter-count">
@@ -46,7 +48,7 @@ function ChapterMap({ chapter, levels, nextId }: { chapter: Chapter; levels: Lev
             <div key={l.id} className="node-wrap" style={{ left: `${pos[i]!.x}%`, top: pos[i]!.y }}>
               {isNext && (
                 <span className="node-truck" aria-hidden>
-                  🚚
+                  ▾
                 </span>
               )}
               <button
@@ -97,10 +99,8 @@ export function LevelSelect() {
   return (
     <div className="screen select">
       <header className="topbar">
-        <button className="icon-btn" aria-label="返回首頁" onClick={() => goto('home')}>
-          ‹
-        </button>
-        <h1>配送地圖</h1>
+        <PostalIconButton icon="back" label="返回首頁" onClick={() => goto('home')} />
+        <h1 className="page-title">配送地圖</h1>
         <span className="star-total" aria-label={`共 ${totalStars} 顆星`}>
           ★ {totalStars}
         </span>

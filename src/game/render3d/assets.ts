@@ -8,85 +8,30 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { COLORS, type Color, type Special } from '../engine';
 import { PARCEL_HEX, PARCEL_INK, PARCEL_SYMBOL } from '../../shared/parcelStyle';
 import { PARCEL_H, PARCEL_W } from './coords';
-import { INK, KRAFT, PAPER, inkRoundRect, makeCanvas, outlineMaterial, paperGrain, shade, stampPaper, tapeStrip, toTexture, toon, vrand, wobblyLine } from './handcraft';
+import { INK, KRAFT, PAPER, inkRoundRect, makeCanvas, outlineMaterial, paperGrain, tapeStrip, toTexture, toon, vrand, wobblyLine } from './handcraft';
 
-/** Sticker variants per colour: same symbol, different hand placement. */
-export const STAMP_VARIANTS = 3;
+/** A single die-cut mark per colour keeps each lid in one instance bucket. */
+export const STAMP_VARIANTS = 1;
 
-/** Side faces: hand-painted colour cardboard with corrugation and a darker painted foot. */
-function bodyTexture(color: Color): THREE.CanvasTexture {
-  const S = 128;
-  const [cv, ctx] = makeCanvas(S);
-  const base = PARCEL_HEX[color];
-  paperGrain(ctx, S, S, base, 11 + color.charCodeAt(0), 1.3);
-  const rnd = vrand(color.charCodeAt(0) * 31);
-  ctx.strokeStyle = 'rgba(58,42,34,0.07)';
-  ctx.lineWidth = 2;
-  for (let x = 6; x < S; x += 7) {
-    ctx.beginPath();
-    ctx.moveTo(x + rnd(), 0);
-    ctx.lineTo(x + rnd() * 2, S);
-    ctx.stroke();
+/** Enamel lid with a cream screen-printed shipping mark. */
+function stampTexture(color: Color): THREE.CanvasTexture {
+  const [canvas, ctx] = makeCanvas(192);
+  ctx.scale(1.92, 1.92);
+  ctx.fillStyle = 'rgba(255,240,203,.40)';
+  ctx.fillRect(40, 0, 20, 14);
+  ctx.fillRect(40, 91, 20, 9);
+  const symbol = PARCEL_SYMBOL[color];
+  ctx.translate(10, 10);
+  ctx.scale(.8, .8);
+  ctx.fillStyle = '#fff9e9';
+  ctx.fill(new Path2D(symbol.fill));
+  if (symbol.detail) {
+    ctx.strokeStyle = PARCEL_INK[color];
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke(new Path2D(symbol.detail));
   }
-  // brushed darker foot (ink pooling at the bottom edge)
-  ctx.fillStyle = shade(base, -0.22);
-  ctx.globalAlpha = 0.55;
-  ctx.beginPath();
-  ctx.moveTo(0, S);
-  for (let x = 0; x <= S; x += 8) ctx.lineTo(x, S * 0.8 + rnd() * 8);
-  ctx.lineTo(S, S);
-  ctx.fill();
-  ctx.globalAlpha = 1;
-  return toTexture(cv);
-}
-
-/** Top: torn kraft tape + perforated postage stamp with the colour symbol, slightly off-register. */
-function stampTexture(color: Color, variant: number): THREE.CanvasTexture {
-  const S = 256;
-  const [cv, ctx] = makeCanvas(S);
-  const rnd = vrand(color.charCodeAt(0) * 97 + variant * 13);
-  ctx.clearRect(0, 0, S, S);
-  tapeStrip(ctx, S * 0.39 + (rnd() - 0.5) * 10, S * 0.22, S, 'rgba(214, 180, 124, 0.9)', rnd);
-
-  ctx.save();
-  ctx.translate(S / 2 + (rnd() - 0.5) * 12, S / 2 + (rnd() - 0.5) * 12);
-  ctx.rotate((rnd() - 0.5) * 0.2);
-  const size = S * 0.6;
-  // drop shadow of the sticker (hard, printed-looking)
-  ctx.globalAlpha = 0.22;
-  stampPaper(ctx, 3, 4, size, INK);
-  ctx.globalAlpha = 1;
-  stampPaper(ctx, 0, 0, size, PAPER);
-  // inner frame
-  inkRoundRect(ctx, -size * 0.39, -size * 0.39, size * 0.78, size * 0.78, 6, rnd, 3, PARCEL_INK[color]);
-  // symbol: colour fill shifted (misregistered print) + wobbly ink line on top
-  const sym = PARCEL_SYMBOL[color];
-  const k = (size * 0.62) / 100;
-  ctx.translate(-50 * k, -50 * k);
-  ctx.scale(k, k);
-  const path = new Path2D(sym.fill);
-  ctx.save();
-  ctx.translate(3.5, 2.5);
-  ctx.fillStyle = PARCEL_HEX[color];
-  ctx.fill(path);
-  ctx.restore();
-  ctx.lineJoin = ctx.lineCap = 'round';
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 6;
-  ctx.stroke(path);
-  ctx.globalAlpha = 0.4;
-  ctx.lineWidth = 3;
-  ctx.save();
-  ctx.translate(-1.5, 1);
-  ctx.stroke(path);
-  ctx.restore();
-  ctx.globalAlpha = 1;
-  if (sym.detail) {
-    ctx.lineWidth = 5;
-    ctx.stroke(new Path2D(sym.detail));
-  }
-  ctx.restore();
-  return toTexture(cv);
+  return toTexture(canvas);
 }
 
 /** Front: a hand-written shipping label (scribbles, not a clean barcode). */
@@ -410,8 +355,8 @@ export interface SharedAssets {
   dispose(): void;
 }
 
-export function createAssets(): SharedAssets {
-  const boxGeo = new RoundedBoxGeometry(PARCEL_W, PARCEL_H, PARCEL_W, 3, 0.1);
+export function createAssets(parcel: THREE.BufferGeometry): SharedAssets {
+  const boxGeo = parcel.clone();
   const topGeo = new THREE.PlaneGeometry(PARCEL_W * 0.92, PARCEL_W * 0.92);
   topGeo.rotateX(-Math.PI / 2);
   const labelGeo = new THREE.PlaneGeometry(PARCEL_W * 0.46, PARCEL_W * 0.46);
@@ -424,8 +369,8 @@ export function createAssets(): SharedAssets {
   const boxMat = {} as Record<Color, THREE.Material>;
   const topMat = {} as Record<Color, THREE.Material[]>;
   for (const c of COLORS) {
-    boxMat[c] = toon('#ffffff', { map: bodyTexture(c) });
-    topMat[c] = Array.from({ length: STAMP_VARIANTS }, (_, v) => decal(stampTexture(c, v)));
+    boxMat[c] = new THREE.MeshStandardMaterial({color: PARCEL_HEX[c], roughness: .48});
+    topMat[c] = Array.from({ length: STAMP_VARIANTS }, () => decal(stampTexture(c)));
   }
   const labelMat = decal(labelTexture());
   const blobMat = new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false });
@@ -447,7 +392,7 @@ export function createAssets(): SharedAssets {
   const padlockShackleGeo = new THREE.TorusGeometry(0.09, 0.028, 6, 14, Math.PI);
   const brassMat = toon('#E0A93C');
   const steelMat = toon('#B9BEC4');
-  const outlineMat = outlineMaterial(0.028);
+  const outlineMat = outlineMaterial(0.004);
   const outlineThinMat = outlineMaterial(0.014);
   void KRAFT;
 

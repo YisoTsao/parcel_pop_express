@@ -30,7 +30,6 @@ export function Scenery({ theme, profile, reducedMotion, parallax }: { theme: Ch
         aspect: portrait ? 0.6 : 1.6,
         motes: profile.motes,
         beltParcels: profile.beltParcels,
-        shelfDetail: profile.shelfDetail,
         shadows: profile.shadowMap > 0,
       }),
     [theme, W, H, portrait, profile],

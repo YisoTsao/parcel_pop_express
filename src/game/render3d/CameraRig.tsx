@@ -1,21 +1,24 @@
-import { useLayoutEffect, useRef } from 'react';
-import { useFrame, useThree } from '@react-three/fiber';
+import { useLayoutEffect } from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { boardToWorld, PARCEL_H, setBoardDims, setViewAspect } from './coords';
 import { propsLayout } from './props';
 import { useLayout } from './layoutStore';
 import { useGame } from '../state/gameStore';
-import { cameraFx } from './cameraFx';
 
-const CAM_POS = new THREE.Vector3(0, 9.5, 8.6);
+/** Portrait keeps the steeper tilt (taller rows for thumbs); landscape tilts down less so the
+ *  station wall and characters read as a room (ART_002). Both orthographic: no perspective,
+ *  so row picking stays exact. */
+const CAM_POS_PORTRAIT = new THREE.Vector3(0, 15, 11.72);
+const CAM_POS_LANDSCAPE = new THREE.Vector3(0, 15, 15.2);
 const TARGET = new THREE.Vector3(0, 0, 0);
-const SIDE_MARGIN = 0.32;
+const SIDE_MARGIN = 0.2;
 /** Room above/below the tray for the DOM column arrows. */
-const VERT_MARGIN = 0.5;
+const VERT_MARGIN = 0.35;
 
 /**
  * Orthographic, slight-tilt camera. The canvas is a full-screen stage (scenery behind the DOM
- * HUD), but the tray (+ truck and cat) is always fitted inside the free board rectangle the
+ * HUD), but the tray (+ truck) is always fitted inside the free board rectangle the
  * DOM reports, so the HUD never covers a playable cell and the outer ring is never cropped.
  * Also publishes per-row/column screen anchors for the DOM arrows and E2E.
  */
@@ -26,7 +29,6 @@ export function CameraRig() {
   const rect = useLayout((s) => s.boardRect);
   const W = useGame((s) => s.game?.width ?? 6);
   const H = useGame((s) => s.game?.height ?? 6);
-  const base = useRef({ zoom: 40, pos: new THREE.Vector3() });
 
   useLayoutEffect(() => {
     setBoardDims(W, H);
@@ -34,6 +36,7 @@ export function CameraRig() {
     const HZ = H / 2 + 0.5;
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     const box = rect && rect.w > 40 && rect.h > 40 ? rect : { x: 0, y: 0, w: size.width, h: size.height };
+    const CAM_POS = box.w / Math.max(1, box.h) < 1.05 ? CAM_POS_PORTRAIT : CAM_POS_LANDSCAPE;
     camera.position.copy(CAM_POS);
     camera.up.set(0, 1, 0);
     camera.lookAt(TARGET);
@@ -47,8 +50,9 @@ export function CameraRig() {
     const aspect = box.w / Math.max(1, box.h);
     setViewAspect(aspect);
     const pts: THREE.Vector3[] = [];
-    for (const x of [-HX, HX]) for (const y of [-0.5, PARCEL_H + 0.05]) for (const z of [-HZ, HZ]) pts.push(new THREE.Vector3(x, y, z));
-    pts.push(...propsLayout(W, H, aspect).bounds);
+    for (const x of [-HX - .3, HX + .3]) for (const y of [-0.5, PARCEL_H + 0.05]) for (const z of [-HZ - .5, HZ + .5]) pts.push(new THREE.Vector3(x, y, z));
+    // Props are mirrored left/right so the tray itself stays centred in the free rectangle.
+    for (const b of propsLayout(W, H, aspect).bounds) pts.push(b, new THREE.Vector3(-b.x, b.y, b.z));
     for (const p of pts) {
       v.copy(p).applyMatrix4(inv);
       minX = Math.min(minX, v.x); maxX = Math.max(maxX, v.x);
@@ -70,8 +74,6 @@ export function CameraRig() {
     camera.zoom = zoom;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
-    base.current.zoom = zoom;
-    base.current.pos.copy(camera.position);
 
     const toScreen = (x: number, y: number, z: number) => {
       v.set(x, y, z).project(camera);
@@ -95,36 +97,6 @@ export function CameraRig() {
     });
     setRows(rows, cols);
   }, [camera, size.width, size.height, setRows, W, H, rect]);
-
-  // Combo push-in + hit shake (decaying springs). Leaves the fitted base untouched.
-  const right = useRef(new THREE.Vector3());
-  const upv = useRef(new THREE.Vector3());
-  const clock = useRef(0);
-  useFrame((_, dt) => {
-    if (!(camera instanceof THREE.OrthographicCamera)) return;
-    const d = Math.min(dt, 1 / 20);
-    clock.current += d;
-    if (cameraFx.push <= 0.0005 && cameraFx.shake <= 0.0005) {
-      if (camera.zoom !== base.current.zoom) {
-        camera.zoom = base.current.zoom;
-        camera.position.copy(base.current.pos);
-        camera.updateProjectionMatrix();
-      }
-      cameraFx.push = cameraFx.shake = 0;
-      return;
-    }
-    cameraFx.push *= Math.exp(-d * 6);
-    cameraFx.shake *= Math.exp(-d * 14);
-    camera.zoom = base.current.zoom * (1 + cameraFx.push);
-    right.current.setFromMatrixColumn(camera.matrixWorld, 0);
-    upv.current.setFromMatrixColumn(camera.matrixWorld, 1);
-    const t = clock.current * 55;
-    camera.position
-      .copy(base.current.pos)
-      .addScaledVector(right.current, Math.sin(t) * cameraFx.shake)
-      .addScaledVector(upv.current, Math.cos(t * 1.3) * cameraFx.shake * 0.6);
-    camera.updateProjectionMatrix();
-  });
 
   return null;
 }

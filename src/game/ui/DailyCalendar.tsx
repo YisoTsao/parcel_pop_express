@@ -3,6 +3,7 @@ import { useGame } from '../state/gameStore';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
 import { StarRow } from './Stars';
+import { PostalIconButton } from './kit';
 
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 const MONTHS_BACK = 2;
@@ -44,11 +45,9 @@ export function DailyCalendar() {
   return (
     <div className="screen calendar">
       <header className="topbar">
-        <button className="icon-btn" aria-label="返回首頁" onClick={() => goto('home')}>
-          ‹
-        </button>
-        <h1>每日挑戰</h1>
-        <span className="spacer" />
+        <PostalIconButton icon="back" label="返回首頁" onClick={() => goto('home')} />
+        <h1 className="page-title">每日挑戰日曆</h1>
+        <span className="spacer" style={{ width: 52 }} />
       </header>
       <div className="card cal-card">
         <div className="cal-head">
@@ -96,7 +95,7 @@ export function DailyCalendar() {
           })}
         </div>
         <p className="cal-note">每天一張新訂單，同一天人人相同。錯過的日子也能補送（近 {MONTHS_BACK + 1} 個月）。</p>
-        <button className="btn primary big" data-testid="cal-play-today" onClick={() => startDaily(today)}>
+        <button className="kit-modal-btn primary cal-go" data-testid="cal-play-today" onClick={() => startDaily(today)}>
           {done.has(today) ? '再送一次今天的訂單' : '出發：今天的訂單'}
         </button>
       </div>

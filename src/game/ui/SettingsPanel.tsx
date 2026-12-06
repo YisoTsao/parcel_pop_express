@@ -6,7 +6,7 @@ const Q: { id: Quality; label: string; title: string }[] = [
   { id: '2d', label: '2D', title: '2D 省電版（不使用 WebGL）' },
   { id: 'low', label: '低', title: '低：無陰影、少量粒子' },
   { id: 'medium', label: '中', title: '中：手機預設，DPR ≤ 1.5' },
-  { id: 'high', label: '高', title: '高：陰影貼圖＋墨線描邊後製' },
+  { id: 'high', label: '高', title: '高：柔和即時陰影、細緻圓角模型' },
 ];
 
 /** iOS asks for motion-sensor permission; it must come from this tap. */

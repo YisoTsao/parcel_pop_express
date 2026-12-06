@@ -1,0 +1,234 @@
+/* =====================================================================
+   MEOW EXPRESS UI kit — docs/UI_DESIGN_SYSTEM.md
+   Handcrafted Retro Postal: stitched wood, perforated stamps, cream paper.
+   ===================================================================== */
+:root {
+  --postal-forest: #244d43;
+  --postal-forest-dk: #183a31;
+  --postal-forest-lt: #2f6355;
+  --warm-cream: #faeed8;
+  --cream-hi: #fff8ea;
+  --postal-red: #c65d42;
+  --postal-red-dk: #8f3c28;
+  --vintage-blue: #648b9b;
+  --vintage-blue-dk: #436877;
+  --honey-gold: #e4ad48;
+  --honey-gold-dk: #a8772a;
+  --dark-cocoa: #513f33;
+  --sage-green: #91a783;
+  --kraft-paper: #c7a574;
+  --kraft-dk: #9d7c4f;
+  --wood-face: #b98552;
+  --wood-edge: #7a5534;
+
+  --kit-han: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  --kit-latin: 'Arial Rounded MT Bold', 'Nunito', 'Varela Round', 'Trebuchet MS', system-ui, sans-serif;
+  --kit-num: 'Arial Rounded MT Bold', 'Nunito', 'SF Pro Rounded', system-ui, sans-serif;
+
+  /* cream paper grain (tiny SVG turbulence, no image file) */
+  --paper-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .32 0 0 0 0 .25 0 0 0 0 .2 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  /* wood grain for signs */
+  --wood-grain: repeating-linear-gradient(176deg, rgba(81, 63, 51, 0) 0 9px, rgba(81, 63, 51, 0.07) 9px 10px, rgba(255, 240, 210, 0.05) 10px 17px);
+  /* airmail stripe */
+  --airmail: repeating-linear-gradient(-45deg, var(--postal-red) 0 14px, var(--warm-cream) 14px 22px, var(--vintage-blue) 22px 36px, var(--warm-cream) 36px 44px);
+  --kit-lift: 0 3px 0 rgba(81, 63, 51, 0.45), 0 8px 18px rgba(60, 40, 25, 0.22);
+}
+
+.kit-icon { flex: none; display: block; }
+
+/* ---------- shared focus / disabled / press ---------- */
+:is(.kit-primary, .kit-secondary, .kit-ticket, .kit-iconbtn, .kit-tool, .kit-small) {
+  font-family: var(--kit-han);
+  border: 0;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.1s ease, filter 0.15s ease, box-shadow 0.1s ease;
+}
+:is(.kit-primary, .kit-secondary, .kit-ticket, .kit-iconbtn, .kit-tool, .kit-small):focus-visible {
+  outline: 3px solid var(--honey-gold);
+  outline-offset: 3px;
+}
+:is(.kit-primary, .kit-secondary, .kit-ticket, .kit-iconbtn, .kit-tool, .kit-small):hover:not(:disabled) { filter: brightness(1.05) saturate(1.05); }
+:is(.kit-primary, .kit-secondary, .kit-ticket, .kit-iconbtn, .kit-tool, .kit-small):active:not(:disabled) { transform: translateY(2px) scale(0.985); }
+:is(.kit-primary, .kit-secondary, .kit-ticket, .kit-iconbtn, .kit-tool, .kit-small):disabled { cursor: not-allowed; filter: grayscale(0.55) opacity(0.6); }
+
+/* ---------- PrimaryGameButton: forest tag with candy-stripe rim ---------- */
+.kit-primary {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 5px;
+  min-height: 74px;
+  border-radius: 20px;
+  background: repeating-linear-gradient(-45deg, var(--postal-red) 0 8px, var(--warm-cream) 8px 16px);
+  box-shadow: 0 5px 0 var(--postal-forest-dk), 0 12px 22px rgba(24, 58, 49, 0.35);
+  color: var(--warm-cream);
+}
+.kit-primary-face {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  min-height: 64px;
+  border-radius: 15px;
+  padding: 0 34px;
+  background: linear-gradient(180deg, var(--postal-forest-lt) 0%, var(--postal-forest) 55%, #1f4339 100%);
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.16), inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
+.kit-primary-face::before {
+  content: '';
+  position: absolute;
+  inset: 6px;
+  border: 2px dashed rgba(250, 238, 216, 0.55);
+  border-radius: 11px;
+  pointer-events: none;
+}
+.kit-primary-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 50%; background: var(--warm-cream); color: var(--postal-forest); padding-left: 3px; }
+.kit-primary-label { font-size: 30px; font-weight: 900; letter-spacing: 4px; text-shadow: 0 2px 0 var(--postal-forest-dk); }
+.kit-rivet { position: absolute; top: 50%; width: 10px; height: 10px; margin-top: -5px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #ffe3a0, var(--honey-gold) 55%, var(--honey-gold-dk)); box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35); }
+.kit-rivet.l { left: 14px; }
+.kit-rivet.r { right: 14px; }
+.kit-primary:active:not(:disabled) { box-shadow: 0 2px 0 var(--postal-forest-dk), 0 6px 12px rgba(24, 58, 49, 0.3); }
+
+/* ---------- SecondaryGameButton: signboard row ---------- */
+.kit-secondary {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 16px 8px 10px;
+  border-radius: 14px;
+  text-align: left;
+  color: var(--dark-cocoa);
+  background: var(--paper-grain), linear-gradient(180deg, var(--cream-hi), var(--warm-cream));
+  box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.65), 0 4px 0 #d7bd92, 0 7px 14px rgba(81, 63, 51, 0.16);
+}
+.kit-secondary.tone-wood {
+  color: var(--warm-cream);
+  background: var(--wood-grain), linear-gradient(180deg, #c49060, var(--wood-face) 60%, #a5703f);
+  box-shadow: inset 0 0 0 2px rgba(81, 63, 51, 0.35), inset 0 2px 0 rgba(255, 230, 190, 0.35), 0 4px 0 var(--wood-edge), 0 8px 16px rgba(81, 63, 51, 0.25);
+  text-shadow: 0 1px 0 rgba(81, 63, 51, 0.6);
+}
+.kit-secondary-icon { position: relative; display: grid; place-items: center; width: 44px; height: 44px; flex: none; border-radius: 10px; background: rgba(199, 165, 116, 0.25); color: var(--dark-cocoa); }
+.kit-secondary.tone-wood .kit-secondary-icon { background: var(--warm-cream); color: var(--wood-edge); box-shadow: 0 2px 0 rgba(81, 63, 51, 0.35); }
+.kit-secondary-text { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.kit-secondary-label { font-size: 21px; font-weight: 900; letter-spacing: 1.5px; }
+.kit-secondary-sub { font-size: 13px; font-weight: 700; opacity: 0.8; letter-spacing: 0.5px; }
+.kit-chev { opacity: 0.75; }
+.kit-badge-dot { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--postal-red); color: #fff; font-size: 13px; font-weight: 900; display: grid; place-items: center; box-shadow: 0 0 0 2px var(--warm-cream); }
+
+/* ---------- TicketButton: perforated stamp ---------- */
+.kit-ticket {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 54px;
+  padding: 8px 22px;
+  color: var(--dark-cocoa);
+  background: var(--paper-grain), var(--warm-cream);
+  /* scalloped stamp edges left/right */
+  -webkit-mask: radial-gradient(circle at 0 50%, transparent 5px, #000 5.5px) left / 51% 13px repeat-y, radial-gradient(circle at 100% 50%, transparent 5px, #000 5.5px) right / 51% 13px repeat-y;
+  mask: radial-gradient(circle at 0 50%, transparent 5px, #000 5.5px) left / 51% 13px repeat-y, radial-gradient(circle at 100% 50%, transparent 5px, #000 5.5px) right / 51% 13px repeat-y;
+  filter: drop-shadow(0 3px 0 rgba(81, 63, 51, 0.3)) drop-shadow(0 6px 10px rgba(81, 63, 51, 0.15));
+}
+.kit-ticket::after { content: ''; position: absolute; inset: 5px 12px; border: 2px dashed rgba(81, 63, 51, 0.3); border-radius: 3px; pointer-events: none; }
+.kit-ticket.tone-blue { background: var(--paper-grain), #dfe8e6; color: var(--vintage-blue-dk); }
+.kit-ticket.tone-gold { background: var(--paper-grain), #f3d38e; color: #6e4d1a; }
+.kit-ticket-icon { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px; background: rgba(255, 255, 255, 0.55); }
+.kit-ticket-label { font-size: 19px; font-weight: 900; letter-spacing: 1px; }
+
+/* ---------- PostalIconButton ---------- */
+.kit-iconbtn {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border-radius: 14px;
+  color: var(--postal-forest);
+  background: var(--paper-grain), linear-gradient(180deg, var(--cream-hi), var(--warm-cream));
+  box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.7), 0 4px 0 #c9a979, 0 8px 14px rgba(81, 63, 51, 0.22);
+}
+
+/* ---------- small cream pill (設定 / 說明) ---------- */
+.kit-small { display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 16px; border-radius: 999px; color: var(--dark-cocoa); font-weight: 900; font-size: 15px; background: var(--paper-grain), var(--warm-cream); box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.7), 0 3px 0 #c9a979; }
+
+/* ---------- ToolButton ---------- */
+.kit-tool {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 60px;
+  padding: 0 14px;
+  border-radius: 16px;
+  color: var(--dark-cocoa);
+  font-size: 20px;
+  font-weight: 900;
+  letter-spacing: 2px;
+  background: var(--paper-grain), linear-gradient(180deg, var(--cream-hi), var(--warm-cream));
+  box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.75), inset 0 -3px 0 rgba(199, 165, 116, 0.3), 0 4px 0 #b98d55, 0 9px 16px rgba(60, 40, 25, 0.28);
+}
+.kit-tool .kit-icon { color: var(--postal-forest); }
+.kit-tool.accent {
+  color: var(--warm-cream);
+  background: linear-gradient(180deg, #d56c50, var(--postal-red) 60%, #b04f37);
+  box-shadow: inset 0 0 0 2px rgba(255, 220, 190, 0.35), inset 0 -3px 0 rgba(0, 0, 0, 0.15), 0 4px 0 var(--postal-red-dk), 0 9px 16px rgba(143, 60, 40, 0.35);
+  text-shadow: 0 1px 0 var(--postal-red-dk);
+}
+.kit-tool.accent .kit-icon { color: var(--warm-cream); }
+.kit-tool.active { background: var(--paper-grain), linear-gradient(180deg, #fff3c9, #f6dc94); }
+.kit-tool-label { white-space: nowrap; }
+
+/* ---------- PostalLabel ---------- */
+.kit-label { display: inline-flex; align-items: center; min-height: 26px; padding: 2px 10px; font-size: 13px; font-weight: 900; letter-spacing: 1px; color: var(--warm-cream); border-radius: 4px; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35), 0 2px 0 rgba(0, 0, 0, 0.2); }
+.kit-label.tone-forest { background: var(--postal-forest); }
+.kit-label.tone-red { background: var(--postal-red); }
+.kit-label.tone-blue { background: var(--vintage-blue); }
+.kit-label.tone-gold { background: var(--honey-gold); color: var(--dark-cocoa); }
+.kit-label.tone-kraft { background: var(--kraft-paper); color: var(--dark-cocoa); }
+
+/* ---------- ProgressBar ---------- */
+.kit-progress { position: relative; display: block; height: 10px; border-radius: 99px; background: #e9dcc2; box-shadow: inset 0 1.5px 0 rgba(81, 63, 51, 0.25); overflow: hidden; }
+.kit-progress-fill { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: linear-gradient(180deg, #a9c39a, #7c9c6c); box-shadow: inset 0 1.5px 0 rgba(255, 255, 255, 0.4); transition: width 0.45s cubic-bezier(0.2, 1, 0.3, 1); }
+.kit-progress.tone-gold .kit-progress-fill { background: linear-gradient(180deg, #f2c86c, var(--honey-gold)); }
+
+/* ---------- PostalStamp ---------- */
+.kit-stamp { display: inline-grid; place-items: center; align-content: center; width: 112px; height: 112px; border-radius: 50%; color: var(--postal-red); border: 4px double currentColor; box-shadow: inset 0 0 0 5px rgba(250, 238, 216, 0.9), inset 0 0 0 7px currentColor; transform: rotate(-12deg); background: rgba(250, 238, 216, 0.85); mix-blend-mode: multiply; }
+.kit-stamp.tone-forest { color: var(--postal-forest); }
+.kit-stamp-title { font-size: 20px; font-weight: 900; letter-spacing: 1px; }
+.kit-stamp-sub { font-family: var(--kit-latin); font-size: 10px; font-weight: 800; letter-spacing: 1.5px; }
+
+/* ---------- CharacterDialogue ---------- */
+.kit-dialogue { position: relative; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 12px; padding: 14px 18px 14px 14px; border-radius: 18px; color: var(--dark-cocoa); background: var(--paper-grain), var(--cream-hi); box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.75), 0 4px 0 #d5bb8f, 0 10px 18px rgba(60, 40, 25, 0.2); }
+.kit-dialogue-portrait { grid-row: span 2; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: var(--sage-green); box-shadow: 0 0 0 3px var(--warm-cream), 0 0 0 5px var(--kraft-paper); }
+.kit-dialogue-name { justify-self: start; padding: 2px 12px; border-radius: 4px; background: var(--postal-red); color: var(--warm-cream); font-weight: 900; font-size: 13px; letter-spacing: 2px; box-shadow: 0 2px 0 var(--postal-red-dk); }
+.kit-dialogue-text { margin: 6px 0 0; font-size: 17px; font-weight: 800; line-height: 1.5; }
+
+/* ---------- GameModal ---------- */
+.kit-backdrop { background: rgba(43, 32, 25, 0.5); backdrop-filter: blur(2px); }
+.kit-modal {
+  position: relative;
+  width: min(420px, 100%);
+  padding: 54px 22px 22px;
+  border-radius: 20px;
+  text-align: center;
+  color: var(--dark-cocoa);
+  background: var(--paper-grain), linear-gradient(180deg, #fbf1dc, #f1dfbd);
+  box-shadow: inset 0 0 0 3px #d9bd8c, inset 0 0 0 7px var(--cream-hi), inset 0 0 0 8.5px rgba(199, 165, 116, 0.7), 0 6px 0 #b89366, 0 20px 40px rgba(30, 20, 12, 0.4);
+  animation: slide 0.35s cubic-bezier(0.2, 1.3, 0.4, 1) both;
+}
+.kit-ribbon { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); min-width: 76%; padding: 10px 34px 8px; color: var(--warm-cream); text-align: center; filter: drop-shadow(0 4px 0 rgba(81, 63, 51, 0.45)); }
+.kit-ribbon::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--postal-red); clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); border-radius: 4px; }
+.kit-ribbon.tone-forest::before { background: var(--postal-forest); }
+.kit-ribbon.tone-cocoa::before { background: #8a6a52; }
+.kit-ribbon h2 { margin: 0; font-size: 28px; font-weight: 900; letter-spacing: 3px; text-shadow: 0 2px 0 rgba(0, 0, 0, 0.25); }
+.kit-ribbon-sub { display: block; font-family: var(--kit-latin); font-size: 11px; font-weight: 800; letter-spacing: 3px; opacity: 0.9; }
+
+@media (prefers-reduced-motion: reduce) {
+  .kit-modal { animation: none; }
+  .kit-progress-fill { transition: none; }
+}
