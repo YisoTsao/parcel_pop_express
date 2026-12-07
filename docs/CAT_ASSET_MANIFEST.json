@@ -141,7 +141,8 @@
       "thumbnail": "/art/cat/collection/star-pajamas.png",
       "hideBody": [
         "torso"
-      ]
+      ],
+      "legHem": 0.1
     },
     {
       "id": "moon-pajamas",
@@ -154,7 +155,8 @@
       "thumbnail": "/art/cat/collection/moon-pajamas.png",
       "hideBody": [
         "torso"
-      ]
+      ],
+      "legHem": 0.1
     },
     {
       "id": "honey-raincoat",
@@ -195,7 +197,8 @@
       "thumbnail": "/art/cat/collection/navy-sailor.png",
       "hideBody": [
         "torso"
-      ]
+      ],
+      "legHem": 0.133
     },
     {
       "id": "coral-sailor",
@@ -208,7 +211,8 @@
       "thumbnail": "/art/cat/collection/coral-sailor.png",
       "hideBody": [
         "torso"
-      ]
+      ],
+      "legHem": 0.133
     },
     {
       "id": "moss-backpack",
@@ -386,6 +390,38 @@
         "status": "available",
         "thumbnail": "/art/cat/house/sunny-delivery.png",
         "generator": "house-merchandise.ts"
+      },
+      {
+        "id": "postal-rug",
+        "kind": "furniture",
+        "placement": "Rug",
+        "status": "available",
+        "thumbnail": "/art/cat/house/postal-rug.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "postal-picture",
+        "kind": "furniture",
+        "placement": "Wall",
+        "status": "available",
+        "thumbnail": "/art/cat/house/postal-picture.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "window-flowers",
+        "kind": "furniture",
+        "placement": "Surface",
+        "status": "available",
+        "thumbnail": "/art/cat/house/window-flowers.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "linen-pendant",
+        "kind": "furniture",
+        "placement": "Hanging",
+        "status": "available",
+        "thumbnail": "/art/cat/house/linen-pendant.png",
+        "generator": "furnitureModel"
       }
     ]
   }

@@ -4,6 +4,7 @@ import { chromium } from '@playwright/test';
 
 const base = process.env.HOUSE_PREVIEW_URL ?? 'http://127.0.0.1:4173';
 const collectionOnly = process.argv.includes('--collection');
+const only = process.argv.slice(2).filter(argument => !argument.startsWith('--'));
 const browser = await chromium.launch({
   executablePath: process.env.PW_CHROMIUM_PATH,
   args: ['--use-gl=angle', '--use-angle=' + (process.env.PW_ANGLE ?? 'metal'), '--enable-unsafe-swiftshader'],
@@ -12,10 +13,10 @@ try {
   const page = await browser.newPage();
   await page.route(`${base}/__house_art`, route => route.fulfill({ contentType: 'text/html', body: '<!doctype html><title>House merchandise</title>' }));
   await page.goto(`${base}/__house_art`);
-  const { png, glb } = await page.evaluate(async collectionOnly => {
+  const { png, glb } = await page.evaluate(async ({ collectionOnly, only }) => {
     const { renderMerchandise } = await import('/scripts/art/house-merchandise.ts');
-    return renderMerchandise(collectionOnly);
-  }, collectionOnly);
+    return renderMerchandise(collectionOnly, only);
+  }, { collectionOnly, only });
   const dir = 'public/art/cat/house';
   await mkdir(dir, { recursive: true });
   const collection = 'public/art/cat/collection';

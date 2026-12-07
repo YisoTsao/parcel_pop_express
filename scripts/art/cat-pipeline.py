@@ -1,4 +1,4 @@
-"""Build the authored courier cat. Usage: blender -b --python cat-pipeline.py -- build|audit|garment."""
+"""Build the authored courier cat. Usage: blender -b --python cat-pipeline.py -- build|master|audit|garment."""
 import argparse
 import hashlib
 import importlib.util
@@ -262,6 +262,28 @@ def bind(obj, rig, influences):
             raise ValueError(f"Invalid normalized skin groups on {obj.name}/{v.index}")
 
 
+def walking_leg(t):
+    """Keep a planted paw moving backwards at a constant speed in model space."""
+    phase = (t % 1) * 2
+    half_step = .086
+    if phase < 1:
+        depth = -half_step + 2 * half_step * phase
+        down = .138
+    else:
+        recovery = phase - 1
+        depth = half_step * (1 - 2 * recovery)
+        down = .138 - .046 * math.sin(math.pi * recovery)
+    upper = math.hypot(.100, .007)
+    lower = math.hypot(.064, .004)
+    knee = math.acos(max(-1, min(1, (depth**2 + down**2 - upper**2 - lower**2) / (2 * upper * lower))))
+    thigh = math.atan2(depth, down) - math.atan2(lower * math.sin(knee), upper + lower * math.cos(knee))
+    thigh_rest = math.atan2(-.007, .100)
+    shin_rest = math.atan2(.004, .064)
+    thigh_delta = math.degrees(thigh - thigh_rest)
+    knee_delta = math.degrees(knee - (shin_rest - thigh_rest))
+    return thigh_delta, knee_delta, -thigh_delta - knee_delta
+
+
 def pose(mode, t):
     a = {}
     shift = Vector((0, 0, 0))
@@ -287,6 +309,11 @@ def pose(mode, t):
         a[f"Thigh_{side}"] = (-122 if sleep else -91 if eat else -68 if sit else -27 * swing - 12 * happy, sign * (16 if sit else 8 if sleep else 1), 0)
         a[f"Shin_{side}"] = (-39 if sleep else 37 if eat else 41 if sit else max(0, -swing) * 37 + 23 * happy, 0, 0)
         a[f"Foot_{side}"] = (66 if sleep else 25 if eat else 35 if sit else -max(0, -swing) * 13 - 12 * happy, 0, 0)
+        if mode == "Walk":
+            thigh, knee, foot = walking_leg(t + (.5 if side == "R" else 0))
+            a[f"Thigh_{side}"] = (thigh, 0, 0)
+            a[f"Shin_{side}"] = (knee, 0, 0)
+            a[f"Foot_{side}"] = (foot, 0, 0)
         a[f"Ear_{side}"] = (-6 if sleep else 2 * wave, sign * (4 if sleep else happy * 6), 0)
     for i in range(1, 5):
         a[f"Tail_{i:02}"] = (((-83 if i == 1 else -4) if sleep else -25 if eat and i == 1 else -5 if sit else 0) + (2 if sleep else 4) * wave,
@@ -514,7 +541,7 @@ def bake_palette(objects, name):
     return obj
 
 
-def build(blend_path):
+def build_master():
     reset()
     body = import_mesh(BODY)
     normalize(body)
@@ -537,6 +564,11 @@ def build(blend_path):
     nodes = {node.get("name") for node in glb["nodes"]}
     if {f"Socket_{name}" for name in SOCKETS} - nodes:
         raise ValueError("Master export is missing sockets.")
+    return body, rig
+
+
+def build(blend_path):
+    body, rig = build_master()
     apron, samples = costume.apron(body)
     bake_palette([apron], "PostOfficeApron")
     bind(apron, rig, (weights(point) for point in samples))
@@ -601,6 +633,7 @@ def main():
     commands = parser.add_subparsers(dest="command", required=True)
     audit_parser = commands.add_parser("audit")
     audit_parser.add_argument("sources", nargs="*", type=Path, default=[BODY, LEGACY])
+    commands.add_parser("master")
     build_parser = commands.add_parser("build")
     build_parser.add_argument("--blend", type=Path)
     garment_parser = commands.add_parser("garment")
@@ -609,6 +642,8 @@ def main():
     args = parser.parse_args(sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else [])
     if args.command == "audit":
         audit(args.sources)
+    elif args.command == "master":
+        build_master()
     elif args.command == "build":
         if args.blend and args.blend.suffix != ".blend":
             parser.error("--blend must end in .blend")

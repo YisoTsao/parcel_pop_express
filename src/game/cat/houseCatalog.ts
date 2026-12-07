@@ -5,7 +5,7 @@ export type FurnitureSlot = 'bed' | 'meal' | 'play' | 'climb' | 'wardrobe' | 'po
 export const ROOMS: Record<FurnitureSlot, { label: string; position: Point; size: Point; anchor: Point; facing: number; activity: CatActivity }> = {
   bed: { label: '睡眠區', position: [-2.64, -1.55], size: [1.85, 1.5], anchor: [-2.64, -.35], facing: Math.PI, activity: 'sleeping' },
   meal: { label: '用餐區', position: [2.5, 1.57], size: [1.22, .78], anchor: [2.5, .82], facing: 0, activity: 'eating' },
-  play: { label: '遊戲區', position: [-1.93, 2.02], size: [1.05, .72], anchor: [-1.93, 1.34], facing: 0, activity: 'happy' },
+  play: { label: '遊戲區', position: [-1.93, 2.02], size: [1.05, .72], anchor: [-1.93, 1.34], facing: 0, activity: 'playing' },
   climb: { label: '攀爬區', position: [-2.82, .66], size: [1.14, 1.05], anchor: [-1.78, .65], facing: -Math.PI / 2, activity: 'happy' },
   wardrobe: { label: '衣帽間', position: [2.98, -2.45], size: [1.35, .8], anchor: [2.98, -1.67], facing: Math.PI, activity: 'sitting' },
   post: { label: '郵務收藏區', position: [1.1, -2.61], size: [1.45, .72], anchor: [1.1, -1.88], facing: Math.PI, activity: 'sitting' },
@@ -20,7 +20,7 @@ export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
 };
 
 type HouseProduct = { id: string; name: string; description: string; price: number; unlock?: number } & (
-  | { kind: 'furniture'; slot: FurnitureSlot }
+  | { kind: 'furniture'; slot: FurnitureSlot; placement?: 'Rug' | 'Wall' | 'Surface' | 'Hanging' }
   | { kind: 'surface'; slot: 'wall' | 'floor' }
   | { kind: 'supply'; stock: number }
   | { kind: 'bundle'; contains: readonly string[] }
@@ -37,6 +37,10 @@ export const HOUSE_PRODUCTS: readonly HouseProduct[] = [
   { id: 'climbing-tree', name: '原木貓跳台', description: '纏著麻繩的立柱、小木屋和高台。', price: 0, kind: 'furniture', slot: 'climb' },
   { id: 'linen-closet', name: '亞麻衣櫃', description: '收藏制服的奶油木櫃。', price: 0, kind: 'furniture', slot: 'wardrobe' },
   { id: 'postal-shelf', name: '郵務收藏櫃', description: '擺放包裹、郵寄紀念品和書冊。', price: 0, kind: 'furniture', slot: 'post' },
+  { id: 'postal-rug', name: '郵務貓掌地毯', description: '奶油色貓掌地毯，可鋪在家具下方。', price: 35, kind: 'furniture', slot: 'play', placement: 'Rug' },
+  { id: 'postal-picture', name: '郵務貓掌掛畫', description: '可安裝在完整牆面的木框貓掌畫。', price: 45, kind: 'furniture', slot: 'post', placement: 'Wall' },
+  { id: 'window-flowers', name: '郵局小花盆', description: '擺在收藏櫃或衣櫃頂面的花盆。', price: 30, kind: 'furniture', slot: 'post', placement: 'Surface' },
+  { id: 'linen-pendant', name: '亞麻吊燈', description: '沿著房間上方格線掛放的奶油色燈罩。', price: 50, kind: 'furniture', slot: 'post', placement: 'Hanging' },
   { id: 'cream-wall', name: '奶油條紋', description: '下午陽光下的奶油條紋壁紙。', price: 0, kind: 'surface', slot: 'wall' },
   { id: 'sage-wall', name: '森林條紋', description: '柔和的鼠尾草綠條紋壁紙。', price: 65, unlock: 3, kind: 'surface', slot: 'wall' },
   { id: 'oak-floor', name: '蜂蜜橡木', description: '有自然色差的原木地板。', price: 0, kind: 'surface', slot: 'floor' },
@@ -53,6 +57,6 @@ export const houseCategory = (p: HouseProduct): ShopCategory => {
   if (p.kind === 'surface') return 'surfaces';
   if (p.kind === 'bundle') return 'sets';
   if (p.kind === 'supply') return 'supplies';
-  return p.slot === 'play' ? 'toys' : 'furniture';
+  return p.slot === 'play' && p.placement !== 'Rug' ? 'toys' : 'furniture';
 };
 export const houseThumbnail = (id: string) => '/art/cat/house/' + id + '.png';

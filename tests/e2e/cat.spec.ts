@@ -177,5 +177,145 @@ test('the collection fits all eight items and saves a raincoat and backpack toge
   await page.getByRole('button', { name: '卸下蜂蜜雨衣', exact: true }).click();
   await page.getByRole('button', { name: '儲存裝備' }).click();
   await expect.poll(equipped).toEqual({ head: 'courier-cap', back: 'moss-backpack' });
+  const playerLook = JSON.stringify({ head: 'courier-cap', back: 'moss-backpack' });
+  await page.getByRole('button', { name: '返回首頁' }).click();
+  await expect(page.locator('.home-diorama canvas')).toHaveAttribute('data-cat-look', playerLook, { timeout: 25_000 });
+  await page.getByTestId('continue').click();
+  await expect(page.getByTestId('board-canvas').locator('canvas')).toHaveAttribute('data-cat-look', playerLook, { timeout: 25_000 });
   expect(errors).toEqual([]);
+});
+
+async function canvasPoint(canvas: Locator, attribute: string) {
+  const box = (await canvas.boundingBox())!;
+  const [x, y] = (await canvas.getAttribute(attribute))!.split(',').map(Number);
+  return { x: box.x + (1 + x!) / 2 * box.width, y: box.y + (1 - y!) / 2 * box.height };
+}
+
+async function dragFurniture(page: Page, from: { x: number; y: number }, to: { x: number; y: number }, mobile: boolean) {
+  if (!mobile) {
+    await page.mouse.move(from.x, from.y);
+    await page.mouse.down();
+    await page.mouse.move(to.x, to.y, { steps: 8 });
+    await page.mouse.up();
+    return;
+  }
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [from] });
+  for (let step = 1; step <= 8; step++) {
+    const fraction = step / 8;
+    await cdp.send('Input.dispatchTouchEvent', {
+      type: 'touchMove', touchPoints: [{ x: from.x + fraction * (to.x - from.x), y: from.y + fraction * (to.y - from.y) }],
+    });
+  }
+  await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  await cdp.detach();
+}
+
+test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated interaction', async ({ page, isMobile }) => {
+  test.setTimeout(120_000);
+  await page.addInitScript(key => {
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
+      schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: false, wardrobe: { coins: 250 },
+    }));
+  }, saveKey);
+  const errors: string[] = [];
+  page.on('pageerror', error => errors.push(error.message));
+  await page.goto('/?e2e=1');
+  await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
+  await page.getByRole('button', { name: '布置模式', exact: true }).click();
+  const canvas = page.locator('.cat-view canvas');
+  await expect(canvas).toHaveAttribute('data-editor-ready', 'true', { timeout: 15000 });
+  const projectedBed = 'data-target-starter-bed';
+  await expect(canvas).toHaveAttribute(projectedBed, /,/);
+  const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).house?.layout, saveKey);
+  const start = await canvasPoint(canvas, projectedBed);
+  const target = await canvasPoint(canvas, 'data-grid-move');
+  await dragFurniture(page, start, target, isMobile);
+  await expect(page.getByRole('button', { name: '確認擺放', exact: true })).toBeEnabled();
+  await page.getByRole('button', { name: '旋轉 90°', exact: true }).click();
+  await capture(page, isMobile ? 'v2-mobile-placement' : 'v2-desktop-placement');
+  await page.getByRole('button', { name: '確認擺放', exact: true }).click();
+  await page.getByRole('button', { name: '復原', exact: true }).click();
+  await page.getByRole('button', { name: '重做', exact: true }).click();
+  await page.getByRole('button', { name: '儲存配置', exact: true }).click();
+  await expect.poll(async () => (await saved()).find((item: { id: string }) => item.id === 'starter-bed')).toMatchObject({
+    position: [-1.25, -1.5], turn: 1,
+  });
+
+  await page.getByRole('button', { name: '生活模式', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-editor-ready', 'false');
+  await page.getByRole('button', { name: '前往睡窩', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-cat-clip', 'SleepLoop', { timeout: 18_000 });
+  const [catX, catZ] = (await canvas.getAttribute('data-cat-position'))!.split(',').map(Number);
+  expect(catX).toBeCloseTo(-.05, 2);
+  expect(catZ).toBeCloseTo(-1.5, 2);
+  await page.getByRole('button', { name: '布置模式', exact: true }).click();
+  await expect(canvas).toHaveAttribute('data-editor-ready', 'true');
+  const moved = await canvasPoint(canvas, projectedBed);
+  const entry = await canvasPoint(canvas, 'data-grid-entry');
+  await dragFurniture(page, moved, entry, isMobile);
+  await expect(page.getByRole('button', { name: '確認擺放', exact: true })).toBeDisabled();
+  await expect(page.getByText('請保留橘貓的入口')).toBeVisible();
+  await page.getByRole('button', { name: '取消擺放' }).click();
+
+  const placedSelect = page.getByRole('combobox', { name: '選取已放置家具' });
+  await placedSelect.selectOption('starter-bed');
+  await page.getByRole('button', { name: '收回倉庫' }).click();
+  await page.getByRole('button', { name: '儲存配置', exact: true }).click();
+  await expect.poll(async () => (await saved()).some((item: { id: string }) => item.id === 'starter-bed')).toBe(false);
+  await page.getByRole('button', { name: '布置苔綠睡窩', exact: true }).click();
+  await page.getByRole('button', { name: '確認擺放', exact: true }).click();
+  await page.getByRole('button', { name: '儲存配置', exact: true }).click();
+  const restored = (await saved()).find((item: { productId: string }) => item.productId === 'moss-bed');
+  expect(restored).toBeTruthy();
+
+  await page.reload();
+  await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
+  await expect(canvas).toHaveAttribute(`data-target-${restored.id}`, /,/);
+  await pressModel(page, canvas, restored.id, isMobile);
+  await expect(canvas).toHaveAttribute('data-cat-clip', 'Walk', { timeout: 12_000 });
+  await expect(canvas).toHaveAttribute('data-cat-clip', 'SleepLoop', { timeout: 18_000 });
+
+  const overview = Number(await canvas.getAttribute('data-camera-zoom'));
+  await page.getByRole('button', { name: '跟隨橘貓', exact: true }).click();
+  await expect.poll(async () => Number(await canvas.getAttribute('data-camera-zoom'))).toBeGreaterThan(overview);
+  await page.getByRole('button', { name: '恢復預設視角' }).click();
+  await page.getByRole('combobox', { name: '光影時段' }).selectOption('dusk');
+  await capture(page, isMobile ? 'v2-mobile-dusk' : 'v2-desktop-dusk');
+  await page.getByRole('combobox', { name: '光影時段' }).selectOption('night');
+  await page.getByRole('button', { name: '拍照', exact: true }).click();
+  await expect(page.getByRole('button', { name: '下載照片' })).toBeVisible();
+  await capture(page, isMobile ? 'v2-mobile-night-photo' : 'v2-desktop-night-photo');
+  if (!isMobile) {
+    const photo = page.waitForEvent('download');
+    await page.getByRole('button', { name: '下載照片' }).click();
+    expect((await photo).suggestedFilename()).toBe('meow-express-cat-house.png');
+  }
+  await page.getByRole('button', { name: '退出拍照' }).click();
+  await expect(page.getByRole('button', { name: '生活模式', exact: true })).toBeVisible();
+  expect(errors).toEqual([]);
+});
+
+test('V2 shop uses distinct previews for furniture, finishes, toys and supplies', async ({ page }) => {
+  await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
+    schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true,
+  })), saveKey);
+  await page.goto('/?e2e=1');
+  await page.getByRole('button', { name: '森林百貨', exact: true }).click();
+  for (const [category, item, preview] of [
+    ['家具', '蜂蜜睡窩', '貓咪小屋 3D 場景'],
+    ['壁紙地板', '暖色胡桃木', '貓咪小屋 3D 場景'],
+    ['玩具', '莓果毛線球', '商品 3D 預覽'],
+    ['消耗品', '貓掌餅乾', '商品 3D 預覽'],
+    ['家具', '亞麻吊燈', '貓咪小屋 3D 場景'],
+  ]) {
+    await page.getByRole('button', { name: category, exact: true }).click();
+    await page.getByRole('button', { name: `預覽${item}`, exact: true }).click();
+    await expect(page.locator('.cat-view')).toHaveAttribute('aria-label', preview!);
+    await expect(page.locator('.cat-scene-label')).toHaveText(item!);
+    await expect(page.getByRole('button', { name: '儲存裝備', exact: true })).toHaveCount(0);
+  }
+  await page.getByRole('button', { name: '服裝', exact: true }).click();
+  await page.getByRole('button', { name: '試穿星星睡衣', exact: true }).click();
+  await expect(page.locator('.cat-view')).toHaveAttribute('aria-label', /橘貓 3D 試穿/);
 });

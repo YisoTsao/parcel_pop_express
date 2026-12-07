@@ -1,0 +1,77 @@
+{
+  "schemaVersion": 2,
+  "project": "MEOW EXPRESS",
+  "catalog": "CAT_ASSET_MANIFEST.json",
+  "runtime": {
+    "scene": "src/game/cat/houseModels.ts",
+    "placement": "src/game/cat/furniturePlacement.ts",
+    "lighting": "src/game/cat/HouseLighting.tsx",
+    "garmentAuthoring": "scripts/art/cat-collection.py"
+  },
+  "v2Assets": [
+    {
+      "id": "postal-rug",
+      "kind": "furniture",
+      "placement": "Rug",
+      "status": "available",
+      "thumbnail": "/art/cat/house/postal-rug.png",
+      "generator": "furnitureModel"
+    },
+    {
+      "id": "postal-picture",
+      "kind": "furniture",
+      "placement": "Wall",
+      "status": "available",
+      "thumbnail": "/art/cat/house/postal-picture.png",
+      "generator": "furnitureModel"
+    },
+    {
+      "id": "window-flowers",
+      "kind": "furniture",
+      "placement": "Surface",
+      "status": "available",
+      "thumbnail": "/art/cat/house/window-flowers.png",
+      "generator": "furnitureModel"
+    },
+    {
+      "id": "linen-pendant",
+      "kind": "furniture",
+      "placement": "Hanging",
+      "status": "available",
+      "thumbnail": "/art/cat/house/linen-pendant.png",
+      "generator": "furnitureModel"
+    }
+  ],
+  "pending": [
+    {
+      "id": "cat-foot-ik",
+      "status": "missing",
+      "needs": "Runtime foot-contact correction and inverse kinematics during sharp turns and furniture-specific poses"
+    },
+    {
+      "id": "climb-animation",
+      "status": "missing",
+      "needs": "跳台攀爬、落地和平台動作，階段一使用跳台前的招呼"
+    },
+    {
+      "id": "bed-entry-animation",
+      "status": "missing",
+      "needs": "上床和離床動作，階段一在睡窩前入睡"
+    },
+    {
+      "id": "more-furniture-variants",
+      "status": "missing",
+      "needs": "更多衣帽櫃、郵務收藏櫃、燈具、植物與玩具變體"
+    },
+    {
+      "id": "rug-variants",
+      "status": "missing",
+      "needs": "可販賣的獨立地毯款式，目前地毯是建築裝飾"
+    },
+    {
+      "id": "custom-furniture-animations",
+      "status": "missing",
+      "needs": "書櫃、衣櫃和玩具專用物件反應動畫"
+    }
+  ]
+}

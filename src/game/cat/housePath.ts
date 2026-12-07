@@ -1,68 +1,115 @@
-import { FURNITURE_SLOTS, ROOMS, type Point } from './houseCatalog';
+import { SPAWN, type Point } from './houseCatalog';
+import { anchorPosition, CAT_CLEARANCE, FIXED_OBSTACLES, furnitureDefinition,
+  ROOM_HALF, rotatedSize, type FurnitureInstance } from './furniturePlacement';
 
-const radius = .29;
-const blocking = [
-  ...FURNITURE_SLOTS.map(slot => ROOMS[slot]),
-  { position: [3.35, -1.13] as Point, size: [.49, .49] as Point },
-  { position: [3.53, .18] as Point, size: [.48, .48] as Point },
-];
-const solids = blocking.map(({ position: [x, z], size: [w, d] }) => {
-  return { left: x - w / 2 - radius, right: x + w / 2 + radius, back: z - d / 2 - radius, front: z + d / 2 + radius };
-});
-const clearance = .025;
-const corners = solids.flatMap(({ left, right, back, front }): Point[] => [
-  [left - clearance, back - clearance], [right + clearance, back - clearance],
-  [left - clearance, front + clearance], [right + clearance, front + clearance],
-]).filter(([x, z]) => Math.abs(x) < 3.67 && Math.abs(z) < 3.17);
+const STEP = .25;
+const limits: Point = [ROOM_HALF[0] - CAT_CLEARANCE, ROOM_HALF[1] - CAT_CLEARANCE];
+const points: Point[] = [];
+const coordinates = new Map<string, number>();
+const key = (x: number, z: number) => `${x},${z}`;
+for (let x = -Math.floor(limits[0] / STEP); x <= limits[0] / STEP; x++) {
+  for (let z = -Math.floor(limits[1] / STEP); z <= limits[1] / STEP; z++) {
+    coordinates.set(key(x, z), points.length);
+    points.push([x * STEP, z * STEP]);
+  }
+}
+const neighbors = points.map(([x, z]) => [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]
+  .flatMap(([dx, dz]) => {
+    const index = coordinates.get(key(x / STEP + dx!, z / STEP + dz!));
+    return index === undefined ? [] : [index];
+  }));
+const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function walkableSegment(from: Point, to: Point) {
-  return solids.every(box => {
-    let enter = 0;
-    let exit = 1;
-    const axes = [[box.left, box.right], [box.back, box.front]] as const;
-    for (const axis of [0, 1] as const) {
-      const start = from[axis];
-      const delta = to[axis] - start;
-      const [min, max] = axes[axis];
-      if (Math.abs(delta) < .00001) {
-        if (start < min || start > max) return true;
-        continue;
+export function houseNavigation(layout: readonly FurnitureInstance[]) {
+  const solids = [...FIXED_OBSTACLES, ...layout.flatMap(item => {
+    const size = furnitureDefinition(item.productId)?.collisionBounds;
+    return size ? [{ position: item.position, size: rotatedSize(size, item.turn) }] : [];
+  })].map(({ position: [x, z], size: [w, d] }) => [
+    [x - w / 2 - CAT_CLEARANCE, x + w / 2 + CAT_CLEARANCE],
+    [z - d / 2 - CAT_CLEARANCE, z + d / 2 + CAT_CLEARANCE],
+  ] as [Point, Point]);
+
+  const inBounds = (p: Point) => p.every((value, i) => Math.abs(value) <= limits[i]!);
+  function clear(from: Point, to: Point) {
+    if (!inBounds(from) || !inBounds(to)) return false;
+    return solids.every(box => {
+      let enter = 0;
+      let exit = 1;
+      for (const axis of [0, 1] as const) {
+        const [low, high] = box[axis];
+        const start = from[axis], delta = to[axis] - start;
+        if (Math.abs(delta) < 1e-8) {
+          if (start < low || start > high) return true;
+          continue;
+        }
+        const a = (low - start) / delta, b = (high - start) / delta;
+        enter = Math.max(enter, Math.min(a, b));
+        exit = Math.min(exit, Math.max(a, b));
+        if (enter > exit) return true;
       }
-      const a = (min - start) / delta;
-      const b = (max - start) / delta;
-      enter = Math.max(enter, Math.min(a, b));
-      exit = Math.min(exit, Math.max(a, b));
-      if (enter > exit) return true;
+      return false;
+    });
+  }
+
+  const passable = points.map(point => clear(point, point));
+  const shortlist = (p: Point) => points.flatMap((q, i) => passable[i] && distance(p, q) <= .59 && clear(p, q) ? [i] : []);
+
+  function path(from: Point, to: Point): Point[] | null {
+    if (clear(from, to)) return [to];
+    if (!clear(from, from) || !clear(to, to)) return null;
+    const starts = shortlist(from);
+    const goals = new Set(shortlist(to));
+    if (!goals.size || !starts.length) return null;
+    const score = points.map(() => Infinity);
+    const previous = points.map(() => -1);
+    const queue = new Set(starts);
+    for (const i of starts) score[i] = distance(from, points[i]!);
+    while (queue.size) {
+      const best = [...queue].reduce((a, b) => score[a]! + distance(points[a]!, to) <= score[b]! + distance(points[b]!, to) ? a : b);
+      if (goals.has(best)) {
+        const route: Point[] = [to];
+        for (let i = best; i !== -1; i = previous[i]!) route.unshift(points[i]!);
+        // Keep only segment-visible corners so locomotion doesn't zigzag on the grid.
+        const result: Point[] = [];
+        let start = from;
+        for (let i = 0; i < route.length;) {
+          let j = route.length - 1;
+          while (j > i && !clear(start, route[j]!)) j--;
+          start = route[j]!;
+          result.push(start);
+          i = j + 1;
+        }
+        return result;
+      }
+      queue.delete(best);
+      for (const i of neighbors[best]!) {
+        if (!passable[i]) continue;
+        const candidate = score[best]! + distance(points[best]!, points[i]!);
+        if (candidate >= score[i]! || !clear(points[best]!, points[i]!)) continue;
+        score[i] = candidate;
+        previous[i] = best;
+        queue.add(i);
+      }
     }
-    return false;
-  });
+    return null;
+  }
+
+  function interaction(from: Point, item: FurnitureInstance) {
+    const definition = furnitureDefinition(item.productId);
+    const activity = definition?.animations[0];
+    if (!activity) return null;
+    for (const anchor of definition.interactionAnchors) {
+      const position = anchorPosition(item, anchor.offset);
+      const route = path(from, position);
+      if (route) return { route, position, activity, facing: anchor.facing + item.turn * Math.PI / 2 };
+    }
+    return null;
+  }
+
+  return { clear, path, interaction };
 }
 
-/** Visibility graph around the inflated furniture footprints. */
-export function housePath(from: Point, to: Point): Point[] | null {
-  if (walkableSegment(from, to)) return [to];
-  const nodes = [from, to, ...corners];
-  const distance = nodes.map(() => Infinity);
-  const previous = nodes.map(() => -1);
-  const open = new Set(nodes.keys());
-  distance[0] = 0;
-  while (open.size) {
-    const current = [...open].reduce((best, next) => distance[next]! < distance[best]! ? next : best);
-    if (!Number.isFinite(distance[current])) return null;
-    if (current === 1) {
-      const result: Point[] = [];
-      for (let node = current; node !== 0; node = previous[node]!) result.unshift(nodes[node]!);
-      return result;
-    }
-    open.delete(current);
-    const a = nodes[current]!;
-    for (const next of open) {
-      const b = nodes[next]!;
-      const cost = distance[current]! + Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (cost >= distance[next]! || !walkableSegment(a, b)) continue;
-      distance[next] = cost;
-      previous[next] = current;
-    }
-  }
-  return null;
+export function unreachableFurniture(layout: readonly FurnitureInstance[]) {
+  const navigation = houseNavigation(layout);
+  return layout.find(item => furnitureDefinition(item.productId)?.animations.length && !navigation.interaction(SPAWN, item));
 }

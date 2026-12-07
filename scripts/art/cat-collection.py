@@ -131,12 +131,12 @@ def outfit(name, colors, kind, bvh):
         def waist(u, v, extra):
             a = TAU * (u - .5)
             back = max(0, -math.cos(a)) ** 5
-            z = lerp(.198 + .077 * back, bottom + .03 + .047 * back, v)
-            return torso(a, z, .009 + extra), torso(a, z, -.012)
+            z = lerp(.174 + .100 * back, bottom + .03 + .047 * back, v)
+            return torso(a, z, lerp(.015, .005, v) + extra), torso(a, z, -.014)
         part(surface, 60, 12, waist, 1 if kind == "sailor" else 0)
         for side in (-1, 1):
             def leg(u, v, extra):
-                return radial(lerp(cuff, .208, v), TAU * (1-u if side == -1 else u), .011 + extra, bvh, side, "leg")
+                return radial(lerp(cuff, .217, v), TAU * (1-u if side == -1 else u), .016 + .005 * v + extra, bvh, side, "leg")
             part(surface, 36, 12, leg, 1 if kind == "sailor" else 0)
             part(surface, 36, 2, lambda u, v, e: leg(u, v * .15, e + .004), 2 if kind == "pajama" else 1, 0)
 

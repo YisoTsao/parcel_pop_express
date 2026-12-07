@@ -7,7 +7,7 @@ import { Kit } from '../../src/game/render3d/kitbash';
 import { recolorUniform } from '../../src/game/cat/equipmentColor';
 import { ITEMS, ITEMS_BY_ID } from '../../src/game/cat/catalog';
 
-export async function renderMerchandise(collectionOnly = false) {
+export async function renderMerchandise(collectionOnly = false, only: string[] = []) {
   const kit = new Kit();
   const loader = new GLTFLoader();
   const exporter = new GLTFExporter();
@@ -25,14 +25,14 @@ export async function renderMerchandise(collectionOnly = false) {
   const catalog = new Map<string, T.Object3D>();
   if (!collectionOnly) {
     for (const product of HOUSE_PRODUCTS) {
-      if (product.kind !== 'bundle') catalog.set(product.id, merchandiseModel(kit, product.id));
+      if (product.kind !== 'bundle' && (!only.length || only.includes(product.id))) catalog.set(product.id, merchandiseModel(kit, product.id));
     }
-    for (const id of accessories) {
+    for (const id of only.length ? [] : accessories) {
       const model = merchandiseModel(kit, id);
       glb[id] = Array.from(new Uint8Array(await exporter.parseAsync(model, { binary: true }) as ArrayBuffer));
       catalog.set(id, model);
     }
-    for (const id of variants) {
+    for (const id of only.length ? [] : variants) {
       const item = ITEMS_BY_ID.get(id)!;
       if (item.mode === 'material') continue;
       const { scene } = await loader.loadAsync(item.model);
@@ -41,17 +41,19 @@ export async function renderMerchandise(collectionOnly = false) {
       });
       catalog.set(id, scene);
     }
-    const bundle = new T.Group();
-    const cap = catalog.get('honey-cap')!.clone(true);
-    cap.position.set(-.17, .55, 0);
-    const apron = catalog.get('honey-apron')!.clone(true);
-    apron.position.set(.12, -.12, 0);
-    bundle.add(cap, apron);
-    catalog.set('sunny-delivery', bundle);
+    if (!only.length) {
+      const bundle = new T.Group();
+      const cap = catalog.get('honey-cap')!.clone(true);
+      cap.position.set(-.17, .55, 0);
+      const apron = catalog.get('honey-apron')!.clone(true);
+      apron.position.set(.12, -.12, 0);
+      bundle.add(cap, apron);
+      catalog.set('sunny-delivery', bundle);
+    }
   }
   const collectionIds = new Set<string>();
   for (const item of ITEMS) {
-    if (item.mode === 'material' || !item.model.startsWith('/art/cat/collection/')) continue;
+    if ((only.length && !only.includes(item.id)) || item.mode === 'material' || !item.model.startsWith('/art/cat/collection/')) continue;
     collectionIds.add(item.id);
     catalog.set(item.id, (await loader.loadAsync(item.model)).scene);
   }

@@ -222,3 +222,99 @@
   .cat-panel-footer .cat-actions button { min-height: 32px; }
   .cat-room select { margin-top: 5px; min-height: 31px; }
 }
+
+.cat-camera-tools { align-items: center; max-width: calc(100% - 202px); flex-wrap: wrap; justify-content: flex-end; }
+.cat-room .cat-camera-tools button, .cat-room .cat-camera-tools select { min-height: 34px; margin: 0; padding: 4px 8px; font-size: 12px; }
+.cat-mood {
+  position: absolute;
+  left: 11px;
+  top: 55px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 10px;
+  border-radius: 20px;
+  border: 1px solid #b8ba91;
+  color: #365045;
+  background: #f4f0d9ee;
+  font-size: 12px;
+  font-weight: 800;
+  pointer-events: none;
+}
+.cat-scene-notice { bottom: 93px; max-width: calc(100% - 22px); }
+.cat-room[data-mode=decorate] .cat-room-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+.cat-room[data-mode=decorate] .cat-panel { height: clamp(157px, 25dvh, 225px); }
+.cat-room[data-mode=decorate] .cat-panel h2 { display: none; }
+.cat-room[data-mode=decorate] .cat-products {
+  grid-template-columns: none;
+  grid-auto-columns: minmax(85px, 116px);
+  grid-auto-flow: column;
+}
+.cat-room[data-mode=decorate] .cat-product-preview img { height: clamp(44px, 9dvh, 81px); }
+.cat-room[data-mode=decorate] .cat-panel-footer { flex-direction: row; align-items: center; justify-content: space-between; }
+.cat-room[data-mode=decorate] .cat-actions .cat-primary { flex: 0 1 auto; }
+.cat-room[data-mode=decorate] .cat-view canvas { cursor: move; }
+.cat-editor-tools {
+  position: absolute;
+  z-index: 2;
+  inset: auto 8px 8px;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  width: fit-content;
+  max-width: calc(100% - 16px);
+  padding: 6px;
+  border-radius: 12px;
+  background: #fff4deed;
+  border: 1px solid #c3a977;
+  box-shadow: 0 2px #84734c55;
+}
+.cat-room .cat-editor-tools button, .cat-room .cat-editor-tools select {
+  margin: 0;
+  padding: 4px 7px;
+  min-height: 34px;
+  font-size: 12px;
+  max-width: 100%;
+}
+.cat-editor-tools [role=status] { font-size: 12px; font-weight: 800; padding: 2px 5px; color: #375a40; }
+.cat-editor-tools [role=status][data-invalid=true] { color: #9b3d34; }
+.cat-editor-move { display: flex; gap: 3px; }
+.cat-room[data-photo=true] .cat-top, .cat-room[data-photo=true] .cat-life-sheet,
+.cat-room[data-photo=true] .cat-scene-label, .cat-room[data-photo=true] .cat-mood,
+.cat-room[data-photo=true] .cat-scene-notice, .cat-room[data-photo=true] .cat-debug { display: none; }
+
+@media (min-width: 820px) and (min-height: 581px) and (min-aspect-ratio: 1/1) {
+  .cat-room[data-mode=life] .cat-life-sheet {
+    position: absolute;
+    bottom: 12px;
+    inset-inline: 50% auto;
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100% - 24px);
+    background: #fff2d9ef;
+  }
+  .cat-zones { display: flex; justify-content: flex-start; overflow: auto; max-width: min(55vw, 720px); }
+  .cat-zones button { min-width: 70px; flex: none; }
+}
+@media (max-height: 580px) and (min-aspect-ratio: 1/1) {
+  .cat-scene-notice { bottom: 9px; }
+  .cat-room[data-mode=decorate] .cat-panel { height: clamp(119px, 36dvh, 172px); }
+  .cat-room[data-mode=decorate] .cat-product-preview img { height: 37px; }
+  .cat-camera-tools { max-width: calc(100% - 160px); }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cat-camera-tools { top: 5px; right: 5px; max-width: calc(100% - 148px); gap: 3px; }
+  .cat-room .cat-camera-tools button, .cat-room .cat-camera-tools select { min-height: 32px; padding-inline: 6px; }
+  .cat-room[data-photo=true] .cat-camera-tools { max-width: none; }
+  .cat-mood { top: 45px; left: 6px; }
+  .cat-scene-notice { bottom: 7px; }
+  .cat-room[data-mode=decorate] .cat-panel { height: clamp(163px, 29dvh, 242px); }
+  .cat-room[data-mode=decorate] .cat-panel-footer { flex-wrap: wrap; padding-block: 3px; }
+  .cat-room .cat-editor-tools { padding: 4px; }
+  .cat-room .cat-editor-tools button, .cat-room .cat-editor-tools select { min-height: 35px; }
+  .cat-editor-tools [role=status] { flex-basis: 100%; padding-block: 0; }
+  .cat-zones { display: flex; overflow: auto; }
+  .cat-zones button { min-width: 50px; flex: 0 0 auto; }
+  .cat-room[data-sheet=false] .cat-panel { height: auto; }
+}

@@ -1,3 +1,5 @@
+import { unreachableFurniture } from '../cat/housePath';
+import { availablePosition, countPlaced, MAX_INSTANCES, preferredPosition, validateLayout, type FurnitureInstance } from '../cat/furniturePlacement';
 import { HOUSE_BY_ID } from '../cat/houseCatalog';
 import { purchaseHouse } from '../cat/houseSave';
 /**
@@ -98,6 +100,7 @@ export interface GameStore {
   buyCatItem(id: string): boolean;
   buyHouseItem(id: string): boolean;
   placeHouseItem(id: string): boolean;
+  saveHouseLayout(layout: FurnitureInstance[]): boolean;
   feedBiscuit(): boolean;
   saveCatLook(look: Loadout, name?: string): boolean;
   deleteCatLook(name: string): void;
@@ -299,8 +302,25 @@ export const useGame = create<GameStore>((set, get) => {
   placeHouseItem(id) {
     const current = get().save;
     const item = HOUSE_BY_ID.get(id);
-    if (!item || !('slot' in item) || !current.house.owned.includes(id)) return false;
+    if (!item) return false;
+    if (item.kind === 'furniture') {
+      const { layout, inventory } = current.house;
+      if (layout.length >= MAX_INSTANCES || countPlaced(layout, id) >= (inventory[id] ?? 0)) return false;
+      const placement = availablePosition({ id: crypto.randomUUID(), productId: id, position: preferredPosition(id), turn: 0 }, layout);
+      return !!placement && get().saveHouseLayout([...layout, placement]);
+    }
+    if (item.kind !== 'surface' || !current.house.owned.includes(id)) return false;
     const save = { ...current, house: { ...current.house, placed: { ...current.house.placed, [item.slot]: id } } };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+
+  saveHouseLayout(layout) {
+    const current = get().save;
+    const validated = validateLayout(layout, current.house.inventory);
+    if (validated.length !== layout.length || unreachableFurniture(validated)) return false;
+    const save = { ...current, house: { ...current.house, layout: validated } };
     writeSave(save);
     set({ save });
     return true;

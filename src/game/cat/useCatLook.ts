@@ -4,14 +4,19 @@ import type { CatCharacter } from './CatCharacter';
 import type { Loadout } from './catalog';
 
 export function useCatLook(cat: CatCharacter, look: Loadout, onError?: () => void) {
+  const canvas = useThree(state => state.gl.domElement);
   const invalidate = useThree(state => state.invalidate);
   useEffect(() => {
     let current = true;
-    void cat.applyLook(look, invalidate).catch(error => {
+    const testLook = new URLSearchParams(location.search).has('e2e');
+    if (testLook) delete canvas.dataset.catLook;
+    void cat.applyLook(look, invalidate).then(() => {
+      if (current && testLook) canvas.dataset.catLook = JSON.stringify(look);
+    }).catch(error => {
       if (!current) return;
       if (onError) onError();
       else console.error(error);
     });
     return () => { current = false; };
-  }, [cat, look, invalidate, onError]);
+  }, [cat, look, canvas, invalidate, onError]);
 }

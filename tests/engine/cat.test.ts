@@ -86,18 +86,81 @@ it('ships every catalog asset and all master clips, sockets and lowered idle arm
   expect(idle.channels).toContainEqual(expect.objectContaining({ target: { node: names.indexOf('UpperArm_L'), path: 'rotation' } }));
 });
 
-it('finds collision-free paths between the spawn and every furniture anchor', async () => {
-  const { housePath, walkableSegment } = await import('../../src/game/cat/housePath');
-  const { SPAWN, ROOMS } = await import('../../src/game/cat/houseCatalog');
-  const anchors = Object.values(ROOMS).map(room => room.anchor);
-  for (const from of [SPAWN, ...anchors]) for (const to of anchors) {
-    const path = housePath(from, to);
-    expect(path).not.toBeNull();
-    expect(path!.at(-1)).toEqual(to);
+it('routes between valid anchors under the migrated layout and follows moved, rotated furniture', async () => {
+  const { houseNavigation, unreachableFurniture } = await import('../../src/game/cat/housePath');
+  const { SPAWN } = await import('../../src/game/cat/houseCatalog');
+  const { defaultHouse } = await import('../../src/game/cat/houseSave');
+  const { furnitureDefinition } = await import('../../src/game/cat/furniturePlacement');
+  const { layout } = defaultHouse();
+  const interactive = layout.filter(item => furnitureDefinition(item.productId)?.animations.length);
+  expect(unreachableFurniture(layout)).toBeUndefined();
+  const nav = houseNavigation(layout);
+  const anchors = interactive.map(item => nav.interaction(SPAWN, item)!.position);
+  for (const from of [SPAWN, ...anchors]) for (const item of interactive) {
+    const target = nav.interaction(from, item);
+    expect(target).not.toBeNull();
+    expect(target!.route.at(-1)).toEqual(target!.position);
     let previous = from;
-    for (const waypoint of path!) {
-      expect(walkableSegment(previous, waypoint)).toBe(true);
+    for (const waypoint of target!.route) {
+      expect(nav.clear(previous, waypoint)).toBe(true);
       previous = waypoint;
     }
   }
+  const bed = { ...layout.find(item => item.productId === 'moss-bed')!, position: [-1.25, -2.25] as [number, number], turn: 1 as const };
+  const updated = layout.map(item => item.id === bed.id ? bed : item);
+  const arrival = houseNavigation(updated).interaction(SPAWN, bed);
+  expect(arrival).not.toBeNull();
+  expect(arrival!.position).not.toEqual(nav.interaction(SPAWN, interactive[0]!)!.position);
+});
+
+it('migrates V1 furniture and rejects overlaps, out-of-bounds positions, invalid rotations and inventory overflow', async () => {
+  const { sanitizeHouse, purchaseHouse } = await import('../../src/game/cat/houseSave');
+  const { placementError, validateLayout, countPlaced } = await import('../../src/game/cat/furniturePlacement');
+  const { HOUSE_BY_ID } = await import('../../src/game/cat/houseCatalog');
+  const legacy = { owned: ['honey-bed'], placed: { bed: 'honey-bed' }, supplies: 2, biscuitsSold: 3 };
+  const migrated = sanitizeHouse(legacy);
+  expect(migrated.layout).toHaveLength(10);
+  expect(countPlaced(migrated.layout, 'honey-bed')).toBe(1);
+  expect(migrated.inventory['honey-bed']).toBe(1);
+  expect(migrated.supplies).toBe(2);
+  const bed = migrated.layout.find(item => item.productId === 'honey-bed')!;
+  expect(placementError({ ...bed, id: 'another-bed' }, migrated.layout)).toMatch(/重疊/);
+  expect(placementError({ ...bed, position: [-4, 0] }, migrated.layout)).toMatch(/邊界/);
+  expect(placementError({ ...bed, position: [0, 0.123] }, migrated.layout)).toMatch(/格線/);
+  expect(validateLayout([{ ...bed, turn: 6 }], migrated.inventory)).toEqual([]);
+  const second = purchaseHouse(migrated, defaultWardrobe(), HOUSE_BY_ID.get('honey-bed')!, [])!;
+  expect(second.house.inventory['honey-bed']).toBe(2);
+  expect(second.wardrobe.coins).toBe(65);
+  expect(sanitizeHouse(second.house)).toEqual(second.house);
+  expect(sanitizeHouse({ ...migrated, layout: [] }).layout).toEqual([]);
+});
+
+it('mounts wall, surface and hanging decor and keeps accessory positions synced with their hosts', async () => {
+  const { attachedLayout, availablePosition, placementError, renderPlacement, validateLayout } = await import('../../src/game/cat/furniturePlacement');
+  const { defaultHouse } = await import('../../src/game/cat/houseSave');
+  const house = defaultHouse();
+  const flowers = house.layout.find(item => item.productId === 'window-flowers')!;
+  const host = house.layout.find(item => item.id === flowers.mount)!;
+  expect(renderPlacement(flowers, house.layout).height).toBeGreaterThan(1.9);
+  const movedLayout = attachedLayout(house.layout.map(item => item.id === host.id
+    ? { ...item, position: [2.75, 2.75], turn: 1 } : item));
+  expect(movedLayout.find(item => item.id === flowers.id)?.position).toEqual([2.75, 2.75]);
+  expect(placementError({ ...flowers, id: 'another-pot' }, house.layout)).toBe('此處櫃頂已有裝飾');
+  const orphaned = house.layout.filter(item => item.id !== host.id);
+  expect(validateLayout(orphaned, house.inventory).some(item => item.id === flowers.id)).toBe(false);
+  const picture = house.layout.find(item => item.productId === 'postal-picture')!;
+  expect(placementError({ ...picture, position: [-1, -3.5] }, house.layout)).toBe('請避開窗戶');
+  const pendant = availablePosition({ id: 'ceiling-lamp', productId: 'linen-pendant', position: [2.5, 1.5], turn: 0 }, house.layout)!;
+  expect(renderPlacement(pendant, house.layout).height).toBe(2.95);
+  expect(placementError(pendant, house.layout)).toBeNull();
+});
+
+it('lets idle utility choose a reachable type by need and cooldown without requiring all furniture', async () => {
+  const { chooseHouseActivity } = await import('../../src/game/cat/houseBehavior');
+  const { defaultHouse } = await import('../../src/game/cat/houseSave');
+  const { layout } = defaultHouse();
+  expect(chooseHouseActivity(layout, 0, new Map())).toBeUndefined();
+  expect(chooseHouseActivity(layout, 22, new Map())?.activity).toBe('playing');
+  expect(chooseHouseActivity(layout, 22, new Map([['playing', 21]]))?.activity).toBe('sitting');
+  expect(chooseHouseActivity([], 80, new Map())).toBeUndefined();
 });

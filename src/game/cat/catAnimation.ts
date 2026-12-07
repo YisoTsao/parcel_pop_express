@@ -2,9 +2,9 @@ import { AnimationMixer, LoopOnce, LoopRepeat, type AnimationAction, type Animat
 
 export const CAT_CLIPS = ['Idle', 'Walk', 'SitDown', 'SitLoop', 'LieDown', 'SleepLoop', 'WakeUp', 'Eat', 'Happy'] as const;
 type Clip = typeof CAT_CLIPS[number];
-export type CatActivity = 'idle' | 'walking' | 'sitting' | 'sleeping' | 'eating' | 'happy';
+export type CatActivity = 'idle' | 'walking' | 'sitting' | 'sleeping' | 'eating' | 'happy' | 'playing';
 const loops = new Set<Clip>(['Idle', 'Walk', 'SitLoop', 'SleepLoop']);
-const rest = { idle: 'Idle', walking: 'Walk', sitting: 'SitLoop', sleeping: 'SleepLoop', eating: 'SitLoop', happy: 'Idle' } as const;
+const rest = { idle: 'Idle', walking: 'Walk', sitting: 'SitLoop', sleeping: 'SleepLoop', eating: 'SitLoop', happy: 'Idle', playing: 'Idle' } as const;
 
 export class CatAnimation {
   private readonly mixer: AnimationMixer;
@@ -13,6 +13,7 @@ export class CatAnimation {
   private activity: CatActivity = 'idle';
   private complete = false;
   private reduced = false;
+  private walkRate = 1;
 
   constructor(scene: Object3D, clips: AnimationClip[]) {
     this.mixer = new AnimationMixer(scene);
@@ -30,6 +31,11 @@ export class CatAnimation {
   }
 
   get clip() { return this.active; }
+
+  setWalkRate(rate: number) {
+    this.walkRate = rate;
+    this.actions.get('Walk')!.setEffectiveTimeScale(rate);
+  }
 
   private readonly onFinished = ({ action }: { action: AnimationAction }) => {
     if (action === this.actions.get(this.active)) this.complete = true;
@@ -56,7 +62,7 @@ export class CatAnimation {
     const action = this.actions.get(next)!;
     this.active = next;
     if (immediate) this.mixer.stopAllAction();
-    action.reset().setEffectiveWeight(1).setEffectiveTimeScale(1).play();
+    action.reset().setEffectiveWeight(1).setEffectiveTimeScale(next === 'Walk' ? this.walkRate : 1).play();
     if (!immediate) action.crossFadeFrom(previous, .15, false);
     this.mixer.update(0);
   }
@@ -72,7 +78,7 @@ export class CatAnimation {
       return;
     }
     if (current === 'WakeUp' || current === 'Happy') {
-      if (current === 'Happy' && this.activity === 'happy') this.activity = 'idle';
+      if (current === 'Happy' && (this.activity === 'happy' || this.activity === 'playing')) this.activity = 'idle';
       this.play('Idle');
       return;
     }
@@ -89,7 +95,7 @@ export class CatAnimation {
       this.play('Eat');
     } else if ((this.activity === 'sitting' || this.activity === 'sleeping' || this.activity === 'eating') && current !== 'SitLoop') {
       if (current !== 'SleepLoop') this.play('SitDown');
-    } else if (this.activity === 'happy') {
+    } else if (this.activity === 'happy' || this.activity === 'playing') {
       this.play('Happy');
     } else {
       this.play(rest[this.activity]);

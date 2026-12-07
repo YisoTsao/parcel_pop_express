@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { Kit, bakeStatic, bush, flowerPot, parcel } from '../render3d/kitbash';
 import { HOUSE_BY_ID } from './houseCatalog';
+import type { HouseLightPreset } from './HouseLighting';
 
 const wood = '#BD8953';
 const honey = '#E2AA55';
@@ -24,16 +25,27 @@ export function paw(k: Kit, color: string, scale = 1) {
   return g;
 }
 
-function windowFrame(k: Kit, g: T.Group, x: number) {
+function windowFrame(k: Kit, g: T.Group, x: number, preset: HouseLightPreset) {
   const y = 2.28, z = -3.48;
-  const glass = k.box(2.52, 1.75, .035, '#ABD8D8', 'glow', .025);
+  const sky = {
+    day: ['#ABD8D8', '#91B681', '#B5CE8A', '#FFF0BF'],
+    dusk: ['#CD9AA0', '#776D83', '#9F8381', '#FFD5A1'],
+    night: ['#3E5276', '#34495A', '#52647E', '#E3ECFF'],
+  }[preset]!;
+  const glass = k.box(2.52, 1.75, .035, sky[0]!, 'glow', .025);
   glass.castShadow = false;
   place(g, glass, x, y, z - .1);
   for (let i = 0; i < 7; i++) {
-    place(g, k.ball(.48, i % 2 ? '#91B681' : '#B5CE8A', 'glow', 1.25, .67 + i % 3 * .2, .08),
+    place(g, k.ball(.48, sky[i % 2 + 1]!, 'glow', 1.25, .67 + i % 3 * .2, .08),
       x - .91 + i * .30, y - .56, z - .05);
   }
-  place(g, k.ball(.23, '#FFF0BF', 'glow', 1, 1, .09), x + .60, y + .46, z - .047);
+  const sunHeight = preset === 'dusk' ? .29 : .51;
+  place(g, k.ball(preset === 'night' ? .17 : .23, sky[3]!, 'glow', 1, 1, .09), x + .60, y + sunHeight, z - .047);
+  if (preset === 'night') {
+    for (const [dx, dy] of [[-.87,.53],[-.57,.24],[-.29,.68],[.23,.35],[.91,.62]] as const) {
+      place(g, k.ball(.026, '#e5edee', 'glow', .8, .8, .3), x + dx, y + dy, z - .043);
+    }
+  }
   for (const xx of [-1.29, 0, 1.29]) place(g, k.box(.095, 1.88, .16, wood, 'wood'), x + xx, y, z);
   for (const yy of [-.9, 0, .9]) place(g, k.box(2.68, .1, .16, '#D1A578', 'wood'), x, y + yy, z);
   place(g, k.box(2.97, .14, .43, wood, 'wood'), x, y - .92, z + .13);
@@ -57,13 +69,13 @@ function picture(k: Kit, g: T.Group, x: number, y: number, z: number, scale: num
   place(g, frame, x, y, z, angle);
 }
 
-export function cabinShell(k: Kit, wall: string, floor: string) {
+export function cabinShell(k: Kit, wall: string, floor: string, preset: HouseLightPreset = 'day') {
   const g = new T.Group();
   const green = wall === 'sage-wall';
   const dark = floor === 'walnut-floor';
   place(g, k.box(8.23, .29, 7.22, '#91633F', 'wood', .09), 0, -.2, 0);
   k.castShadow = false;
-  const shades = dark ? ['#9D694B', '#B47D5A', '#A77554', '#BC8963'] : ['#D8AA75', '#D0A06B', '#E3B581', '#DCAB76'];
+  const shades = dark ? ['#9D694B', '#B47D5A', '#A77554', '#BC8963'] : ['#CFAC88', '#C8A381', '#DBB894', '#D2AD88'];
   for (let row = 0; row < 20; row++) {
     const z = -3.325 + row * .35;
     const first = row % 2 === 0 ? 0 : 1;
@@ -73,7 +85,7 @@ export function cabinShell(k: Kit, wall: string, floor: string) {
       x += w;
     }
   }
-  const wallColors = green ? ['#C4D0A6', '#B0C19A'] : ['#F5DDB1', '#EBD0A3'];
+  const wallColors = green ? ['#C4D0A6', '#B0C19A'] : ['#F2E4C7', '#E9D7BA'];
   for (let i = 0; i < 32; i++) {
     const x = -3.875 + i * .25;
     if (x > -2.43 && x < .06) {
@@ -92,10 +104,7 @@ export function cabinShell(k: Kit, wall: string, floor: string) {
     place(g, k.box(.18, .11, 7, '#C59B66', 'wood'), -3.96, y, 0);
   }
   k.castShadow = true;
-  windowFrame(k, g, -1.19);
-  picture(k, g, .95, 2.79, -3.42, .96);
-  picture(k, g, 1.7, 2.51, -3.42, .57);
-  picture(k, g, -3.9, 2.64, -.95, .85, Math.PI / 2);
+  windowFrame(k, g, -1.19, preset);
   place(g, k.box(1.16, .11, .42, wood, 'wood'), -3.7, 2.97, 1.86, Math.PI / 2);
   place(g, flowerPot(k, 20), -3.68, 3.03, 1.64);
   const lamp = new T.Group();
@@ -105,14 +114,6 @@ export function cabinShell(k: Kit, wall: string, floor: string) {
   place(lamp, k.cyl(.311, .312, .025, '#B68D57', 'fabric', 24), 0, 1.12, 0);
   place(g, lamp, 3.53, 0, .18);
   place(g, flowerPot(k, 17), 3.35, 0, -1.13);
-  const rug = k.cyl(1.58, 1.6, .055, '#A9AB72', 'fabric', 56);
-  rug.scale.set(1.06, 1, .76);
-  place(g, rug, .3, .025, .53, .1);
-  const inset = k.cyl(1.44, 1.46, .016, '#EAD9A6', 'fabric', 56);
-  inset.scale.copy(rug.scale);
-  place(g, inset, .3, .057, .53, .1);
-  const motif = place(g, paw(k, '#CBB37F', 1.8), .52, .069, .7);
-  motif.rotateX(-Math.PI / 2);
   return bakeStatic(g, k);
 }
 
@@ -121,6 +122,32 @@ export function furnitureModel(k: Kit, id: string) {
   g.name = id;
   const product = HOUSE_BY_ID.get(id);
   if (product?.kind !== 'furniture') return g;
+  if (product.placement === 'Rug') {
+    const rug = k.cyl(1.58, 1.6, .045, '#A2AA7B', 'fabric', 56);
+    rug.scale.set(1.04, 1, .76);
+    place(g, rug, 0, .022, 0);
+    const inset = k.cyl(1.44, 1.46, .016, '#E8D9B5', 'fabric', 56);
+    inset.scale.copy(rug.scale);
+    place(g, inset, 0, .048, 0);
+    place(g, paw(k, '#C6AF7F', 1.8), .19, .061, .15).rotateX(-Math.PI / 2);
+    return g;
+  }
+  if (product.placement === 'Wall') {
+    picture(k, g, 0, 0, .105, 1);
+    return g;
+  }
+  if (product.placement === 'Surface') {
+    place(g, flowerPot(k, 6, '#F3C55E'), 0, 0, 0);
+    return g;
+  }
+  if (product.placement === 'Hanging') {
+    place(g, k.cyl(.13, .13, .07, '#836645', 'wood', 24), 0, .65, 0);
+    place(g, k.cyl(.021, .021, .48, '#73634a', 'fabric', 16), 0, .42, 0);
+    place(g, k.cyl(.16, .36, .33, '#F3D9AC', 'fabric', 28), 0, .13, 0);
+    place(g, k.cyl(.36, .36, .032, '#C4A075', 'fabric', 28), 0, -.032, 0);
+    place(g, k.ball(.101, '#FFF2CE', 'glow', 1, .56, 1), 0, -.051, 0);
+    return g;
+  }
   switch (product.slot) {
     case 'bed': {
       const color = id === 'honey-bed' ? '#C78C45' : moss;
@@ -204,7 +231,6 @@ export function furnitureModel(k: Kit, id: string) {
       place(g, parcel(k, .46), .34, 1.29, .035, -.25);
       place(g, parcel(k, .27), -.36, 1.29, .03, .18);
       place(g, parcel(k, .34), .51, .75, .035, .2);
-      place(g, flowerPot(k, 6, '#F3C55E'), -.36, 1.96, 0);
       break;
     }
   }

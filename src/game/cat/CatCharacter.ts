@@ -130,22 +130,30 @@ export class CatCharacter {
     return { node, geometries };
   }
 
-  private applyMask(regions: number[]) {
+  private applyMask(regions: number[], legHem?: number) {
     if (this.body.geometry.index !== this.maskIndices) {
       this.body.geometry.dispose();
       this.body.geometry = this.unmaskedBody;
     }
-    if (!regions.length) return;
+    if (!regions.length && legHem === undefined) return;
     const mask = this.body.geometry.getAttribute('_cat_mask');
     if (!mask) throw new Error('CatBody is missing visibility mask');
     const kept: number[] = [];
     const hidden = new Set(regions);
+    const positions = this.unmaskedBody.getAttribute('position');
+    // Test against rest coordinates, retaining the exposed cuffs, paws and tail.
+    const covered = (index: number) => {
+      if (hidden.has(mask.getX(index))) return true;
+      if (legHem === undefined) return false;
+      const height = positions.getY(index);
+      return height >= legHem + .008 && height <= .223 &&
+        Math.abs(positions.getX(index)) <= .235 && positions.getZ(index) >= -.087;
+    };
     for (let i = 0; i < this.maskIndices.count; i += 3) {
       const a = this.maskIndices.getX(i);
       const b = this.maskIndices.getX(i + 1);
       const c = this.maskIndices.getX(i + 2);
-      const region = mask.getX(a);
-      if (hidden.has(region) && mask.getX(b) === region && mask.getX(c) === region) continue;
+      if (covered(a) && covered(b) && covered(c)) continue;
       kept.push(a, b, c);
     }
     const geometry = this.unmaskedBody.clone();
@@ -234,7 +242,7 @@ export class CatCharacter {
           this.sockets.get(SOCKETS[item.slot])!.add(node);
         } else if (item.mode === 'skinned' && node) {
           this.model.add(node);
-          this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? []);
+          this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? [], item.legHem);
           this.sockets.get(SOCKETS.head)!.visible = !item.coversHead;
         }
         this.installed.set(item.slot, { item, node, geometries, materials });
