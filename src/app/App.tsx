@@ -30,7 +30,7 @@ export function App() {
         {screen === 'select' && <LevelSelect />}
         {screen === 'calendar' && <DailyCalendar />}
         {screen === 'playing' && <GameShell />}
-        {screen === 'cat' && <Suspense fallback={<p role="status">正在打開貓咪小屋…</p>}><CatRoom /></Suspense>}
+        {(screen === 'cat' || screen === 'shop') && <Suspense fallback={<p role="status">正在打開貓咪小屋…</p>}><CatRoom key={screen} initialMode={screen === 'shop' ? 'shop' : 'life'} /></Suspense>}
       </div>
       <SettingsPanel />
     </div>

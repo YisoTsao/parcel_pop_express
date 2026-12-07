@@ -1,3 +1,5 @@
+import { goThroughCabinDoor } from '../cat/cabinNavigation';
+import { Icon } from './kit/Icons';
 import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { localDateKey } from '../levelgen';
@@ -20,7 +22,10 @@ export function HomeScreen() {
   return (
     <div className="screen menu">
       <PostalIconButton icon="gear" label="設定" className="menu-settings" onClick={() => toggleSettings(true)} />
-      <PostalIconButton icon="paw" label="貓咪小屋" className="menu-cat-room" onClick={() => goto('cat')} />
+      <nav className="menu-forest-links" aria-label="森林小鎮">
+        <button type="button" onClick={() => goThroughCabinDoor('cat')}><Icon name="home" />貓咪小屋</button>
+        <button type="button" onClick={() => goThroughCabinDoor('shop')}><Icon name="parcel" />森林百貨</button>
+      </nav>
       <section className="signboard" aria-label="轉轉物流局 主選單">
         <span className="sign-rope l" aria-hidden />
         <span className="sign-rope r" aria-hidden />

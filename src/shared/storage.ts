@@ -1,3 +1,4 @@
+import { defaultHouse, sanitizeHouse, type HouseSave } from '../game/cat/houseSave';
 import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/cat/wardrobeSave';
 
 /** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
@@ -8,6 +9,7 @@ export type Stars = 1 | 2 | 3;
 export interface SaveData {
   schemaVersion: 1;
   wardrobe: WardrobeSave;
+  house: HouseSave;
   completedLevelIds: number[];
   lastLevelId: number;
   soundEnabled: boolean;
@@ -53,6 +55,7 @@ export function defaultSave(): SaveData {
   return {
     schemaVersion: 1,
     wardrobe: defaultWardrobe(),
+    house: defaultHouse(),
     completedLevelIds: [],
     lastLevelId: 1,
     soundEnabled: true,
@@ -86,6 +89,7 @@ export function sanitize(raw: unknown): SaveData {
   return {
     schemaVersion: 1,
     wardrobe: sanitizeWardrobe(o.wardrobe),
+    house: sanitizeHouse(o.house),
     completedLevelIds: Array.isArray(o.completedLevelIds)
       ? [...new Set(o.completedLevelIds.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_LEVEL_ID).map(migrateId))]
       : d.completedLevelIds,

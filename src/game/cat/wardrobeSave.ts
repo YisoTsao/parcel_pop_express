@@ -44,9 +44,9 @@ export function sanitizeWardrobe(input: unknown): WardrobeSave {
   };
 }
 
-export function purchase(wardrobe: WardrobeSave, id: string): WardrobeSave | null {
+export function purchase(wardrobe: WardrobeSave, id: string, completed: readonly number[] = []): WardrobeSave | null {
   const item = ITEMS_BY_ID.get(id);
-  if (!item || wardrobe.owned.includes(id) || wardrobe.coins < item.price) return null;
+  if (!item || wardrobe.owned.includes(id) || wardrobe.coins < item.price || (item.unlock && !completed.includes(item.unlock))) return null;
   return { ...wardrobe, coins: wardrobe.coins - item.price, owned: [...wardrobe.owned, id] };
 }
 

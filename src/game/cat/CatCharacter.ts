@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
+import { recolorUniform } from './equipmentColor';
 import { CatAnimation, type CatActivity } from './catAnimation';
 import { CHARACTER, ITEMS_BY_ID, SOCKETS, type Item, type Loadout, type Slot } from './catalog';
 
@@ -79,7 +80,7 @@ export class CatCharacter {
     this.animation = new CatAnimation(this.model, source.animations);
   }
 
-  private rebindGarment(source: GLTF) {
+  private rebindGarment(source: GLTF, tint?: string) {
     const node = new THREE.Group();
     const geometries: THREE.BufferGeometry[] = [];
     const master = this.body.skeleton;
@@ -112,8 +113,13 @@ export class CatCharacter {
           remapped[j * 4 + 3] = palette[sourceIndex.getW(j)]!;
         }
         geometry.setAttribute('skinIndex', new THREE.BufferAttribute(remapped, 4));
-        geometries.push(geometry);
       }
+      if (tint) {
+        const tinted = recolorUniform(geometry, tint);
+        if (tinted !== geometry && geometry !== mesh.geometry) geometry.dispose();
+        geometry = tinted;
+      }
+      if (geometry !== mesh.geometry) geometries.push(geometry);
       const rebound = new THREE.SkinnedMesh(geometry, mesh.material);
       rebound.name = mesh.name;
       rebound.bind(master, new THREE.Matrix4());
@@ -158,7 +164,10 @@ export class CatCharacter {
       this.material.color.copy(this.originalColor);
       this.material.needsUpdate = true;
     }
-    if (slot === 'outfit') this.applyMask([]);
+    if (slot === 'outfit') {
+      this.applyMask([]);
+      this.sockets.get(SOCKETS.head)!.visible = true;
+    }
   }
 
   async applyLook(look: Loadout, invalidate = () => {}) {
@@ -185,6 +194,7 @@ export class CatCharacter {
           attachment.scale.setScalar(item.scale ?? 1);
           attachment.add(asset.scene.clone(true));
           const tint = item.tint ? new THREE.Color(item.tint) : undefined;
+          geometries = [];
           const localMaterials = new Map<THREE.Material, THREE.Material>();
           const tintMaterial = (source: THREE.Material) => {
             if (!tint || !(source instanceof THREE.MeshStandardMaterial)) return source;
@@ -198,13 +208,19 @@ export class CatCharacter {
           attachment.traverse(child => {
             if (!(child instanceof THREE.Mesh)) return;
             child.castShadow = true;
-            if (tint) child.material = Array.isArray(child.material) ? child.material.map(tintMaterial) : tintMaterial(child.material);
+            if (tint && item.id === 'honey-cap') {
+              const recolored = recolorUniform(child.geometry, item.tint!);
+              if (recolored !== child.geometry) geometries!.push(recolored);
+              child.geometry = recolored;
+            } else if (tint) {
+              child.material = Array.isArray(child.material) ? child.material.map(tintMaterial) : tintMaterial(child.material);
+            }
           });
           materials = [...localMaterials.values()];
           node = attachment;
         } else if (item.mode === 'skinned') {
           if (!asset || asset instanceof THREE.Texture) throw new Error('Missing garment asset');
-          const garment = this.rebindGarment(asset);
+          const garment = this.rebindGarment(asset, item.tint);
           node = garment.node;
           node.name = item.id;
           geometries = garment.geometries;
@@ -219,6 +235,7 @@ export class CatCharacter {
         } else if (item.mode === 'skinned' && node) {
           this.model.add(node);
           this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? []);
+          this.sockets.get(SOCKETS.head)!.visible = !item.coversHead;
         }
         this.installed.set(item.slot, { item, node, geometries, materials });
         invalidate();

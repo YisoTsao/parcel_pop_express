@@ -1,0 +1,284 @@
+import * as T from 'three';
+import { Kit, bakeStatic, bush, flowerPot, parcel } from '../render3d/kitbash';
+import { HOUSE_BY_ID } from './houseCatalog';
+
+const wood = '#BD8953';
+const honey = '#E2AA55';
+const linen = '#F9E7B7';
+const moss = '#809655';
+const forest = '#3F6750';
+
+function place<TNode extends T.Object3D>(g: T.Group, mesh: TNode, x: number, y: number, z: number, angle = 0) {
+  mesh.position.set(x, y, z);
+  mesh.rotation.y = angle;
+  g.add(mesh);
+  return mesh;
+}
+
+export function paw(k: Kit, color: string, scale = 1) {
+  const g = new T.Group();
+  place(g, k.ball(.17, color, 'paint', 1, .77, .12), 0, -.05, 0);
+  [-.19, -.065, .065, .19].forEach((x, i) =>
+    place(g, k.ball(.065, color, 'paint', .86, 1.16, .17), x, i === 0 || i === 3 ? .093 : .157, 0));
+  g.scale.setScalar(scale);
+  return g;
+}
+
+function windowFrame(k: Kit, g: T.Group, x: number) {
+  const y = 2.28, z = -3.48;
+  const glass = k.box(2.52, 1.75, .035, '#ABD8D8', 'glow', .025);
+  glass.castShadow = false;
+  place(g, glass, x, y, z - .1);
+  for (let i = 0; i < 7; i++) {
+    place(g, k.ball(.48, i % 2 ? '#91B681' : '#B5CE8A', 'glow', 1.25, .67 + i % 3 * .2, .08),
+      x - .91 + i * .30, y - .56, z - .05);
+  }
+  place(g, k.ball(.23, '#FFF0BF', 'glow', 1, 1, .09), x + .60, y + .46, z - .047);
+  for (const xx of [-1.29, 0, 1.29]) place(g, k.box(.095, 1.88, .16, wood, 'wood'), x + xx, y, z);
+  for (const yy of [-.9, 0, .9]) place(g, k.box(2.68, .1, .16, '#D1A578', 'wood'), x, y + yy, z);
+  place(g, k.box(2.97, .14, .43, wood, 'wood'), x, y - .92, z + .13);
+  place(g, k.cyl(.037, .037, 3.17, '#80563A', 'wood').rotateZ(Math.PI / 2), x, y + .99, z + .3);
+  for (const side of [-1, 1]) {
+    for (let i = 0; i < 6; i++) {
+      const px = x + side * (1.09 + (i - 2.5) * .09);
+      place(g, k.ball(.32, i % 2 ? '#A3AC6E' : '#B5B87C', 'fabric', .28, 2.74, .32), px, y + .04, z + .22 + i % 2 * .06);
+    }
+    place(g, k.box(.46, .085, .19, honey, 'fabric'), x + side * 1.09, y - .32, z + .32);
+  }
+  place(g, flowerPot(k, 11, '#FFF2AB'), x - .62, 1.45, -3.15);
+}
+
+function picture(k: Kit, g: T.Group, x: number, y: number, z: number, scale: number, angle = 0) {
+  const frame = new T.Group();
+  place(frame, k.box(.72, .84, .09, '#996737', 'wood'), 0, 0, 0);
+  place(frame, k.box(.59, .71, .035, '#F9E6B7'), 0, 0, .055);
+  place(frame, paw(k, '#B88D52', .83), 0, -.03, .08);
+  frame.scale.setScalar(scale);
+  place(g, frame, x, y, z, angle);
+}
+
+export function cabinShell(k: Kit, wall: string, floor: string) {
+  const g = new T.Group();
+  const green = wall === 'sage-wall';
+  const dark = floor === 'walnut-floor';
+  place(g, k.box(8.23, .29, 7.22, '#91633F', 'wood', .09), 0, -.2, 0);
+  k.castShadow = false;
+  const shades = dark ? ['#9D694B', '#B47D5A', '#A77554', '#BC8963'] : ['#D8AA75', '#D0A06B', '#E3B581', '#DCAB76'];
+  for (let row = 0; row < 20; row++) {
+    const z = -3.325 + row * .35;
+    const first = row % 2 === 0 ? 0 : 1;
+    for (let x = -4; x < 4;) {
+      const w = Math.min(4 - x, x === -4 && first ? 1 : 2);
+      place(g, k.box(w - .014, .064, .342, shades[(row * 3 + Math.round(x + 4)) % 4]!, 'wood', .008), x + w / 2, -.033, z);
+      x += w;
+    }
+  }
+  const wallColors = green ? ['#C4D0A6', '#B0C19A'] : ['#F5DDB1', '#EBD0A3'];
+  for (let i = 0; i < 32; i++) {
+    const x = -3.875 + i * .25;
+    if (x > -2.43 && x < .06) {
+      place(g, k.box(.25, 1.37, .13, wallColors[i % 2]!, 'paint', .001), x, .685, -3.56);
+      place(g, k.box(.25, .49, .13, wallColors[i % 2]!, 'paint', .001), x, 3.445, -3.56);
+    } else {
+      place(g, k.box(.25, 3.69, .13, wallColors[i % 2]!, 'paint', .001), x, 1.845, -3.56);
+    }
+  }
+  for (let i = 0; i < 28; i++) {
+    const z = -3.375 + i * .25;
+    place(g, k.box(.13, 3.69, .25, wallColors[(i + 1) % 2]!, 'paint', .001), -4.02, 1.845, z);
+  }
+  for (const y of [.15, .91, 3.65]) {
+    place(g, k.box(8.14, .11, .18, '#C59B66', 'wood'), 0, y, -3.49);
+    place(g, k.box(.18, .11, 7, '#C59B66', 'wood'), -3.96, y, 0);
+  }
+  k.castShadow = true;
+  windowFrame(k, g, -1.19);
+  picture(k, g, .95, 2.79, -3.42, .96);
+  picture(k, g, 1.7, 2.51, -3.42, .57);
+  picture(k, g, -3.9, 2.64, -.95, .85, Math.PI / 2);
+  place(g, k.box(1.16, .11, .42, wood, 'wood'), -3.7, 2.97, 1.86, Math.PI / 2);
+  place(g, flowerPot(k, 20), -3.68, 3.03, 1.64);
+  const lamp = new T.Group();
+  place(lamp, k.cyl(.19, .22, .075, '#8A653F', 'wood', 24), 0, .048, 0);
+  place(lamp, k.cyl(.034, .049, 1.22, '#8A653F', 'wood', 18), 0, .63, 0);
+  place(lamp, k.cyl(.16, .31, .41, '#F7D69A', 'fabric', 24), 0, 1.32, 0);
+  place(lamp, k.cyl(.311, .312, .025, '#B68D57', 'fabric', 24), 0, 1.12, 0);
+  place(g, lamp, 3.53, 0, .18);
+  place(g, flowerPot(k, 17), 3.35, 0, -1.13);
+  const rug = k.cyl(1.58, 1.6, .055, '#A9AB72', 'fabric', 56);
+  rug.scale.set(1.06, 1, .76);
+  place(g, rug, .3, .025, .53, .1);
+  const inset = k.cyl(1.44, 1.46, .016, '#EAD9A6', 'fabric', 56);
+  inset.scale.copy(rug.scale);
+  place(g, inset, .3, .057, .53, .1);
+  const motif = place(g, paw(k, '#CBB37F', 1.8), .52, .069, .7);
+  motif.rotateX(-Math.PI / 2);
+  return bakeStatic(g, k);
+}
+
+export function furnitureModel(k: Kit, id: string) {
+  const g = new T.Group();
+  g.name = id;
+  const product = HOUSE_BY_ID.get(id);
+  if (product?.kind !== 'furniture') return g;
+  switch (product.slot) {
+    case 'bed': {
+      const color = id === 'honey-bed' ? '#C78C45' : moss;
+      place(g, k.box(1.79, .27, 1.38, color, 'fabric', .14), 0, .16, 0);
+      place(g, k.box(1.62, .23, 1.16, linen, 'fabric', .115), 0, .29, .03);
+      place(g, k.box(1.78, .43, .35, color, 'fabric', .17), 0, .35, -.51);
+      for (const side of [-1, 1]) place(g, k.box(.28, .34, 1.16, color, 'fabric', .135), side * .76, .33, 0);
+      place(g, k.box(.68, .19, .42, '#FFF0C9', 'fabric', .095), -.21, .44, -.26, -.15);
+      place(g, paw(k, '#F6D999', .64), 0, .21, .707);
+      break;
+    }
+    case 'meal': {
+      const color = id === 'rose-bowl' ? '#B65850' : forest;
+      place(g, k.box(1.13, .065, .70, '#C89C64', 'wood', .03), 0, .037, 0);
+      for (const x of [-.27, .27]) {
+        place(g, k.cyl(.245, .177, .145, color, 'paint', 32), x, .133, 0);
+        const rim = k.mesh(k.own(new T.TorusGeometry(.219, .024, 9, 32)), k.mat(linen));
+        rim.rotateX(-Math.PI / 2);
+        place(g, rim, x, .212, 0);
+        place(g, k.cyl(.198, .198, .012, x < 0 ? '#A46D43' : '#91C3C0', 'paint', 30), x, .190, 0);
+      }
+      for (let i = 0; i < 12; i++) {
+        const a = i * 2.4;
+        const r = .15 * Math.sqrt(i / 12);
+        place(g, k.ball(.037, i % 2 ? '#BE8A4E' : '#985A35', 'paint'), -.27 + Math.sin(a) * r, .215, Math.cos(a) * r);
+      }
+      break;
+    }
+    case 'play': {
+      const berry = id === 'berry-yarn';
+      const ball = place(g, k.ball(.265, berry ? '#A94E54' : honey, 'fabric'), -.15, .264, 0);
+      for (let i = 0; i < 9; i++) {
+        const y = (i - 4) * .048;
+        const thread = k.mesh(k.own(new T.TorusGeometry(Math.sqrt(.267 ** 2 - y ** 2), .014, 6, 26)),
+          k.mat(berry ? '#D88A87' : '#EBC47B', 'fabric'));
+        thread.position.y = y;
+        thread.rotateX(Math.PI / 2);
+        ball.add(thread);
+      }
+      ball.rotateZ(.53);
+      const tail = new T.CatmullRomCurve3([new T.Vector3(.04,.12,0), new T.Vector3(.16,.035,.07), new T.Vector3(.36,.035,-.12), new T.Vector3(.45,.035,.09)]);
+      g.add(k.mesh(k.own(new T.TubeGeometry(tail, 16, .022, 6)), k.mat(berry ? '#D88A87' : '#EBC47B', 'fabric')));
+      break;
+    }
+    case 'climb': {
+      place(g, k.box(1.1, .13, 1.03, honey, 'wood'), 0, .065, 0);
+      for (const [x, z, h] of [[-.27, -.21, 1.99], [.25, .26, 1.24]]) {
+        place(g, k.cyl(.082, .096, h!, '#BD9666', 'wood'), x!, h! / 2, z!);
+        for (let y = .14; y < h!; y += .072) place(g, k.cyl(.094, .094, .024, '#DCBA86', 'fabric'), x!, y, z!);
+        place(g, k.box(.65, .12, .58, honey, 'wood'), x!, h!, z!);
+      }
+      place(g, k.box(.58, .52, .61, '#D5A65F', 'wood'), -.18, .44, -.17);
+      const hole = k.cyl(.161, .161, .018, '#775237', 'wood', 28);
+      hole.rotateX(Math.PI / 2);
+      place(g, hole, -.18, .44, .14);
+      place(g, k.cyl(.009, .009, .22, '#A5804C', 'fabric'), -.33, 1.82, .04);
+      place(g, k.ball(.07, '#F1C068', 'fabric'), -.33, 1.69, .04);
+      break;
+    }
+    case 'wardrobe': {
+      place(g, k.box(1.29, 2.02, .73, '#BD905F', 'wood', .085), 0, 1.1, 0);
+      place(g, k.box(1.39, .13, .81, '#D1A06D', 'wood'), 0, 2.11, 0);
+      for (const x of [-.31, .31]) {
+        place(g, k.box(.58, 1.55, .089, '#F3D7A2', 'wood'), x, 1.19, .38);
+        place(g, k.box(.44, 1.34, .03, '#E8C896', 'wood'), x, 1.19, .433);
+        place(g, k.ball(.052, '#AB793B', 'metal'), x * .39, 1.2, .48);
+      }
+      place(g, k.box(1.2, .27, .08, '#A9AD77', 'wood'), 0, .28, .38);
+      place(g, k.box(.21, .041, .045, '#B67E3C', 'metal'), 0, .28, .449);
+      break;
+    }
+    case 'post': {
+      for (const x of [-.67, .67]) place(g, k.box(.11, 1.96, .66, wood, 'wood'), x, .98, 0);
+      place(g, k.box(1.27, 1.73, .07, '#A77348', 'wood'), 0, .98, -.29);
+      for (const y of [.12, .69, 1.25, 1.91]) place(g, k.box(1.42, .10, .67, '#C19163', 'wood'), 0, y, 0);
+      for (let i = 0; i < 9; i++) {
+        const y = i < 5 ? .96 : .35;
+        const x = -.54 + (i % 5) * .143;
+        place(g, k.box(.115, .44 - .029 * (i % 3), .29, ['#879268', '#E6BD83', '#AE805B'][i % 3]!, 'fabric'), x, y, .06, i % 2 * .13);
+      }
+      place(g, parcel(k, .46), .34, 1.29, .035, -.25);
+      place(g, parcel(k, .27), -.36, 1.29, .03, .18);
+      place(g, parcel(k, .34), .51, .75, .035, .2);
+      place(g, flowerPot(k, 6, '#F3C55E'), -.36, 1.96, 0);
+      break;
+    }
+  }
+  return g;
+}
+
+export function cottageModel(k: Kit) {
+  const g = new T.Group();
+  place(g, k.box(3.28, .24, 2.78, '#99795C', 'stone', .09), 0, .15, 0);
+  place(g, k.box(2.94, 2.15, 2.49, '#F2D8A5', 'wood', .09), 0, 1.28, 0);
+  const gable = new T.Shape();
+  gable.moveTo(-1.47, 2.32);
+  gable.lineTo(0, 3.27);
+  gable.lineTo(1.47, 2.32);
+  gable.closePath();
+  place(g, k.mesh(k.own(new T.ExtrudeGeometry(gable, { depth: 2.49, bevelEnabled: false })), k.mat('#E7C492', 'wood')), 0, 0, -1.245);
+  for (const side of [-1, 1]) {
+    const roof = new T.Group();
+    roof.rotateZ(side * -.54);
+    roof.position.set(side * .83, 2.83, 0);
+    g.add(roof);
+    place(roof, k.box(1.98, .16, 3.08, '#6D493C', 'wood'), 0, 0, 0);
+    for (let i = 0; i < 7; i++) {
+      place(roof, k.box(1.97, .086, .43, ['#B46E45', '#AB613C', '#C88350'][i % 3]!, 'paint', .035), 0, .08, -1.31 + .435 * i);
+    }
+  }
+  place(g, k.box(.68, .1, .52, '#D4A875', 'wood'), 0, .23, 1.51);
+  place(g, k.box(1.03, 1.53, .16, '#906745', 'wood', .075), 0, 1.04, 1.25);
+  place(g, k.box(.81, 1.34, .1, '#547954', 'wood', .08), 0, 1.04, 1.38);
+  place(g, paw(k, '#EDCE84', .92), 0, 1.27, 1.44);
+  place(g, k.ball(.07, '#E9B65C', 'metal'), .28, .92, 1.46);
+  for (const x of [-1.03, 1.03]) {
+    place(g, k.box(.55, .66, .11, '#966C48', 'wood'), x, 1.38, 1.26);
+    place(g, k.box(.44, .54, .075, '#A3C6B8', 'paint'), x, 1.38, 1.34);
+    place(g, k.box(.04, .56, .09, linen, 'wood'), x, 1.38, 1.40);
+    place(g, k.box(.46, .04, .09, linen, 'wood'), x, 1.38, 1.40);
+    place(g, flowerPot(k, x < 0 ? 17 : 27, '#FFF0BA'), x, .24, 1.56);
+  }
+  place(g, k.box(.37, .95, .43, '#9F6450', 'stone'), .86, 3.0, -.58);
+  place(g, k.box(.49, .15, .53, '#B78063', 'stone'), .86, 3.5, -.58);
+  place(g, bush(k, 49, .65), 1.59, .05, -.24);
+  return bakeStatic(g, k);
+}
+
+export function merchandiseModel(k: Kit, id: string) {
+  const g = new T.Group();
+  if (id === 'round-glasses') {
+    for (const side of [-1, 1]) {
+      const rim = k.mesh(k.own(new T.TorusGeometry(.062, .009, 8, 26)), k.mat('#69432B', 'wood'));
+      place(g, rim, side * .079, .018, .05);
+      place(g, k.box(.014, .015, .10, '#69432B', 'wood', .006), side * .138, .018, .003);
+    }
+    place(g, k.box(.046, .015, .017, '#69432B', 'wood', .006), 0, .032, .052);
+  } else if (id === 'bell-collar') {
+    const band = k.mesh(k.own(new T.TorusGeometry(.117, .015, 9, 32)), k.mat('#B36548', 'fabric'));
+    place(g, band, 0, -.018, -.084).rotateX(Math.PI / 2);
+    place(g, k.ball(.045, '#E6AD4D', 'metal'), 0, -.071, .043);
+    place(g, k.box(.036, .009, .008, '#885D35'), 0, -.082, .084);
+  } else if (id === 'cat-biscuits') {
+    place(g, k.box(.76, .82, .36, '#BC8657', 'wood', .09), 0, .43, 0);
+    place(g, k.box(.72, .12, .33, forest, 'fabric'), 0, .86, 0);
+    place(g, k.box(.65, .51, .045, linen), 0, .43, .18);
+    place(g, paw(k, '#A87342', .94), 0, .45, .207);
+    place(g, k.ball(.14, '#D9A365', 'wood', 1.14, .73, 1), .38, .09, .23);
+  } else if (id.endsWith('-wall') || id.endsWith('-floor')) {
+    const wall = id.endsWith('-wall');
+    const palette = id === 'sage-wall' ? ['#BAC9A1', '#9DB28D'] : id === 'cream-wall' ? ['#F3DCB1', '#E4C796'] :
+      id === 'oak-floor' ? ['#D9A974', '#E9B986'] : ['#9F6C4E', '#BC8761'];
+    for (let i = 0; i < 8; i++) {
+      const strip = k.box(wall ? .15 : 1.18, wall ? .93 : .115, .06, palette[i % 2]!, wall ? 'paint' : 'wood', .012);
+      place(g, strip, wall ? -.525 + i * .15 : 0, wall ? .48 : .08 + i * .115, 0);
+    }
+  } else {
+    return furnitureModel(k, id);
+  }
+  return g;
+}

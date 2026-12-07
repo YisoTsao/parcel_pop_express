@@ -1,5 +1,7 @@
-import { useEffect, useLayoutEffect, useMemo } from 'react';
-import { Canvas, useFrame, useThree } from '@react-three/fiber';
+import { cottageModel } from '../cat/houseModels';
+import { goThroughCabinDoor } from '../cat/cabinNavigation';
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
+import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
 import { Truck } from './props';
@@ -20,7 +22,8 @@ import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, flowerClump, flowe
 
 const HOUSE_SHIFT = new THREE.Vector3(0, 0, 0);
 const LANE_Z = 6.75;
-const TRUCK_PARK_X = 3.7;
+const TRUCK_PARK_X = 4.2;
+const COTTAGE = new THREE.Vector3(6.25, .09, 2.65);
 /** Truck timetable (s): parked → drives off to the right → away → arrives from the left. */
 const TRUCK = { period: 30, leave: 14, gone: 17.5, back: 24, park: 28.5, run: 19 };
 /** Cat patrol: door spot ↔ the parked truck's tail. */
@@ -28,28 +31,47 @@ const CAT_HOME = new THREE.Vector3(0.55, 0.1, 3.95);
 const CAT_TRUCK = new THREE.Vector3(1.2, 0.1, 6.0);
 
 function View() {
-  const { camera, size, invalidate } = useThree();
+  const { camera, size, invalidate, gl } = useThree();
+  const focus = useRef(new THREE.Vector3());
+  const amount = useRef(0);
+  const lastPhase = useRef<string | undefined>(undefined);
+  const aim = useMemo(() => new THREE.Vector3(), []);
+  const offset = useMemo(() => new THREE.Vector3(5.8, 8.1, 16), []);
+  const cottageFocus = useMemo(() => new THREE.Vector3(COTTAGE.x, 1.75, COTTAGE.z), []);
   useLayoutEffect(() => {
     if (!(camera instanceof THREE.OrthographicCamera)) return;
     const aspect = size.width / size.height;
-    const narrow = aspect < 0.85;
-    // landscape: the signboard covers the left ~third, so aim left of the house
-    const target = narrow ? new THREE.Vector3(0.3, 0.2, 2.2) : new THREE.Vector3(-2.9, 1.0, 3.0);
-    camera.position.copy(target).add(new THREE.Vector3(7.6, 8.2, 15));
-    camera.lookAt(target);
-    const frameWidth = narrow ? 11 : Math.max(14.5, 8.3 * aspect);
-    const halfHeight = (frameWidth / aspect) / 2;
-    camera.left = -frameWidth / 2;
-    camera.right = frameWidth / 2;
+    const narrow = aspect < .85;
+    focus.current.set(narrow ? 2.53 : -.33, narrow ? 1.4 : 1.54, narrow ? 3.12 : 3.55);
+    camera.position.copy(focus.current).add(offset);
+    camera.lookAt(focus.current);
+    const width = narrow ? 13.4 : Math.max(18.25, 9 * aspect);
+    const halfHeight = width / aspect / 2;
+    camera.left = -width / 2;
+    camera.right = width / 2;
     camera.top = halfHeight;
     camera.bottom = -halfHeight;
     camera.zoom = 1;
-    // portrait: lift the scene into the top part of the screen (the menu sheet covers the bottom)
-    if (narrow) camera.setViewOffset(size.width, size.height, 0, size.height * 0.2, size.width, size.height);
+    if (narrow) camera.setViewOffset(size.width, size.height, 0, size.height * .232, size.width, size.height);
     else camera.clearViewOffset();
     camera.updateProjectionMatrix();
     invalidate();
-  }, [camera, size, invalidate]);
+  }, [camera, size, invalidate, offset]);
+  useFrame((_, delta) => {
+    if (!(camera instanceof THREE.OrthographicCamera)) return;
+    const phase = gl.domElement.closest<HTMLElement>('.app')?.dataset.cabinDoor;
+    if (!phase && amount.current === 0) return;
+    if (phase === 'arriving' && lastPhase.current !== phase) amount.current = .33;
+    lastPhase.current = phase;
+    const next = phase === 'leaving' ? Math.min(.49, amount.current + delta * 1.9) :
+      Math.max(0, amount.current - delta * 1.1);
+    amount.current = next;
+    aim.copy(focus.current).lerp(cottageFocus, next);
+    camera.position.copy(aim).add(offset);
+    camera.lookAt(aim);
+    camera.zoom = 1 + next * 1.32;
+    camera.updateProjectionMatrix();
+  });
   return null;
 }
 
@@ -86,6 +108,8 @@ function PostOffice() {
   const look = useGame(state => state.save.wardrobe.equipped);
   const reduced = useGame((s) => s.save.reducedMotion);
   const wind = useMemo(() => ({ value: 0 }), []);
+  const hitPoint = useMemo(() => new THREE.Vector3(), []);
+  const testTargets = useMemo(() => new URLSearchParams(location.search).has('e2e'), []);
 
   useFrame(({ gl, invalidate }) => {
     if (gl.domElement.dataset.sceneReady) return;
@@ -128,7 +152,9 @@ function PostOffice() {
     for (const x of [-1.45, 1.45]) add(wallLantern(kit), x, 2.55, 1.86);
     // shed, mailbox, lamp, cart, path, fences, flowers
     add(loadingShed(kit), 3.55, 0.1, -0.2);
-    add(mailbox(kit), -2.05, 0.08, 3.55, 0.25);
+    const postbox = add(bakeStatic(mailbox(kit), kit), -2.05, .08, 3.55, .25, root);
+    const cottage = add(cottageModel(kit), COTTAGE.x, COTTAGE.y, COTTAGE.z, -.14, root);
+    statics.add(stonePath(kit, [COTTAGE.x, COTTAGE.z + 1.3], [5.75, 6.0], .97, 83));
     add(lampPost(kit), -3.15, 0.08, 2.75);
     add(handCart(kit), -1.1, 0.08, 5.35, 0.45);
     statics.add(stonePath(kit, [0, 2.95], [0.5, 8.5], 1.7));
@@ -170,7 +196,7 @@ function PostOffice() {
     const truck = new Truck(mats);
     truck.root.scale.setScalar(1.15);
     add(truck.root, TRUCK_PARK_X, 0.1, LANE_Z, 0, root);
-    return { kit, root, girl, cat, truck, mats };
+    return { kit, root, girl, cat, truck, mats, cottage, postbox };
   }, [girlGltf.scene, catGltf]);
 
   useCatLook(cast.cat, look);
@@ -194,7 +220,7 @@ function PostOffice() {
   // patrols to the parked truck and back, the truck drives off and returns along the lane
   const clock = useMemo(() => ({ t: 0, next: 4, catPhase: 0 as 0 | 1 | 2 | 3, catT: 0 }), []);
   const tmp = useMemo(() => new THREE.Vector3(), []);
-  useFrame((_, raw) => {
+  useFrame(({ camera, gl }, raw) => {
     const dt = Math.min(raw, 1 / 20);
     clock.t += dt;
     wind.value += reduced ? 0 : dt;
@@ -225,6 +251,13 @@ function PostOffice() {
     cast.truck.setCruising(moving);
     cast.truck.update(dt);
     const parked = x === TRUCK_PARK_X;
+    if (testTargets) {
+      for (const [key, point] of Object.entries({
+        cottage: hitPoint.copy(COTTAGE).add(new THREE.Vector3(0, .98, 1.3)).project(camera).toArray(),
+        mailbox: hitPoint.set(-2.05, 1.34, 3.71).project(camera).toArray(),
+        truck: hitPoint.set(x + .72, .68, LANE_Z + .25).project(camera).toArray(),
+      })) gl.domElement.setAttribute(`data-target-${key}`, `${point[0]},${point[1]}`);
+    }
 
     // cat: 0 wait at the door, 1 walk to the truck, 2 load (only while parked), 3 walk back
     const cat = cast.cat;
@@ -272,7 +305,14 @@ function PostOffice() {
   return (
     <>
       <primitive object={scene} />
-      <primitive object={cast.root} />
+      <primitive object={cast.root} onClick={(event: ThreeEvent<MouseEvent>) => {
+        if (event.delta > 6) return;
+        for (let object: THREE.Object3D | null = event.object; object; object = object.parent) {
+          if (object === cast.cottage) { goThroughCabinDoor('cat'); break; }
+          if (object === cast.postbox) { useGame.getState().startDaily(); break; }
+          if (object === cast.truck.root) { useGame.getState().goto('select'); break; }
+        }
+      }} />
     </>
   );
 }
@@ -280,7 +320,7 @@ function PostOffice() {
 export default function HomeDiorama() {
   const reduced = useGame((s) => s.save.reducedMotion);
   return (
-    <div className="home-diorama" aria-hidden>
+    <div className="home-diorama" aria-label="森林郵局與貓咪住宅 3D 場景">
       <Canvas
         orthographic
         frameloop={reduced ? 'demand' : 'always'}

@@ -5,7 +5,8 @@
     "legacyUniform": "/art/orange-cat.glb"
   },
   "cabin": {
-    "model": "/art/cat/cat-cabin.glb"
+    "model": "/art/cat/cat-cabin.glb",
+    "status": "legacy_combined_prop_reference"
   },
   "character": {
     "rig": "CAT_MASTER_RIG",
@@ -84,6 +85,308 @@
       "price": 95,
       "map": "/art/cat/ginger-tabby.jpg",
       "thumbnail": "/art/cat/ginger-tabby.png"
+    },
+    {
+      "id": "honey-cap",
+      "name": "蜂蜜郵務帽",
+      "description": "蜂蜜色的郵務帽，傍晚出門配送時也能戴。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 45,
+      "model": "/art/cat/courier-cap.glb",
+      "thumbnail": "/art/cat/house/honey-cap.png",
+      "tint": "#ECB85C"
+    },
+    {
+      "id": "honey-apron",
+      "name": "蜂蜜工作圍裙",
+      "description": "暖蜂蜜色的工作圍裙，保留原有的郵件口袋。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 55,
+      "model": "/art/cat/post-office-apron.glb",
+      "thumbnail": "/art/cat/house/honey-apron.png",
+      "tint": "#E8B05D"
+    },
+    {
+      "id": "round-glasses",
+      "name": "圓框眼鏡",
+      "description": "為橘貓製作的獨立郵務配件。",
+      "slot": "face",
+      "price": 60,
+      "unlock": 2,
+      "mode": "rigid",
+      "model": "/art/cat/house/round-glasses.glb",
+      "thumbnail": "/art/cat/house/round-glasses.png"
+    },
+    {
+      "id": "bell-collar",
+      "name": "鈴鐺項圈",
+      "description": "為橘貓製作的獨立郵務配件。",
+      "slot": "neck",
+      "price": 45,
+      "unlock": 1,
+      "mode": "rigid",
+      "model": "/art/cat/house/bell-collar.glb",
+      "thumbnail": "/art/cat/house/bell-collar.png"
+    },
+    {
+      "id": "star-pajamas",
+      "name": "星星睡衣",
+      "description": "天空藍連袖睡衣，帶有奶油色滾邊、星星繡花與胸前小口袋。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 320,
+      "model": "/art/cat/collection/star-pajamas.glb",
+      "thumbnail": "/art/cat/collection/star-pajamas.png",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "moon-pajamas",
+      "name": "月亮睡衣",
+      "description": "淡紫色月亮睡衣，帶有柔軟的袖口和奶油色滾邊。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 320,
+      "model": "/art/cat/collection/moon-pajamas.glb",
+      "thumbnail": "/art/cat/collection/moon-pajamas.png",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "honey-raincoat",
+      "name": "蜂蜜雨衣",
+      "description": "蜂蜜黃連帽雨衣，配有大口袋、按扣和防雨帽緣。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/honey-raincoat.glb",
+      "thumbnail": "/art/cat/collection/honey-raincoat.png",
+      "hideBody": [
+        "torso"
+      ],
+      "coversHead": true
+    },
+    {
+      "id": "sage-raincoat",
+      "name": "鼠尾草雨衣",
+      "description": "鼠尾草綠連帽雨衣，配有淺色反光帽緣與口袋。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/sage-raincoat.glb",
+      "thumbnail": "/art/cat/collection/sage-raincoat.png",
+      "hideBody": [
+        "torso"
+      ],
+      "coversHead": true
+    },
+    {
+      "id": "navy-sailor",
+      "name": "海軍藍水手服",
+      "description": "奶油白水手上衣、雙線翻領、紅領巾和深藍短褲。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 500,
+      "model": "/art/cat/collection/navy-sailor.glb",
+      "thumbnail": "/art/cat/collection/navy-sailor.png",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "coral-sailor",
+      "name": "珊瑚紅水手服",
+      "description": "奶油白水手上衣、珊瑚紅翻領、森林綠領巾和紅色短褲。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 500,
+      "model": "/art/cat/collection/coral-sailor.glb",
+      "thumbnail": "/art/cat/collection/coral-sailor.png",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "moss-backpack",
+      "name": "森林小背包",
+      "description": "苔綠帆布雙肩包，附有金屬扣件、提把和前口袋。",
+      "slot": "back",
+      "mode": "rigid",
+      "price": 280,
+      "model": "/art/cat/collection/moss-backpack.glb",
+      "thumbnail": "/art/cat/collection/moss-backpack.png"
+    },
+    {
+      "id": "cream-backpack",
+      "name": "奶茶小背包",
+      "description": "奶茶色帆布雙肩包，搭配棕色背帶與鼠尾草綠底布。",
+      "slot": "back",
+      "mode": "rigid",
+      "price": 280,
+      "model": "/art/cat/collection/cream-backpack.glb",
+      "thumbnail": "/art/cat/collection/cream-backpack.png"
     }
-  ]
+  ],
+  "pending": [
+    {
+      "id": "climb-animation",
+      "status": "missing",
+      "needs": "跳台攀爬、落地和平台動作，階段一使用跳台前的招呼"
+    },
+    {
+      "id": "bed-entry-animation",
+      "status": "missing",
+      "needs": "上床和離床動作，階段一在睡窩前入睡"
+    },
+    {
+      "id": "more-furniture-variants",
+      "status": "missing",
+      "needs": "更多衣帽櫃、郵務收藏櫃、燈具、植物與玩具變體"
+    },
+    {
+      "id": "rug-variants",
+      "status": "missing",
+      "needs": "可販賣的獨立地毯款式，目前地毯是建築裝飾"
+    },
+    {
+      "id": "custom-furniture-animations",
+      "status": "missing",
+      "needs": "書櫃、衣櫃和玩具專用物件反應動畫"
+    }
+  ],
+  "house": {
+    "size": [
+      8,
+      7
+    ],
+    "runtimeSource": "src/game/cat/houseModels.ts",
+    "cottage": {
+      "generator": "cottageModel",
+      "status": "available",
+      "uses": "既有 Three.js Kit 與森林郵局材質"
+    },
+    "interior": {
+      "generator": "cabinShell",
+      "status": "available",
+      "includes": [
+        "牆板",
+        "木地板",
+        "窗框與窗簾",
+        "地毯",
+        "掛畫",
+        "盆栽"
+      ]
+    },
+    "products": [
+      {
+        "id": "moss-bed",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/moss-bed.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "honey-bed",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/honey-bed.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "postal-bowl",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/postal-bowl.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "rose-bowl",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/rose-bowl.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "yarn-toy",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/yarn-toy.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "berry-yarn",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/berry-yarn.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "climbing-tree",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/climbing-tree.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "linen-closet",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/linen-closet.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "postal-shelf",
+        "kind": "furniture",
+        "status": "available",
+        "thumbnail": "/art/cat/house/postal-shelf.png",
+        "generator": "furnitureModel"
+      },
+      {
+        "id": "cream-wall",
+        "kind": "surface",
+        "status": "available",
+        "thumbnail": "/art/cat/house/cream-wall.png",
+        "generator": "cabinShell"
+      },
+      {
+        "id": "sage-wall",
+        "kind": "surface",
+        "status": "available",
+        "thumbnail": "/art/cat/house/sage-wall.png",
+        "generator": "cabinShell"
+      },
+      {
+        "id": "oak-floor",
+        "kind": "surface",
+        "status": "available",
+        "thumbnail": "/art/cat/house/oak-floor.png",
+        "generator": "cabinShell"
+      },
+      {
+        "id": "walnut-floor",
+        "kind": "surface",
+        "status": "available",
+        "thumbnail": "/art/cat/house/walnut-floor.png",
+        "generator": "cabinShell"
+      },
+      {
+        "id": "cat-biscuits",
+        "kind": "supply",
+        "status": "available",
+        "thumbnail": "/art/cat/house/cat-biscuits.png",
+        "generator": "merchandiseModel"
+      },
+      {
+        "id": "sunny-delivery",
+        "kind": "bundle",
+        "status": "available",
+        "thumbnail": "/art/cat/house/sunny-delivery.png",
+        "generator": "house-merchandise.ts"
+      }
+    ]
+  }
 }

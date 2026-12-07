@@ -1,3 +1,5 @@
+import { HOUSE_BY_ID } from '../cat/houseCatalog';
+import { purchaseHouse } from '../cat/houseSave';
 /**
  * Game flow store. Holds the *committed* engine state and a separate HUD view that is
  * advanced by the presenter as it plays events, so goals never fill before the board
@@ -30,7 +32,7 @@ import type { Loadout } from '../cat/catalog';
 import { COINS_PER_MOVE, commitLook, purchase, type WardrobeSave } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
 
-export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat';
+export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat' | 'shop';
 export type Phase = 'idle' | 'resolving' | 'result';
 
 export interface PendingTurn {
@@ -94,6 +96,9 @@ export interface GameStore {
   lastStars: 1 | 2 | 3 | null;
   toggleSettings(open?: boolean): void;
   buyCatItem(id: string): boolean;
+  buyHouseItem(id: string): boolean;
+  placeHouseItem(id: string): boolean;
+  feedBiscuit(): boolean;
   saveCatLook(look: Loadout, name?: string): boolean;
   deleteCatLook(name: string): void;
 }
@@ -274,9 +279,39 @@ export const useGame = create<GameStore>((set, get) => {
   },
 
   buyCatItem(id) {
-    const result = purchase(get().save.wardrobe, id);
+    const result = purchase(get().save.wardrobe, id, get().save.completedLevelIds);
     if (!result) return false;
     updateWardrobe(result);
+    return true;
+  },
+
+  buyHouseItem(id) {
+    const current = get().save;
+    const product = HOUSE_BY_ID.get(id);
+    const changes = product && purchaseHouse(current.house, current.wardrobe, product, current.completedLevelIds);
+    if (!changes) return false;
+    const save = { ...current, ...changes };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+
+  placeHouseItem(id) {
+    const current = get().save;
+    const item = HOUSE_BY_ID.get(id);
+    if (!item || !('slot' in item) || !current.house.owned.includes(id)) return false;
+    const save = { ...current, house: { ...current.house, placed: { ...current.house.placed, [item.slot]: id } } };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+
+  feedBiscuit() {
+    const current = get().save;
+    if (current.house.supplies <= 0) return false;
+    const save = { ...current, house: { ...current.house, supplies: current.house.supplies - 1 } };
+    writeSave(save);
+    set({ save });
     return true;
   },
 

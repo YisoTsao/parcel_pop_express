@@ -377,9 +377,49 @@
 @media (max-width: 420px) { .select .node-label { width: 132px; } .select .node-name { font-size: 14px; } }
 .version.credits { line-height: 1.5; font-size: 11px; } .version.credits a { color: var(--postal-forest); }
 
-.menu-cat-room {
+[data-screen=home] .home-diorama { pointer-events: auto; }
+[data-screen=home] .frame { pointer-events: none; }
+.menu-forest-links {
   position: absolute;
   z-index: 2;
   top: max(18px, env(safe-area-inset-top));
-  right: calc(max(18px, env(safe-area-inset-right)) + 62px);
+  right: max(80px, calc(env(safe-area-inset-right) + 68px));
+  display: flex;
+  gap: 8px;
+}
+.menu-forest-links button {
+  min-height: 48px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 15px;
+  border-radius: 15px;
+  border: 2px solid #C4A378;
+  color: #305848;
+  background: var(--paper-grain), #FFF4DA;
+  box-shadow: inset 0 -3px #E8CC9A, 0 3px #9A764E;
+  font-weight: 900;
+}
+.menu-forest-links button:hover { background-color: #FFE7A4; }
+.app::after {
+  z-index: 15;
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  content: '';
+  background: #F9E9BF;
+  opacity: 0;
+}
+.app[data-cabin-door=leaving]::after { animation: cabin-close 235ms ease-in both; }
+.app[data-cabin-door=arriving]::after { animation: cabin-open 400ms ease-out both; }
+@keyframes cabin-close { to { opacity: 1; } }
+@keyframes cabin-open { from { opacity: 1; } }
+@media (max-aspect-ratio: 4/5) {
+  .menu-forest-links { right: max(73px, calc(env(safe-area-inset-right) + 65px)); }
+  .menu-forest-links button { padding-inline: 10px; font-size: 13px; }
+  .menu-forest-links button svg { width: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .app[data-cabin-door]::after { animation: none; }
 }

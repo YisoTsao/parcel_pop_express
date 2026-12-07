@@ -85,3 +85,19 @@ it('ships every catalog asset and all master clips, sockets and lowered idle arm
   const idle = header.animations.find((clip: { name: string }) => clip.name === 'Idle');
   expect(idle.channels).toContainEqual(expect.objectContaining({ target: { node: names.indexOf('UpperArm_L'), path: 'rotation' } }));
 });
+
+it('finds collision-free paths between the spawn and every furniture anchor', async () => {
+  const { housePath, walkableSegment } = await import('../../src/game/cat/housePath');
+  const { SPAWN, ROOMS } = await import('../../src/game/cat/houseCatalog');
+  const anchors = Object.values(ROOMS).map(room => room.anchor);
+  for (const from of [SPAWN, ...anchors]) for (const to of anchors) {
+    const path = housePath(from, to);
+    expect(path).not.toBeNull();
+    expect(path!.at(-1)).toEqual(to);
+    let previous = from;
+    for (const waypoint of path!) {
+      expect(walkableSegment(previous, waypoint)).toBe(true);
+      previous = waypoint;
+    }
+  }
+});

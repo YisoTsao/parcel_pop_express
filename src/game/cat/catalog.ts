@@ -13,11 +13,11 @@ export const SLOT_LABELS = {
 
 export type Slot = keyof typeof SLOT_LABELS;
 export type Loadout = Partial<Record<Slot, string>>;
-type ItemInfo = { id: string; name: string; description: string; price: number; thumbnail?: string };
+type ItemInfo = { id: string; name: string; description: string; price: number; thumbnail?: string; unlock?: number; tint?: string };
 export type Item = ItemInfo & (
-  | { mode: 'rigid'; slot: keyof typeof SOCKETS; model: string; position?: number[]; rotation?: number[]; scale?: number; tint?: string }
-  | { mode: 'skinned'; slot: 'outfit'; model: string; hideBody?: (keyof typeof CHARACTER.bodyMasks)[] }
-  | { mode: 'material'; slot: 'fur'; map?: string; tint?: string }
+  | { mode: 'rigid'; slot: keyof typeof SOCKETS; model: string; position?: number[]; rotation?: number[]; scale?: number }
+  | { mode: 'skinned'; slot: 'outfit'; model: string; coversHead?: boolean; hideBody?: (keyof typeof CHARACTER.bodyMasks)[] }
+  | { mode: 'material'; slot: 'fur'; map?: string }
 );
 
 function validateItem(raw: (typeof manifest.items)[number]): Item {
