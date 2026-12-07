@@ -20,6 +20,7 @@ export function HomeScreen() {
   return (
     <div className="screen menu">
       <PostalIconButton icon="gear" label="設定" className="menu-settings" onClick={() => toggleSettings(true)} />
+      <PostalIconButton icon="paw" label="貓咪小屋" className="menu-cat-room" onClick={() => goto('cat')} />
       <section className="signboard" aria-label="轉轉物流局 主選單">
         <span className="sign-rope l" aria-hidden />
         <span className="sign-rope r" aria-hidden />

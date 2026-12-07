@@ -1,0 +1,71 @@
+.frame:has(.cat-room) { max-width: 1120px; }
+.cat-room { overflow: auto; padding: clamp(10px, 3vw, 30px) 2px 16px; gap: 16px; }
+.cat-top { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.cat-top h1 { margin: 0; font-size: clamp(24px, 5vw, 36px); color: var(--postal-forest); }
+.cat-wallet {
+  margin-left: auto; padding: 9px 15px; font-family: var(--kit-num); font-weight: 800;
+  border: 2px solid #c69648; border-radius: 20px; background: #fff0c9; color: #76501c;
+}
+.cat-wallet span { color: #a46c1a; margin-right: 3px; }
+.cat-room-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: clamp(12px, 3vw, 26px); min-height: 0; }
+.cat-showcase, .cat-panel {
+  min-width: 0; border: 2px solid #bc986c; border-radius: 22px; overflow: hidden;
+  background: var(--paper-grain), #fff4dc; box-shadow: 0 5px 0 #d3af80;
+}
+.cat-showcase { align-self: start; }
+.cat-window { height: clamp(290px, 58vh, 570px); position: relative; background: #d8e5c7; }
+.cat-portrait { height: 100%; display: grid; align-content: center; justify-items: center; color: var(--postal-forest); }
+.cat-portrait img { width: min(100%, 370px); height: auto; max-height: 38vh; object-fit: contain; }
+.cat-portrait span { padding: 4px 12px; border-radius: 12px; background: #fdf2da; }
+.cat-panel { align-self: start; }
+.cat-tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; padding: 8px; background: #e9d2a8; }
+.cat-room button:not(.kit-iconbtn), .cat-room select, .cat-room input {
+  min-height: 40px; min-width: 40px; padding: 5px 10px; color: var(--dark-cocoa); font: inherit; font-weight: 700;
+  border: 1px solid #ac8757; border-radius: 9px; background: #fffbeb;
+}
+.cat-room button:disabled { opacity: .55; cursor: default; }
+.cat-room .cat-tabs button[aria-pressed=true], .cat-room button.cat-primary:not(:disabled) {
+  color: #fffbeb; background: var(--postal-forest); border-color: var(--postal-forest);
+}
+.cat-panel-body { padding: 14px; }
+.cat-panel-title { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.cat-panel h2 { font-size: 19px; margin: 0 0 8px; color: var(--postal-forest); }
+.cat-products, .cat-equipped { list-style: none; padding: 0; display: grid; gap: 9px; }
+.cat-product { padding: 10px; border: 1px solid #d5bc8d; border-radius: 12px; background: #fff9e7; }
+.cat-product[data-selected=true] { border-color: #598364; background: #edf0d9; }
+.cat-product-info { display: flex; align-items: center; gap: 10px; }
+.cat-product-info img { flex: none; border-radius: 9px; background: #e1e8ce; object-fit: contain; }
+.cat-product h3 { font-size: 17px; margin: 1px 0; }
+.cat-product p { margin: 4px 0 8px; }
+.cat-product-actions { justify-content: end; }
+.cat-product small, .cat-product-actions span, .cat-hint { color: #675a41; font-size: 13px; }
+.cat-actions, .cat-product-actions, .cat-collection-form { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.cat-actions { padding: 9px; justify-content: center; }
+.cat-save { padding: 0; justify-content: flex-end; }
+.cat-hint { margin: 5px 0; }
+.cat-equipped li { display: flex; align-items: center; gap: 8px; }
+.cat-equipped li span { color: #62583f; }
+.cat-collection { border-top: 1px solid #d5bc8d; margin-top: 15px; padding-top: 12px; }
+.cat-collection-form input { flex: 1; min-width: 110px; }
+.cat-notice { margin: 0; min-height: 30px; padding: 0 14px 8px; color: var(--postal-forest); }
+.cat-preview-controls { position: absolute; right: 8px; bottom: 8px; display: flex; gap: 5px; }
+.cat-room .cat-preview-controls button { background: #fff8e8f2; }
+.cat-view { height: 100%; }
+.cat-view canvas { touch-action: none; cursor: grab; }
+.cat-view canvas:active { cursor: grabbing; }
+@media (max-width: 680px) {
+  .cat-room-layout { grid-template-columns: 1fr; min-height: unset; }
+  .cat-window { height: clamp(215px, 37vh, 360px); }
+}
+@media (min-width: 681px) {
+  .cat-panel-body { max-height: calc(100dvh - 198px); overflow: auto; }
+}
+.cat-showcase > .cat-actions {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+.cat-showcase > .cat-actions button { min-width: 0; padding-inline: 3px; white-space: nowrap; }
+.cat-preview-controls { top: 8px; bottom: auto; }
+@media (max-width: 340px) {
+  .cat-showcase > .cat-actions { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}

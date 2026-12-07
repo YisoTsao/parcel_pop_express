@@ -26,9 +26,11 @@ import { setHapticsEnabled } from '../../shared/haptics';
 import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
 
+import type { Loadout } from '../cat/catalog';
+import { COINS_PER_MOVE, commitLook, purchase, type WardrobeSave } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
 
-export type Screen = 'home' | 'select' | 'playing' | 'calendar';
+export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat';
 export type Phase = 'idle' | 'resolving' | 'result';
 
 export interface PendingTurn {
@@ -91,6 +93,9 @@ export interface GameStore {
   /** Stars earned by the last win (display only). */
   lastStars: 1 | 2 | 3 | null;
   toggleSettings(open?: boolean): void;
+  buyCatItem(id: string): boolean;
+  saveCatLook(look: Loadout, name?: string): boolean;
+  deleteCatLook(name: string): void;
 }
 
 function hudFrom(s: GameState): HudView {
@@ -123,6 +128,11 @@ export const useGame = create<GameStore>((set, get) => {
       showSettings: false,
       selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
     });
+  };
+  const updateWardrobe = (wardrobe: WardrobeSave) => {
+    const save = { ...get().save, wardrobe };
+    writeSave(save);
+    set({ save });
   };
   return {
   previous: null,
@@ -235,7 +245,9 @@ export const useGame = create<GameStore>((set, get) => {
       lastStars = starsFor(game.moveLimit, game.remainingMoves);
       const key = starKey(game.levelId, daily);
       const best = Math.max(save.stars[key] ?? 0, lastStars) as 1 | 2 | 3;
-      nextSave = { ...save, stars: { ...save.stars, [key]: best } };
+      nextSave = { ...save, stars: { ...save.stars, [key]: best }, wardrobe: {
+        ...save.wardrobe, coins: Math.min(Number.MAX_SAFE_INTEGER, save.wardrobe.coins + game.remainingMoves * COINS_PER_MOVE),
+      } };
       if (daily) {
         if (!save.dailyDone.includes(daily)) nextSave.dailyDone = [...save.dailyDone, daily].slice(-60);
       } else if (!save.completedLevelIds.includes(game.levelId)) {
@@ -259,6 +271,25 @@ export const useGame = create<GameStore>((set, get) => {
     if (patch.haptics !== undefined) setHapticsEnabled(patch.haptics);
     writeSave(save);
     set({ save });
+  },
+
+  buyCatItem(id) {
+    const result = purchase(get().save.wardrobe, id);
+    if (!result) return false;
+    updateWardrobe(result);
+    return true;
+  },
+
+  saveCatLook(look, name) {
+    const result = commitLook(get().save.wardrobe, look, name);
+    if (!result) return false;
+    updateWardrobe(result);
+    return true;
+  },
+
+  deleteCatLook(name) {
+    const wardrobe = get().save.wardrobe;
+    updateWardrobe({ ...wardrobe, collection: wardrobe.collection.filter(look => look.name !== name) });
   },
 
   toggleSettings(open) {

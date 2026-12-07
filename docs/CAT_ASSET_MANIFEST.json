@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "sources": {
+    "body": "/art/orange-cat-origin.glb",
+    "legacyUniform": "/art/orange-cat.glb"
+  },
+  "cabin": {
+    "model": "/art/cat/cat-cabin.glb"
+  },
+  "character": {
+    "rig": "CAT_MASTER_RIG",
+    "model": "/art/cat/cat-master.glb",
+    "portrait": "/art/cat/cat-portrait.png",
+    "body": "CatBody",
+    "material": "CatFur",
+    "bodyMasks": {
+      "torso": 1,
+      "upperLegs": 2
+    }
+  },
+  "defaultLook": {
+    "head": "courier-cap",
+    "outfit": "post-office-apron"
+  },
+  "items": [
+    {
+      "id": "courier-cap",
+      "name": "森林郵務帽",
+      "description": "森林綠布帽，帽簷中央繡了一枚金色貓掌。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 0,
+      "model": "/art/cat/courier-cap.glb",
+      "thumbnail": "/art/cat/courier-cap.png"
+    },
+    {
+      "id": "delivery-parcel",
+      "name": "隨身郵包",
+      "description": "把熟悉的牛皮紙小包繫在背後。",
+      "slot": "back",
+      "mode": "rigid",
+      "price": 50,
+      "model": "/art/parcel.glb",
+      "position": [
+        0,
+        -0.079,
+        -0.074
+      ],
+      "rotation": [
+        0,
+        0.13,
+        0
+      ],
+      "scale": 0.205,
+      "thumbnail": "/art/cat/delivery-parcel.png",
+      "tint": "#C79461"
+    },
+    {
+      "id": "post-office-apron",
+      "name": "郵務工作圍裙",
+      "description": "森林綠工作圍裙，前面有放訂單的小口袋。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 0,
+      "model": "/art/cat/post-office-apron.glb",
+      "thumbnail": "/art/cat/post-office-apron.png"
+    },
+    {
+      "id": "caramel-tabby",
+      "name": "焦糖虎斑",
+      "description": "金棕色虎斑，保留橘貓原有的花紋。",
+      "slot": "fur",
+      "mode": "material",
+      "price": 70,
+      "map": "/art/cat/caramel-tabby.jpg",
+      "thumbnail": "/art/cat/caramel-tabby.png"
+    },
+    {
+      "id": "ginger-tabby",
+      "name": "蜜柑虎斑",
+      "description": "暖暖的蜜柑色，保留奶油色的臉頰和腳掌。",
+      "slot": "fur",
+      "mode": "material",
+      "price": 95,
+      "map": "/art/cat/ginger-tabby.jpg",
+      "thumbnail": "/art/cat/ginger-tabby.png"
+    }
+  ]
+}

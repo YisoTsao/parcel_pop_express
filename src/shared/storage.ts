@@ -1,3 +1,5 @@
+import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/cat/wardrobeSave';
+
 /** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
 export type Quality = 'low' | 'medium' | 'high' | '2d';
@@ -5,6 +7,7 @@ export type Stars = 1 | 2 | 3;
 
 export interface SaveData {
   schemaVersion: 1;
+  wardrobe: WardrobeSave;
   completedLevelIds: number[];
   lastLevelId: number;
   soundEnabled: boolean;
@@ -49,6 +52,7 @@ export function prefersReducedMotion(): boolean {
 export function defaultSave(): SaveData {
   return {
     schemaVersion: 1,
+    wardrobe: defaultWardrobe(),
     completedLevelIds: [],
     lastLevelId: 1,
     soundEnabled: true,
@@ -81,6 +85,7 @@ export function sanitize(raw: unknown): SaveData {
   if (o.schemaVersion !== 1) return d;
   return {
     schemaVersion: 1,
+    wardrobe: sanitizeWardrobe(o.wardrobe),
     completedLevelIds: Array.isArray(o.completedLevelIds)
       ? [...new Set(o.completedLevelIds.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_LEVEL_ID).map(migrateId))]
       : d.completedLevelIds,

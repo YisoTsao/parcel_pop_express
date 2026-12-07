@@ -376,3 +376,10 @@
 .select .node-num { font-weight: 700; }
 @media (max-width: 420px) { .select .node-label { width: 132px; } .select .node-name { font-size: 14px; } }
 .version.credits { line-height: 1.5; font-size: 11px; } .version.credits a { color: var(--postal-forest); }
+
+.menu-cat-room {
+  position: absolute;
+  z-index: 2;
+  top: max(18px, env(safe-area-inset-top));
+  right: calc(max(18px, env(safe-area-inset-right)) + 62px);
+}

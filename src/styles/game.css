@@ -156,7 +156,7 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 .daily-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; line-height: 1.2; }
 .daily-btn .daily-sub { font-size: 12px; font-weight: 600; opacity: 0.75; }
 
-/* victory: leftover moves → bonus coins (display only, no economy) */
+/* victory: leftover moves → wardrobe bonus coins */
 .move-bonus { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 6px 0 10px; font-weight: 800; font-size: 18px; }
 .move-bonus .mb-moves { color: var(--text); opacity: 0.8; }
 .move-bonus .mb-coins { color: #b7862a; display: inline-flex; align-items: center; gap: 4px; min-width: 84px; }

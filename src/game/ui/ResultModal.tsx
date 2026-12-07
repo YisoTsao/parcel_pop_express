@@ -6,9 +6,9 @@ import { GoalIcon, goalName } from './ParcelIcon';
 import { StarRow } from './Stars';
 import { GameModal, Icon, PostalStamp } from './kit';
 
-export const COINS_PER_MOVE = 10;
+import { COINS_PER_MOVE } from '../cat/wardrobeSave';
 
-/** Victory payoff: leftover moves turn into delivery-bonus coins, counted up one move at a time. Display only. */
+/** Victory payoff: leftover moves turn into delivery-bonus coins, counted up one move at a time. Credited when the winning turn is committed. */
 function MoveBonus({ left, instant }: { left: number; instant: boolean }) {
   const [n, setN] = useState(instant ? left : 0);
   useEffect(() => {

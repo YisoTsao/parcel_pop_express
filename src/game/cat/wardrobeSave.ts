@@ -1,0 +1,62 @@
+import { cleanLook, DEFAULT_LOOK, ITEMS_BY_ID, STARTER_ITEMS, type Loadout } from './catalog';
+
+export const COINS_PER_MOVE = 10;
+export const MAX_COLLECTION = 12;
+export const MAX_LOOK_NAME = 20;
+
+export interface SavedLook {
+  name: string;
+  slots: Loadout;
+}
+
+export interface WardrobeSave {
+  coins: number;
+  owned: string[];
+  equipped: Loadout;
+  collection: SavedLook[];
+}
+
+export function defaultWardrobe(): WardrobeSave {
+  return { coins: 120, owned: [...STARTER_ITEMS], equipped: DEFAULT_LOOK, collection: [] };
+}
+
+export function sanitizeWardrobe(input: unknown): WardrobeSave {
+  if (typeof input !== 'object' || input === null) return defaultWardrobe();
+  const raw = input as Record<string, unknown>;
+  const validOwned = Array.isArray(raw.owned) ? raw.owned.filter(
+    (id): id is string => typeof id === 'string' && ITEMS_BY_ID.has(id),
+  ) : [];
+  const owned = new Set([...STARTER_ITEMS, ...validOwned]);
+  const collection = new Map<string, SavedLook>();
+  if (Array.isArray(raw.collection)) {
+    for (const entry of raw.collection) {
+      if (!entry || typeof entry.name !== 'string' || !entry.name.trim()) continue;
+      const name = entry.name.trim().slice(0, MAX_LOOK_NAME);
+      collection.set(name, { name, slots: cleanLook(entry.slots, owned) });
+      if (collection.size === MAX_COLLECTION) break;
+    }
+  }
+  return {
+    coins: typeof raw.coins === 'number' && Number.isSafeInteger(raw.coins) && raw.coins >= 0 ? raw.coins : defaultWardrobe().coins,
+    owned: [...owned],
+    equipped: raw.equipped === undefined ? DEFAULT_LOOK : cleanLook(raw.equipped, owned),
+    collection: [...collection.values()],
+  };
+}
+
+export function purchase(wardrobe: WardrobeSave, id: string): WardrobeSave | null {
+  const item = ITEMS_BY_ID.get(id);
+  if (!item || wardrobe.owned.includes(id) || wardrobe.coins < item.price) return null;
+  return { ...wardrobe, coins: wardrobe.coins - item.price, owned: [...wardrobe.owned, id] };
+}
+
+export function commitLook(wardrobe: WardrobeSave, look: Loadout, name?: string): WardrobeSave | null {
+  const equipped = cleanLook(look, new Set(wardrobe.owned));
+  if (Object.values(equipped).length !== Object.values(look).length) return null;
+  if (name === undefined) return { ...wardrobe, equipped };
+  const trimmed = name.trim().slice(0, MAX_LOOK_NAME);
+  if (!trimmed) return null;
+  const collection = wardrobe.collection.filter(entry => entry.name !== trimmed);
+  if (collection.length >= MAX_COLLECTION) return null;
+  return { ...wardrobe, collection: [...collection, { name: trimmed, slots: equipped }] };
+}

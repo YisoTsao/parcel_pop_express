@@ -5,8 +5,11 @@ import * as THREE from 'three';
 import { Truck } from './props';
 import { COLORS, type Color } from '../engine';
 import { PARCEL_HEX } from '../../shared/parcelStyle';
+import { CHARACTER } from '../cat/catalog';
+import { CatCharacter } from '../cat/CatCharacter';
+import { useCatLook } from '../cat/useCatLook';
 import { useGame } from '../state/gameStore';
-import { CAT_HEIGHT, CAT_POSE, CAT_TAIL, CharacterController, GIRL_HEIGHT, GIRL_POSE, type CatState, type GirlState } from './characters';
+import { CAT_HEIGHT, CharacterController, GIRL_HEIGHT, GIRL_POSE, type GirlState } from './characters';
 import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, flowerClump, flowerPot, handCart, loadingShed, lampPost, mailbox, parcel, stonePath, wallLantern } from './kitbash';
 
 /**
@@ -79,7 +82,8 @@ function addWind(scene: THREE.Object3D, uTime: { value: number }): THREE.Materia
 function PostOffice() {
   const { scene } = useGLTF('/art/forest-exterior.glb', false, false);
   const girlGltf = useGLTF('/art/cute-girl.glb', false, false);
-  const catGltf = useGLTF('/art/orange-cat.glb', false, false);
+  const catGltf = useGLTF(CHARACTER.model, false, false);
+  const look = useGame(state => state.save.wardrobe.equipped);
   const reduced = useGame((s) => s.save.reducedMotion);
   const wind = useMemo(() => ({ value: 0 }), []);
 
@@ -157,7 +161,7 @@ function PostOffice() {
     const girl = new CharacterController<GirlState>(girlGltf.scene, { name: 'StationMaster', height: GIRL_HEIGHT * 0.78, pose: GIRL_POSE });
     girl.facing = girl.lookAt = 0.35;
     add(girl.root, -0.75, 0.1, 3.65, 0, root);
-    const cat = new CharacterController<CatState>(catGltf.scene, { name: 'CourierCat', height: CAT_HEIGHT * 0.8, pose: CAT_POSE, tail: CAT_TAIL });
+    const cat = new CatCharacter(catGltf, CAT_HEIGHT * 0.8);
     cat.facing = cat.lookAt = -0.35;
     add(cat.root, CAT_HOME.x, CAT_HOME.y, CAT_HOME.z, 0, root);
 
@@ -167,8 +171,9 @@ function PostOffice() {
     truck.root.scale.setScalar(1.15);
     add(truck.root, TRUCK_PARK_X, 0.1, LANE_Z, 0, root);
     return { kit, root, girl, cat, truck, mats };
-  }, [girlGltf.scene, catGltf.scene]);
+  }, [girlGltf.scene, catGltf]);
 
+  useCatLook(cast.cat, look);
   useEffect(() => {
     cast.girl.setReducedMotion(reduced);
     cast.cat.setReducedMotion(reduced);

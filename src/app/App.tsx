@@ -8,6 +8,7 @@ import { LevelSelect } from '../game/ui/LevelSelect';
 import { SettingsPanel } from '../game/ui/SettingsPanel';
 import { DailyCalendar } from '../game/ui/DailyCalendar';
 
+const CatRoom = lazy(() => import('../game/ui/CatRoom'));
 const HomeDiorama = lazy(() => import('../game/render3d/HomeDiorama'));
 
 export function App() {
@@ -29,6 +30,7 @@ export function App() {
         {screen === 'select' && <LevelSelect />}
         {screen === 'calendar' && <DailyCalendar />}
         {screen === 'playing' && <GameShell />}
+        {screen === 'cat' && <Suspense fallback={<p role="status">正在打開貓咪小屋…</p>}><CatRoom /></Suspense>}
       </div>
       <SettingsPanel />
     </div>

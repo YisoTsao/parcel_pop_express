@@ -2,12 +2,15 @@ import { Suspense, useEffect, useMemo, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { CHARACTER } from '../cat/catalog';
+import { CatCharacter } from '../cat/CatCharacter';
+import { useCatLook } from '../cat/useCatLook';
 import { useGame, type GameStore } from '../state/gameStore';
 import { useLayout } from './layoutStore';
 import { viewAspect } from './coords';
 import { FLOOR_Y } from './scenery';
 import { CAST_SCALE, StationSet, stationAnchors } from './stationSet';
-import { CAT_HEIGHT, CAT_POSE, CAT_TAIL, CharacterController, GIRL_HEIGHT, GIRL_POSE, type CatState, type GirlState } from './characters';
+import { CAT_HEIGHT, CharacterController, GIRL_HEIGHT, GIRL_POSE, type GirlState } from './characters';
 import { Kit, PAL, parcel } from './kitbash';
 import type { ChapterTheme } from '../../shared/theme';
 
@@ -17,7 +20,7 @@ const loadedOf = (s: GameStore) => s.hud?.progress.reduce((n, p) => n + Math.min
  * Event → reaction table (docs/CHARACTER_ANIMATION_SPEC.md §事件對照). Only reads store
  * snapshots; priorities/cooldowns live in CharacterController.
  */
-function useCastReactions(girl: CharacterController<GirlState> | null, cat: CharacterController<CatState>) {
+function useCastReactions(girl: CharacterController<GirlState> | null, cat: CatCharacter) {
   useEffect(() => {
     let idleT = 0;
     let lastPointAt = 0;
@@ -70,7 +73,8 @@ function useCastReactions(girl: CharacterController<GirlState> | null, cat: Char
 
 function StationCast({ W, H, aspect, reducedMotion }: { W: number; H: number; aspect: number; reducedMotion: boolean }) {
   const girlGltf = useGLTF('/art/cute-girl.glb', false, false);
-  const catGltf = useGLTF('/art/orange-cat.glb', false, false);
+  const catGltf = useGLTF(CHARACTER.model, false, false);
+  const look = useGame(state => state.save.wardrobe.equipped);
   const anchors = stationAnchors(W, H, aspect);
   const cast = useMemo(() => {
     const root = new THREE.Group();
@@ -85,21 +89,22 @@ function StationCast({ W, H, aspect, reducedMotion }: { W: number; H: number; as
       girl.root.position.set(anchors.girl.x, FLOOR_Y, anchors.girl.z);
       root.add(girl.root);
     }
-    const cat = new CharacterController<CatState>(catGltf.scene, { name: 'CourierCat', height: CAT_HEIGHT * scale, pose: CAT_POSE, tail: CAT_TAIL });
+    const cat = new CatCharacter(catGltf, CAT_HEIGHT * scale);
     cat.facing = anchors.cat.facing;
     cat.lookAt = anchors.cat.lookAt;
     cat.root.position.set(anchors.cat.x, FLOOR_Y, anchors.cat.z);
     // the parcel the cat hugs (moves with the body layer)
     const box = parcel(kit, 0.5, PAL.kraft);
-    box.position.set(0, CAT_HEIGHT * scale * 0.33, CAT_HEIGHT * scale * 0.2);
-    box.scale.setScalar(scale);
-    cat.attach(box);
+    box.position.set(0, -.19, .1);
+    box.scale.setScalar(1 / CAT_HEIGHT);
+    cat.attachParcel(box);
     root.add(cat.root);
     return { root, girl, cat, kit };
     // anchors are derived from W/H/aspect
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [girlGltf.scene, catGltf.scene, W, H, aspect]);
+  }, [girlGltf.scene, catGltf, W, H, aspect]);
 
+  useCatLook(cast.cat, look);
   useEffect(() => {
     cast.girl?.setReducedMotion(reducedMotion);
     cast.cat.setReducedMotion(reducedMotion);
