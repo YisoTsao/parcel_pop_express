@@ -121,7 +121,9 @@ def garment(name, style, palette, bounds):
         low, high = levels(a)
         z = lerp(low,high,t)
         ease = (.027 + .014*math.sin(math.pi*t)) * (1 - .73*coat.paw_clearance(a))
-        return torso(a,z,ease+extra), torso(a,z,-.014)
+        front = max(0,math.cos(a))**2
+        fitted_ease = lerp(.014,.005,pipeline.blend(.72,1,t))
+        return shapes.chest(a,z,lerp(ease,fitted_ease,front)+extra,bounds)
 
     def panel_point(x,z,extra=.009):
         a = x/.232
@@ -156,7 +158,12 @@ def garment(name, style, palette, bounds):
                 ripple=.015 * (1-v)**1.15 * (abs(math.sin(skirt_pleats*a/2))**.40)
             ease = (.043*(1-v)+.017 * v)*(1-.93*side) + ripple*(1-.85*side)
             # Samples near the hem pick up the master pelvis-to-thigh weight transition.
-            point = torso(a, z, ease + extra)
+            # Tuck the skirt under the fitted front of the jacket while keeping the pleated hem free.
+            jacket_hem = levels(a)[0]
+            tucked = pipeline.blend(jacket_hem - .035, jacket_hem + .004, z) * max(0,math.cos(a))**2
+            original = torso(a,z,ease+extra)
+            fitted, _ = shapes.chest(a,z,.007+extra,bounds)
+            point = original.lerp(fitted,tucked)
             point.x *= 1 - .11 * side * (1 - .45 * v)
             return point, torso(a,z, -.009)
         def skirt_sample(u,v,e):
@@ -186,7 +193,8 @@ def garment(name, style, palette, bounds):
             def collar(u,v,extra):
                 a=side*lerp(.025+.47*v,2.85,u)
                 z=lerp(.401+.093*math.sin(u*math.pi)-.051*u**5,.549,v)
-                return torso(a,z,.039+extra),torso(a,z,-.012)
+                ease=lerp(.033,.013,pipeline.blend(.65,1,v)*max(0,math.cos(a))**2)
+                return shapes.chest(a,z,ease+extra,bounds)
             part(s,36,10,collar,SECONDARY,.007)
             for start in (.09,.23):
                 part(s,36,2,lambda u,v,e,start=start: collar(u,start+.05*v,e+.003),EDGE,0)

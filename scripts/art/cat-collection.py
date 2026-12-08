@@ -59,6 +59,19 @@ def torso(angle, z, ease=0):
                    -.073 - math.copysign(abs(cosine) ** exponent, cosine) * ((front if cosine >= 0 else back) + ease), z))
 
 
+def chest(angle, height, ease, bounds):
+    """Fit the front panel to the body and blend into the shoulder pattern."""
+    pattern = torso(angle, height)
+    front = abs(math.remainder(angle, TAU))
+    fitted = 1 - pipeline.blend(.78, 1.17, front)
+    if fitted:
+        ray = Vector((math.sin(angle), -math.cos(angle), 0))
+        hit, _, _, _ = bounds.ray_cast(Vector((0, -.073, height)), ray, .32)
+        if hit is not None:
+            pattern = pattern.lerp(hit, fitted)
+    return pattern + torso(angle, height, ease) - torso(angle, height), pattern
+
+
 def radial(height, angle, ease, bvh, anchor, style):
     if style == "arm":
         ray = Vector((0, -math.cos(angle), math.sin(angle)))
@@ -114,6 +127,10 @@ def outfit(name, colors, kind, bvh):
         hem = bottom + (.08 if kind == "rain" else .05) * max(0, -math.cos(a)) ** 5
         collar = .55 - .033 * max(0, math.cos(a)) ** 4
         z = lerp(hem, collar, v)
+        if kind == "sailor":
+            front = max(0, math.cos(a)) ** 2
+            ease = .013 - front * lerp(.002, .009, pipeline.blend(.76, 1, v))
+            return chest(a, z, ease + extra, bvh)
         return torso(a, z, .013 + extra), torso(a, z, -.012)
 
     part(surface, 64, 20, shirt, 0)
@@ -172,7 +189,7 @@ def outfit(name, colors, kind, bvh):
             pocket(surface, a, .304, .43, .068, 4, 2)
         hood(surface)
     if kind == "sailor":
-        sailor_collar(surface)
+        sailor_collar(surface, bvh)
     return surface.mesh(name), surface.samples
 
 
@@ -185,25 +202,26 @@ def pocket(surface, angle, low, width, height, color, trim):
     part(surface, 10, 2, lambda u, v, e: cloth(u, .82 + v * .18, e + .004), trim, 0)
 
 
-def sailor_collar(surface):
+def sailor_collar(surface, bounds):
     for side in (-1, 1):
         def flap(u, v, extra):
             u = 1 - u if side == -1 else u
             a = side * lerp(.015 + .63 * v, 2.83, u)
             z = lerp(.412 + .115 * math.sin(u * math.pi) - .077 * u**5, .546, v)
-            return torso(a, z, .029 + extra), torso(a, z, -.016)
+            ease = lerp(.024, .013, pipeline.blend(.67, 1, v) * max(0, math.cos(a)) ** 2)
+            return chest(a, z, ease + extra, bounds)
         part(surface, 35, 10, flap, 1)
         for low, high in ((.06, .135), (.22, .27)):
             part(surface, 35, 2, lambda u, v, e: flap(u, lerp(low, high, v), e + .003), 4, 0)
     z = .42
-    center = torso(0, z, .042)
+    center, skin = chest(0, z, .036, bounds)
     for side in (-1, 1):
         for outline in [
             [(0,0),(.043,.024),(.05,-.002),(.021,-.009)],
             [(0,0),(.012,-.048),(.029,-.038),(.017,-.012)],
         ]:
-            petal(surface, center, [center + Vector((side * x, -.005, dz)) for x, dz in outline], torso(0, z, -.01), 3)
-    button(surface, center + Vector((0, -.009, 0)), .012, torso(0, z, -.01), 3)
+            petal(surface, center, [center + Vector((side * x, -.005, dz)) for x, dz in outline], skin, 3)
+    button(surface, center + Vector((0, -.009, 0)), .012, skin, 3)
 
 
 HOOD_PROFILE = [

@@ -41,15 +41,6 @@ export async function renderMerchandise(collectionOnly = false, only: string[] =
       });
       catalog.set(id, scene);
     }
-    if (!only.length) {
-      const bundle = new T.Group();
-      const cap = catalog.get('honey-cap')!.clone(true);
-      cap.position.set(-.17, .55, 0);
-      const apron = catalog.get('honey-apron')!.clone(true);
-      apron.position.set(.12, -.12, 0);
-      bundle.add(cap, apron);
-      catalog.set('sunny-delivery', bundle);
-    }
   }
   const collectionIds = new Set<string>();
   for (const item of ITEMS) {
@@ -69,12 +60,53 @@ export async function renderMerchandise(collectionOnly = false, only: string[] =
     const backpack = id.endsWith('-backpack');
     const cam = new T.OrthographicCamera(-size * 256 / 224, size * 256 / 224, size, -size, .001, 30);
     const direction = collectionIds.has(id) ? new T.Vector3(.48, .41, backpack ? -1.4 : 1.4) :
-      new T.Vector3(id === 'sunny-delivery' ? .3 : .62, .55, 1.4);
+      new T.Vector3(.62, .55, 1.4);
     cam.position.copy(center).addScaledVector(direction, size * 3.5);
     cam.lookAt(center);
     light.position.set(3, 6, backpack ? -5 : 5);
     renderer.render(world, cam);
     png[id] = renderer.domElement.toDataURL('image/png').split(',')[1]!;
+  }
+  if (!collectionOnly) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 360;
+    const context = canvas.getContext('2d', { willReadFrequently: true })!;
+    for (const bundle of HOUSE_PRODUCTS) {
+      if (bundle.kind !== 'bundle' || (only.length && !only.includes(bundle.id))) continue;
+      const [hat, outfit] = await Promise.all(bundle.contains.map(async id => {
+        const image = new Image();
+        image.src = ITEMS_BY_ID.get(id)!.thumbnail!;
+        await image.decode();
+        return image;
+      }));
+      context.clearRect(0, 0, 360, 360);
+      drawPiece(hat!, 25, 100, 208);
+      drawPiece(outfit!, 139, 191, 241);
+      png[bundle.id] = canvas.toDataURL('image/png').split(',')[1]!;
+    }
+
+    function drawPiece(image: HTMLImageElement, top: number, height: number, maxWidth: number) {
+      const source = document.createElement('canvas');
+      source.width = image.naturalWidth;
+      source.height = image.naturalHeight;
+      const pixels = source.getContext('2d', { willReadFrequently: true })!;
+      pixels.drawImage(image, 0, 0);
+      const { data } = pixels.getImageData(0, 0, source.width, source.height);
+      let left = source.width, right = 0, low = source.height, high = 0;
+      for (let y = 0; y < source.height; y++) {
+        for (let x = 0; x < source.width; x++) {
+          if (data[(y * source.width + x) * 4 + 3]! < 8) continue;
+          left = Math.min(left, x);
+          right = Math.max(right, x);
+          low = Math.min(low, y);
+          high = Math.max(high, y);
+        }
+      }
+      const width = right - left + 1, contentHeight = high - low + 1;
+      const scale = Math.min(height / contentHeight, maxWidth / width);
+      context.drawImage(image, left, low, width, contentHeight, (360 - width * scale) / 2,
+        top + (height - contentHeight * scale) / 2, width * scale, contentHeight * scale);
+    }
   }
   renderer.dispose();
   kit.dispose();

@@ -12,27 +12,32 @@ async function capture(page: Page, name: string) {
   await page.screenshot({ path: `${evidence}/${name}.png`, scale: 'css', animations: 'disabled', timeout: 25_000 });
 }
 
-test('shop unlocks, stock, furniture and wardrobe persist with the same wallet', async ({ page }) => {
+test('shop unlocks, furniture and two-piece outfits persist with the same wallet', async ({ page }) => {
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-      schemaVersion: 1, graphicsQuality: '2d', completedLevelIds: [1], wardrobe: { coins: 350 },
+      schemaVersion: 1, graphicsQuality: '2d', completedLevelIds: [1], wardrobe: {
+        coins: 350,
+        owned: ['forest-post-shoes'],
+        equipped: { head: 'courier-cap', outfit: 'post-office-apron', shoes: 'forest-post-shoes' },
+      },
     }));
   }, saveKey);
   await page.goto('/');
   await page.getByRole('button', { name: '森林百貨', exact: true }).click();
+  await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: '森林郵務鞋' })).toBeVisible();
   await page.getByRole('button', { name: '配件', exact: true }).click();
   await expect(page.getByRole('button', { name: '購買圓框眼鏡，60 金幣' })).toBeDisabled();
   await page.getByRole('button', { name: '試穿隨身郵包', exact: true }).click();
   await expect(page.getByRole('button', { name: '儲存裝備' })).toBeDisabled();
   await page.getByRole('button', { name: '購買隨身郵包，50 金幣' }).click();
   await page.getByRole('button', { name: '套裝', exact: true }).click();
-  await page.getByRole('button', { name: '購買蜂蜜郵差套裝，85 金幣' }).click();
+  await page.getByRole('button', { name: '購買蜂蜜郵差套裝，55 金幣' }).click();
+  await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: /鞋/ })).toHaveCount(0);
   await page.getByRole('button', { name: '儲存裝備' }).click();
 
-  await page.getByRole('button', { name: '消耗品', exact: true }).click();
-  for (let i = 0; i < 5; i++) await page.getByRole('button', { name: '購買貓掌餅乾，15 金幣' }).click();
-  await expect(page.getByText('已售完')).toBeVisible();
-  await expect(page.getByRole('button', { name: '購買貓掌餅乾，15 金幣' })).toBeDisabled();
+  await page.getByRole('button', { name: '全部', exact: true }).click();
+  await expect(page.getByRole('navigation', { name: '商品分類' }).getByRole('button', { name: /^(玩具|消耗品|鞋子)$/ })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /^(預覽|試穿).*(毛線球|餅乾|鞋|靴)/ })).toHaveCount(0);
 
   await page.getByRole('button', { name: '家具', exact: true }).click();
   await page.getByRole('button', { name: '預覽蜂蜜睡窩', exact: true }).click();
@@ -42,11 +47,10 @@ test('shop unlocks, stock, furniture and wardrobe persist with the same wallet',
   await page.getByText('套裝收藏').click();
   await page.getByRole('textbox', { name: '套裝名稱' }).fill('出門配送');
   await page.getByRole('button', { name: '收藏目前造型' }).click();
-  await expect(page.getByLabel('85 金幣')).toBeVisible();
+  await expect(page.getByLabel('190 金幣')).toBeVisible();
 
   await page.reload();
   await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
-  await expect(page.getByRole('button', { name: '餵食餅乾 · 5' })).toBeVisible();
   await page.getByRole('button', { name: '布置模式', exact: true }).click();
   await expect(page.getByRole('button', { name: '布置蜂蜜睡窩', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '換裝模式', exact: true }).click();
@@ -296,7 +300,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   expect(errors).toEqual([]);
 });
 
-test('V2 shop uses distinct previews for furniture, finishes, toys and supplies', async ({ page }) => {
+test('V2 shop uses distinct previews for furniture, finishes and clothing', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
     schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true,
   })), saveKey);
@@ -305,8 +309,6 @@ test('V2 shop uses distinct previews for furniture, finishes, toys and supplies'
   for (const [category, item, preview] of [
     ['家具', '蜂蜜睡窩', '貓咪小屋 3D 場景'],
     ['壁紙地板', '暖色胡桃木', '貓咪小屋 3D 場景'],
-    ['玩具', '莓果毛線球', '商品 3D 預覽'],
-    ['消耗品', '貓掌餅乾', '商品 3D 預覽'],
     ['家具', '亞麻吊燈', '貓咪小屋 3D 場景'],
   ]) {
     await page.getByRole('button', { name: category, exact: true }).click();

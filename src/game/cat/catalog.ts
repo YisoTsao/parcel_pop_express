@@ -46,8 +46,8 @@ export const ITEMS_BY_ID = new Map(ITEMS.map(item => [item.id, item]));
 if (ITEMS_BY_ID.size !== ITEMS.length) throw new Error('Duplicate cat catalog id');
 for (const set of manifest.outfitSets) {
   const slots = new Set(set.contains.map(id => ITEMS_BY_ID.get(id)?.slot));
-  if (set.contains.length !== 3 || !slots.has('head') || !slots.has('outfit') || !slots.has('shoes')) {
-    throw new Error(`Outfit set ${set.id} must contain a hat, outfit and shoes`);
+  if (set.contains.length !== 2 || !slots.has('head') || !slots.has('outfit')) {
+    throw new Error(`Outfit set ${set.id} must contain a hat and outfit`);
   }
 }
 

@@ -26,12 +26,9 @@ const MODE_ART: Partial<Record<Mode, string>> = { shop: 'shop', decorate: 'decor
 const CATEGORY_ART: Partial<Record<ShopCategory, string>> = {
   clothes: '/art/cat/collection/navy-sailor.png',
   headwear: '/art/cat/courier-cap.png',
-  shoes: '/art/cat/collection/forest-post-shoes.webp',
   accessories: '/art/cat/collection/cream-backpack.png',
   furniture: '/art/ui/icons/furniture.webp',
-  toys: houseThumbnail('yarn-toy'),
   surfaces: '/art/ui/icons/wallpaper.webp',
-  supplies: houseThumbnail('cat-biscuits'),
   sets: houseThumbnail('sunny-delivery'),
 };
 const FURNITURE_FILTERS = [
@@ -41,7 +38,7 @@ const FURNITURE_FILTERS = [
 ] as const;
 const SHOP_FEATURED = new Map([
   'navy-sailor', 'post-office-apron', 'honey-raincoat', 'courier-cap',
-  'cream-backpack', 'climbing-tree', 'sage-wall', 'yarn-toy',
+  'cream-backpack', 'climbing-tree', 'sage-wall',
 ].map((id, order) => [id, order]));
 const CLOTHING_FEATURED = new Map([
   'pleated-sailor', 'academy-blazer', 'sakura-kimono',
@@ -103,8 +100,8 @@ function Product({ thumbnail, name, description, selected, highlight = selected,
   </li>;
 }
 
-const itemCategory = (item: Item): ShopCategory =>
-  item.slot === 'head' ? 'headwear' : item.slot === 'outfit' ? 'clothes' : item.slot === 'shoes' ? 'shoes' : 'accessories';
+const itemCategory = (item: Item): ShopCategory | undefined =>
+  item.slot === 'head' ? 'headwear' : item.slot === 'outfit' ? 'clothes' : item.slot === 'shoes' ? undefined : 'accessories';
 const debugEnabled = import.meta.env.DEV && new URLSearchParams(window.location.search).has('catDebug');
 
 const MOODS: Record<HouseStatus, string> = {
@@ -144,17 +141,16 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const onAssetError = useCallback(() => setPreviewError(true), []);
   const show3d = graphicsQuality !== '2d' && hasWebGL();
   const unowned = Object.values(draft).some(id => !wardrobe.owned.includes(id));
-  const merchandise = furnishing?.kind === 'supply' || (furnishing?.kind === 'furniture' && slotOf(furnishing.id) === 'play') ? furnishing.id : undefined;
-  const fitting = mode === 'wardrobe' || (mode === 'shop' && (!furnishing || !!merchandise));
+  const fitting = mode === 'wardrobe' || (mode === 'shop' && !furnishing);
   const shown = furnishing?.kind === 'surface' ? { ...house.placed, [furnishing.slot]: furnishing.id } : house.placed;
   const shopLayout = useMemo(() => {
-    if (mode !== 'shop' || furnishing?.kind !== 'furniture' || merchandise) return house.layout;
+    if (mode !== 'shop' || furnishing?.kind !== 'furniture') return house.layout;
     const initial: FurnitureInstance = { id: 'shop-preview', productId: furnishing.id, turn: 0, position: preferredPosition(furnishing.id) };
     const placement = availablePosition(initial, house.layout);
     if (placement) return [...house.layout, placement];
     const matching = house.layout.find(item => slotOf(item.productId) === slotOf(furnishing.id));
     return matching ? house.layout.map(item => item === matching ? { ...item, productId: furnishing.id } : item) : [initial];
-  }, [furnishing, house.layout, merchandise, mode]);
+  }, [furnishing, house.layout, mode]);
   const layout = mode === 'decorate' ? editor.layout : shopLayout;
   const onSurface = editor.candidate && furnitureDefinition(editor.candidate.productId)?.type === 'Surface';
   const leaveAllowed = () => {
@@ -221,6 +217,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     setFurnishing(product.kind === 'bundle' ? null : product);
     if (product.kind === 'bundle') setDraft(before => {
       const next = { ...before };
+      delete next.shoes;
       for (const id of product.contains) {
         const item = ITEMS_BY_ID.get(id);
         if (item) next[item.slot] = id;
@@ -228,11 +225,16 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
       return next;
     });
   };
-  const catalogItems = ITEMS.filter(item => mode === 'wardrobe'
-    ? wardrobe.owned.includes(item.id) && (filter === 'all' || filter === item.slot)
-    : mode === 'shop' && (category === 'all' || category === itemCategory(item)));
+  const catalogItems = ITEMS.filter(item => {
+    if (mode === 'wardrobe') return wardrobe.owned.includes(item.id) && (filter === 'all' || filter === item.slot);
+    const group = itemCategory(item);
+    return mode === 'shop' && group !== undefined && (category === 'all' || category === group);
+  });
   const houseItems = HOUSE_PRODUCTS.filter(product => {
-    if (mode === 'shop') return category === 'all' || category === houseCategory(product);
+    if (mode === 'shop') {
+      const group = houseCategory(product);
+      return group !== undefined && (category === 'all' || category === group);
+    }
     if (mode !== 'decorate' || !isHouseOwned(product, house, wardrobe)) return false;
     if (product.kind === 'surface') return furnitureFilter === 'all' || furnitureFilter === 'surface';
     return product.kind === 'furniture' && (furnitureFilter === 'all' || furnitureFilter === furnitureDefinition(product.id)?.type);
@@ -276,7 +278,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
           {show3d ? <PreviewBoundary>
             <Suspense fallback={<Portrait label="正在載入 3D 場景…" />}>
               <CatPreview look={mode === 'life' || mode === 'decorate' ? wardrobe.equipped : draft} studio={fitting} life={mode === 'life'}
-                furniture={shown} merchandise={merchandise} selected={selected} request={request} layout={layout}
+                furniture={shown} selected={selected} request={request} layout={layout}
                 edit={mode === 'decorate' ? editor : undefined} showGrid={showGrid} photo={photo} onPhoto={() => setPhoto(value => !value)}
                 onStatus={reportStatus} onFurniture={interact} onCat={() => {
                   setSelected(null);
@@ -375,7 +377,8 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             </nav>}
             {mode === 'wardrobe' && <select aria-label="依裝備部位篩選" value={filter} onChange={event => setFilter(event.target.value as Slot | 'all')}>
               <option value="all">所有部位</option>
-              {(Object.entries(SLOT_LABELS) as [Slot, string][]).filter(([slot]) => ITEMS.some(item => item.slot === slot))
+              {(Object.entries(SLOT_LABELS) as [Slot, string][]).filter(([slot]) =>
+                ITEMS.some(item => item.slot === slot && (slot !== 'shoes' || wardrobe.owned.includes(item.id))))
                 .map(([slot, label]) => <option key={slot} value={slot}>{label}</option>)}
             </select>}
             {mode === 'decorate' && <nav className="cat-filters" aria-label="倉庫分類">
@@ -409,12 +412,11 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 const inRoom = furniture ? countPlaced(layout, product.id) : 0;
                 const active = mode === 'decorate' ? furniture ? inRoom > 0 :
                   product.kind === 'surface' && house.placed[product.slot] === product.id : furnishing?.id === product.id;
-                const stock = product.kind === 'supply' ? product.stock - house.biscuitsSold : undefined;
                 const buyable = mode === 'shop' && (furniture || !owned);
                 return <Product key={product.id} name={product.name} description={product.description} thumbnail={houseThumbnail(product.id)}
                   selected={active} highlight={mode === 'decorate' ? editor.candidate?.productId === product.id : active}
-                  owned={owned} tag={locked(product.unlock) ? `第 ${product.unlock} 關解鎖` : stock !== undefined ?
-                    stock > 0 ? `庫存 ${stock}` : '已售完' : furniture ? `倉庫 ${total - inRoom} · 房內 ${inRoom}` : owned && mode === 'shop' ? '已擁有' : undefined}
+                  owned={owned} tag={locked(product.unlock) ? `第 ${product.unlock} 關解鎖` :
+                    furniture ? `倉庫 ${total - inRoom} · 房內 ${inRoom}` : owned && mode === 'shop' ? '已擁有' : undefined}
                   actionLabel={`${mode === 'decorate' ? '布置' : '預覽'}${product.name}`} actionText="布置"
                   onAction={() => {
                     if (mode !== 'decorate') previewHouse(product);
@@ -427,7 +429,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                       setNotice(`已套用${product.name}`);
                     }
                   }}
-                  buy={!buyable ? undefined : { price: product.price, disabled: locked(product.unlock) || stock === 0 ||
+                  buy={!buyable ? undefined : { price: product.price, disabled: locked(product.unlock) ||
                     (furniture && total >= MAX_STOCK) || wardrobe.coins < product.price, run: () => {
                       if (buyHouseItem(product.id)) {
                         previewHouse(product);
@@ -459,7 +461,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
               <div><strong>{showProductDetail.name}</strong><p>{showProductDetail.description}</p></div>
             </div>}
             {panelStatus && <p className="cat-notice" role="status">{panelStatus}</p>}
-            {fitting && !merchandise && <div className="cat-actions">
+            {fitting && <div className="cat-actions">
               <button type="button" onClick={() => { setDraft(DEFAULT_LOOK); setPreviewError(false); setNotice('已還原預設預覽'); }}>還原預設</button>
               <button type="button" className="cat-primary" disabled={unowned || previewError} onClick={() => {
                 if (saveCatLook(draft)) setNotice('裝備已儲存');

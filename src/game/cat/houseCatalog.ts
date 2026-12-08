@@ -14,10 +14,9 @@ export const ROOMS: Record<FurnitureSlot, { label: string; position: Point; size
 export const FURNITURE_SLOTS = Object.keys(ROOMS) as FurnitureSlot[];
 export const SPAWN: Point = [.15, .7];
 
-export type ShopCategory = 'clothes' | 'headwear' | 'shoes' | 'accessories' | 'furniture' | 'toys' | 'supplies' | 'surfaces' | 'sets';
+export type ShopCategory = 'clothes' | 'headwear' | 'accessories' | 'furniture' | 'surfaces' | 'sets';
 export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
-  clothes: '服裝', headwear: '帽子', shoes: '鞋子', accessories: '配件', furniture: '家具', toys: '玩具',
-  supplies: '消耗品', surfaces: '壁紙地板', sets: '套裝',
+  clothes: '服裝', headwear: '帽子', accessories: '配件', furniture: '家具', surfaces: '壁紙地板', sets: '套裝',
 };
 
 type HouseProduct = { id: string; name: string; description: string; price: number; unlock?: number } & (
@@ -54,10 +53,10 @@ export const HOUSE_BY_ID = new Map(HOUSE_PRODUCTS.map(product => [product.id, pr
 export const DEFAULT_FURNITURE = Object.fromEntries(HOUSE_PRODUCTS.flatMap(p =>
   (p.kind === 'surface' || p.kind === 'furniture') && p.price === 0 ? [[p.slot, p.id]] : [],
 )) as Record<FurnitureSlot | 'wall' | 'floor', string>;
-export const houseCategory = (p: HouseProduct): ShopCategory => {
+export const houseCategory = (p: HouseProduct): ShopCategory | undefined => {
   if (p.kind === 'surface') return 'surfaces';
   if (p.kind === 'bundle') return 'sets';
-  if (p.kind === 'supply') return 'supplies';
-  return p.slot === 'play' && p.placement !== 'Rug' ? 'toys' : 'furniture';
+  if (p.kind === 'supply' || (p.slot === 'play' && !p.placement)) return undefined;
+  return 'furniture';
 };
 export const houseThumbnail = (id: string) => '/art/cat/house/' + id + '.png';

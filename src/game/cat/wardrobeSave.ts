@@ -27,8 +27,6 @@ export function sanitizeWardrobe(input: unknown): WardrobeSave {
     (id): id is string => typeof id === 'string' && ITEMS_BY_ID.has(id),
   ) : [];
   const owned = new Set([...STARTER_ITEMS, ...validOwned]);
-  // Players who already owned the original two-piece postal bundle receive its new shoes.
-  if (owned.has('honey-cap') && owned.has('honey-apron')) owned.add('honey-post-shoes');
   const collection = new Map<string, SavedLook>();
   if (Array.isArray(raw.collection)) {
     for (const entry of raw.collection) {

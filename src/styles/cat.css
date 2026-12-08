@@ -182,7 +182,7 @@
 .cat-room[data-mode=shop] .cat-catalog-heading {
   background: var(--cat-airmail) right 13px top 26px / calc(100% - 165px) 7px no-repeat;
 }
-.cat-room[data-mode=shop] .cat-filters { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+.cat-room[data-mode=shop] .cat-filters { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; }
 .cat-room[data-mode=shop] .cat-filters button {
   display: grid; justify-items: center; align-content: center; gap: 3px;
   min-width: 0; min-height: 58px; padding: 3px 1px;

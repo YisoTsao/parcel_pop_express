@@ -662,105 +662,96 @@
       "legHem": 0.158
     }
   ],
-  "starterItems": ["forest-post-shoes"],
+  "starterItems": [],
   "outfitSets": [
     {
       "id": "forest-courier-set",
       "name": "森林郵務套裝",
-      "description": "森林郵務帽、工作圍裙與郵務鞋。",
+      "description": "森林郵務帽與工作圍裙。",
       "price": 0,
       "contains": [
         "courier-cap",
-        "post-office-apron",
-        "forest-post-shoes"
+        "post-office-apron"
       ]
     },
     {
       "id": "sunny-delivery",
       "name": "蜂蜜郵差套裝",
-      "description": "蜂蜜郵務帽、蜂蜜工作圍裙與蜂蜜郵務鞋。",
-      "price": 85,
+      "description": "蜂蜜郵務帽與蜂蜜工作圍裙。",
+      "price": 55,
       "contains": [
         "honey-cap",
-        "honey-apron",
-        "honey-post-shoes"
+        "honey-apron"
       ]
     },
     {
       "id": "academy-formal-set",
       "name": "貓掌學院套裝",
-      "description": "金信封官帽、學院制服與學院樂福鞋。",
-      "price": 880,
+      "description": "金信封官帽與學院制服。",
+      "price": 760,
       "contains": [
         "postal-officer-cap",
-        "academy-blazer",
-        "academy-loafers"
+        "academy-blazer"
       ]
     },
     {
       "id": "navy-sailor-set",
       "name": "海軍水手套裝",
-      "description": "甲板帽、百褶水手服與甲板鞋。",
-      "price": 600,
+      "description": "甲板帽與百褶水手服。",
+      "price": 500,
       "contains": [
         "navy-deck-cap",
-        "pleated-sailor",
-        "navy-deck-shoes"
+        "pleated-sailor"
       ]
     },
     {
       "id": "sakura-festival-set",
       "name": "櫻花和服套裝",
-      "description": "櫻花髮飾、櫻花和服與櫻粉布鞋。",
-      "price": 600,
+      "description": "櫻花髮飾與櫻花和服。",
+      "price": 500,
       "contains": [
         "sakura-hairpiece",
-        "sakura-kimono",
-        "sakura-festival-shoes"
+        "sakura-kimono"
       ]
     },
     {
       "id": "crimson-shrine-set",
       "name": "紅白祭典套裝",
-      "description": "朱紅花結、祭典袴與紅白布鞋。",
-      "price": 600,
+      "description": "朱紅花結與祭典袴。",
+      "price": 500,
       "contains": [
         "crimson-head-knot",
-        "crimson-shrine",
-        "crimson-festival-shoes"
+        "crimson-shrine"
       ]
     },
     {
       "id": "charcoal-dojo-set",
       "name": "墨黑道場套裝",
-      "description": "道場頭帶、貓掌道服與道場練習鞋。",
-      "price": 600,
+      "description": "道場頭帶與貓掌道服。",
+      "price": 500,
       "contains": [
         "dojo-headband",
-        "charcoal-dojo",
-        "dojo-practice-shoes"
+        "charcoal-dojo"
       ]
     },
     {
       "id": "vanilla-winter-set",
       "name": "香草暖冬套裝",
-      "description": "暖絨貓耳兜帽、羊羔絨外套與暖絨短靴。",
-      "price": 880,
+      "description": "暖絨貓耳兜帽與羊羔絨外套。",
+      "price": 760,
       "contains": [
         "sherpa-cat-ear-hood",
-        "vanilla-sherpa",
-        "vanilla-winter-boots"
+        "vanilla-sherpa"
       ]
     },
     {
       "id": "forest-expedition-set",
       "name": "森林探險套裝",
-      "description": "森林探險帽、探險外套與探險短靴。",
-      "price": 850,
+      "description": "森林探險帽與探險外套。",
+      "price": 730,
       "contains": [
         "forest-explorer-hat",
-        "field-explorer-outfit",
-        "forest-trail-boots"
+        "field-explorer-outfit"
       ]
     }
   ],

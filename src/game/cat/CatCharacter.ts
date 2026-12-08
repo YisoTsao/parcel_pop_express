@@ -130,7 +130,7 @@ export class CatCharacter {
     return { node, geometries };
   }
 
-  private applyMask(regions: number[], legHem?: number) {
+  private applyMask(regions: number[], legHem?: number, winterHem?: number) {
     if (this.body.geometry.index !== this.maskIndices) {
       this.body.geometry.dispose();
       this.body.geometry = this.unmaskedBody;
@@ -143,7 +143,16 @@ export class CatCharacter {
     const positions = this.unmaskedBody.getAttribute('position');
     // Test against rest coordinates, retaining the exposed cuffs, paws and tail.
     const covered = (index: number) => {
-      if (hidden.has(mask.getX(index))) return true;
+      if (hidden.has(mask.getX(index))) {
+        if (winterHem === undefined) return true;
+        const x = positions.getX(index);
+        const depth = positions.getZ(index) - .073;
+        const angle = Math.atan2(x, depth);
+        const back = Math.max(0, -Math.cos(angle));
+        const side = Math.abs(Math.sin(angle)) ** 2.4;
+        const hem = winterHem + (winterHem === .234 ? .062 : .097) * back ** 6 + .136 * side;
+        return positions.getY(index) > hem + .012;
+      }
       if (legHem === undefined) return false;
       const height = positions.getY(index);
       return height >= legHem + .008 && height <= .223 &&
@@ -243,7 +252,10 @@ export class CatCharacter {
         } else if (item.mode === 'skinned' && node) {
           this.model.add(node);
           if (item.slot === 'outfit') {
-            this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? [], item.legHem);
+            const knit = item.id === 'reindeer-knit' || item.id === 'daisy-knit';
+            const winter = knit || ['alpine-puffer', 'vanilla-sherpa', 'scarlet-duffle'].includes(item.id);
+            this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? [], item.legHem,
+              winter ? knit ? .234 : .205 : undefined);
             this.sockets.get(SOCKETS.head)!.visible = !item.coversHead;
           }
         }
