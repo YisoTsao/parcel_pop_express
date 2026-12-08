@@ -191,8 +191,9 @@ def garment(name, style, palette, bounds):
     if style=="sailor":
         for side in (-1,1):
             def collar(u,v,extra):
-                a=side*lerp(.025+.47*v,2.85,u)
+                a=side*lerp(.025+.47*v,math.pi,u)
                 z=lerp(.401+.093*math.sin(u*math.pi)-.051*u**5,.549,v)
+                z=lerp(z,lerp(.429,.549,v),pipeline.blend(2.1,math.pi,abs(a)))
                 ease=lerp(.033,.013,pipeline.blend(.65,1,v)*max(0,math.cos(a))**2)
                 return shapes.chest(a,z,ease+extra,bounds)
             part(s,36,10,collar,SECONDARY,.007)

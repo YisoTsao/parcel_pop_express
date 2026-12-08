@@ -3,24 +3,30 @@ import { anchorPosition, CAT_CLEARANCE, FIXED_OBSTACLES, furnitureDefinition,
   ROOM_HALF, rotatedSize, type FurnitureInstance } from './furniturePlacement';
 
 const STEP = .25;
-const limits: Point = [ROOM_HALF[0] - CAT_CLEARANCE, ROOM_HALF[1] - CAT_CLEARANCE];
-const points: Point[] = [];
-const coordinates = new Map<string, number>();
-const key = (x: number, z: number) => `${x},${z}`;
-for (let x = -Math.floor(limits[0] / STEP); x <= limits[0] / STEP; x++) {
-  for (let z = -Math.floor(limits[1] / STEP); z <= limits[1] / STEP; z++) {
-    coordinates.set(key(x, z), points.length);
-    points.push([x * STEP, z * STEP]);
+function makeGrid(width: number) {
+  const limits: Point = [ROOM_HALF[0] - CAT_CLEARANCE, ROOM_HALF[1] - CAT_CLEARANCE];
+  const points: Point[] = [];
+  const coordinates = new Map<string, number>();
+  const key = (x: number, z: number) => `${x},${z}`;
+  for (let x = -Math.floor(limits[0] / STEP); x <= (limits[0] + width - 8) / STEP; x++) {
+    for (let z = -Math.floor(limits[1] / STEP); z <= limits[1] / STEP; z++) {
+      coordinates.set(key(x, z), points.length);
+      points.push([x * STEP, z * STEP]);
+    }
   }
+  const neighbors = points.map(([x, z]) => [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]
+    .flatMap(([dx, dz]) => {
+      const index = coordinates.get(key(x / STEP + dx!, z / STEP + dz!));
+      return index === undefined ? [] : [index];
+    }));
+  return { points, limits, neighbors };
 }
-const neighbors = points.map(([x, z]) => [[-1,0],[1,0],[0,-1],[0,1],[-1,-1],[-1,1],[1,-1],[1,1]]
-  .flatMap(([dx, dz]) => {
-    const index = coordinates.get(key(x / STEP + dx!, z / STEP + dz!));
-    return index === undefined ? [] : [index];
-  }));
+const grids = new Map<number, ReturnType<typeof makeGrid>>();
 const distance = (a: Point, b: Point) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
-export function houseNavigation(layout: readonly FurnitureInstance[]) {
+export function houseNavigation(layout: readonly FurnitureInstance[], width = 8) {
+  if (!grids.has(width)) grids.set(width, makeGrid(width));
+  const { points, limits, neighbors } = grids.get(width)!;
   const solids = [...FIXED_OBSTACLES, ...layout.flatMap(item => {
     const size = furnitureDefinition(item.productId)?.collisionBounds;
     return size ? [{ position: item.position, size: rotatedSize(size, item.turn) }] : [];
@@ -29,7 +35,7 @@ export function houseNavigation(layout: readonly FurnitureInstance[]) {
     [z - d / 2 - CAT_CLEARANCE, z + d / 2 + CAT_CLEARANCE],
   ] as [Point, Point]);
 
-  const inBounds = (p: Point) => p.every((value, i) => Math.abs(value) <= limits[i]!);
+  const inBounds = (p: Point) => p.every((value, i) => value >= -limits[i]! && value <= limits[i]! + (i === 0 ? width - 8 : 0));
   function clear(from: Point, to: Point) {
     if (!inBounds(from) || !inBounds(to)) return false;
     return solids.every(box => {
@@ -109,7 +115,7 @@ export function houseNavigation(layout: readonly FurnitureInstance[]) {
   return { clear, path, interaction };
 }
 
-export function unreachableFurniture(layout: readonly FurnitureInstance[]) {
-  const navigation = houseNavigation(layout);
+export function unreachableFurniture(layout: readonly FurnitureInstance[], width = 8) {
+  const navigation = houseNavigation(layout, width);
   return layout.find(item => furnitureDefinition(item.productId)?.animations.length && !navigation.interaction(SPAWN, item));
 }

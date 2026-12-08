@@ -139,7 +139,10 @@ def outfit(name, colors, kind, bvh):
     for side in (-1, 1):
         length = {"pajama": .326, "rain": .357, "sailor": .273}[kind]
         def sleeve(u, v, extra):
-            return radial(lerp(.119, length, v), TAU * (1-u if side == 1 else u), .018 + extra + .008 * (1 - v), bvh, side, "arm")
+            root_ease = .026
+            ease = lerp(root_ease, .018, pipeline.blend(0, .58, v)) if kind == "sailor" else lerp(root_ease, .018, v)
+            start = .119
+            return radial(lerp(start, length, v), TAU * (1-u if side == 1 else u), ease + extra, bvh, side, "arm")
         part(surface, 36, 12, sleeve, 0)
         for lo, hi, color in ([(.69, .74, 1), (.86, .925, 1), (.95, 1, 2)] if kind == "sailor" else [(.88, 1, 2)]):
             part(surface, 36, 2, lambda u, v, e, lo=lo, hi=hi: sleeve(u, lerp(lo, hi, v), e + .004), color, 0)
@@ -149,6 +152,8 @@ def outfit(name, colors, kind, bvh):
             a = TAU * (u - .5)
             back = max(0, -math.cos(a)) ** 5
             z = lerp(.174 + .100 * back, bottom + .03 + .047 * back, v)
+            if kind == "sailor":
+                return chest(a, z, lerp(.022, -.004, pipeline.blend(.6, 1, v)) + extra, bvh)
             return torso(a, z, lerp(.015, .005, v) + extra), torso(a, z, -.014)
         part(surface, 60, 12, waist, 1 if kind == "sailor" else 0)
         for side in (-1, 1):
@@ -207,7 +212,8 @@ def sailor_collar(surface, bounds):
         def flap(u, v, extra):
             u = 1 - u if side == -1 else u
             a = side * lerp(.015 + .63 * v, 2.83, u)
-            z = lerp(.412 + .115 * math.sin(u * math.pi) - .077 * u**5, .546, v)
+            upper = .527 + .019 * pipeline.blend(.65, 1.25, abs(a))
+            z = lerp(.412 + .103 * math.sin(u * math.pi) - .077 * u**5, upper, v)
             ease = lerp(.024, .013, pipeline.blend(.67, 1, v) * max(0, math.cos(a)) ** 2)
             return chest(a, z, ease + extra, bounds)
         part(surface, 35, 10, flap, 1)

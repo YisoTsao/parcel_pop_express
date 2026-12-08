@@ -273,10 +273,10 @@ def aviator(h):
 
 def chef(h):
     h.band(.151,.157,.903,.061,LIGHT)
-    dome(h,.953,.204,.172,.178,BASE)
+    dome(h,.953,.204,.172,.245,BASE)
     for x,y,z,s in [(-.116,-.152,1.010,.91),(0,-.166,1.032,1),(.116,-.152,1.010,.91),
                     (-.132,-.012,1.036,.86),(0,-.003,1.060,1),(.132,-.012,1.036,.86)]:
-        h.egg((x,y,z),(.086*s,.084*s,.101*s),BASE,rings=16)
+        h.egg((x,y,z+.035),(.086*s,.084*s,.136*s),BASE,rings=16)
     h.paw(0,-.229,.934,.031,TRIM)
     # The kerchief is styled as a small cuff ribbon so it leaves the cat's face open.
     h.bow(.107,-.210,.897,.043)
@@ -328,6 +328,15 @@ def musketeer(h):
 
 def knight(h):
     dome(h,.924,.183,.177,.183)
+    # Wrap the sides and back of the head, leaving an opening for the face and ears.
+    def shell(u,v):
+        a = .92 + (math.tau - 1.84)*u
+        z = .655 + .285*v
+        rx = .255 + .055*math.sin(math.pi*v) - .072*v**5
+        ry = .200 + .048*math.sin(math.pi*v) - .023*v**5
+        return Vector((rx*math.sin(a), -.035-ry*math.cos(a), z)), None
+    h.surface.grid(64, 24, shell, BASE)
+
     h.tube([(-.180,-.101,.937),(-.111,-.206,.985),(0,-.252,1.014),
             (.111,-.206,.985),(.180,-.101,.937)],.008,TRIM)
     # Open raised visor: individual bars and a forehead-height frame leave the eyes readable.

@@ -1,23 +1,25 @@
+import { HouseKit } from './houseMaterials';
 import { useEffect, useMemo, useRef } from 'react';
-import { useThree, type ThreeEvent } from '@react-three/fiber';
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { BufferGeometry, CanvasTexture, DoubleSide, Plane, Raycaster, Vector2, Vector3, type Group } from 'three';
 import { Kit, bakeStatic } from '../render3d/kitbash';
 import { furnitureModel } from './houseModels';
-import { GRID, ROOM_HALF, furnitureDefinition, renderPlacement, rotatedSize, type FurnitureInstance } from './furniturePlacement';
+import { ROOM_HALF, furnitureDefinition, renderPlacement, rotatedSize, type FurnitureInstance } from './furniturePlacement';
 import type { Point } from './houseCatalog';
 
 export interface FurnitureEditPreview {
+  project?: (x: number, y: number) => void;
   candidate: FurnitureInstance | null;
   invalid: string | null;
   select: (item: FurnitureInstance) => void;
   move: (id: string, point: Point) => void;
 }
 
-function floorGrid() {
+function floorGrid(width: number) {
   const points: Vector3[] = [];
   const [w, d] = ROOM_HALF;
-  for (let x = -w; x <= w; x += GRID) points.push(new Vector3(x, .023, -d), new Vector3(x, .023, d));
-  for (let z = -d; z <= d; z += GRID) points.push(new Vector3(-w, .023, z), new Vector3(w, .023, z));
+  for (let x = -w; x <= width - w; x++) points.push(new Vector3(x, .023, -d), new Vector3(x, .023, d));
+  for (let z = -d; z <= d; z++) points.push(new Vector3(-w, .023, z), new Vector3(width - w, .023, z));
   return new BufferGeometry().setFromPoints(points);
 }
 
@@ -79,17 +81,25 @@ function Piece({ item, height, cache, shadow, candidate, invalid, onClick, onDow
   </group>;
 }
 
-export function FurnitureScene({ layout, edit, showGrid, selected, onFurniture }: {
-  layout: readonly FurnitureInstance[]; edit?: FurnitureEditPreview; showGrid: boolean; selected: string | null;
+export function FurnitureScene({ width = 8, layout, edit, showGrid, selected, onFurniture }: {
+  width?: number; layout: readonly FurnitureInstance[]; edit?: FurnitureEditPreview; showGrid: boolean; selected: string | null;
   onFurniture: (item: FurnitureInstance) => void;
 }) {
   const { gl, camera } = useThree();
-  const cache = useMemo<FurnitureCache>(() => ({ kit: new Kit(), models: new Map() }), []);
+  const cache = useMemo<FurnitureCache>(() => ({ kit: new HouseKit(), models: new Map() }), []);
   const shadow = useMemo(ambientShadow, []);
-  const grid = useMemo(floorGrid, []);
+  const grid = useMemo(() => floorGrid(width), [width]);
+  const projection = useMemo(() => new Vector3(), []);
+  useFrame(({ size }) => {
+    if (!edit?.candidate || !edit.project) return;
+    const item = renderPlacement(edit.candidate, layout);
+    projection.set(item.position[0], item.height + .45, item.position[1]).project(camera);
+    edit.project((projection.x + 1) * size.width / 2, (1 - projection.y) * size.height / 2);
+  });
   const drag = useRef<{ identifier: number; item: FurnitureInstance; offset: Point; height: number } | null>(null);
   const editRef = useRef(edit);
   editRef.current = edit;
+  useEffect(() => () => grid.dispose(), [grid]);
   const ground = useMemo(() => {
     const plane = new Plane(new Vector3(0, 1, 0), 0);
     const pointer = new Vector2();
@@ -105,7 +115,7 @@ export function FurnitureScene({ layout, edit, showGrid, selected, onFurniture }
     };
   }, [camera, gl]);
 
-  useEffect(() => () => { cache.kit.dispose(); shadow.dispose(); grid.dispose(); }, [cache, shadow, grid]);
+  useEffect(() => () => { cache.kit.dispose(); shadow.dispose(); }, [cache, shadow]);
   useEffect(() => {
     const canvas = gl.domElement;
     const pointers = new Set<number>();
@@ -147,7 +157,7 @@ export function FurnitureScene({ layout, edit, showGrid, selected, onFurniture }
   const pieces = edit?.candidate ? [...layout.filter(item => item.id !== edit.candidate!.id), edit.candidate] : layout;
   return <>
     {edit && showGrid && <lineSegments geometry={grid} raycast={() => null}>
-      <lineBasicMaterial color="#fff4dc" transparent opacity={.73} />
+      <lineBasicMaterial color="#fff4dc" transparent opacity={.30} />
     </lineSegments>}
     {pieces.map(item => {
       const candidate = edit?.candidate?.id === item.id;

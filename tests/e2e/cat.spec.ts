@@ -27,9 +27,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: '森林郵務鞋' })).toBeVisible();
   await page.getByRole('button', { name: '配件', exact: true }).click();
   await expect(page.getByRole('button', { name: '購買圓框眼鏡，60 金幣' })).toBeDisabled();
-  await page.getByRole('button', { name: '試穿隨身郵包', exact: true }).click();
-  await expect(page.getByRole('button', { name: '儲存裝備' })).toBeDisabled();
-  await page.getByRole('button', { name: '購買隨身郵包，50 金幣' }).click();
+  await expect(page.getByRole('button', { name: '試穿隨身郵包' })).toHaveCount(0);
   await page.getByRole('button', { name: '套裝', exact: true }).click();
   await page.getByRole('button', { name: '購買蜂蜜郵差套裝，55 金幣' }).click();
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: /鞋/ })).toHaveCount(0);
@@ -47,7 +45,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await page.getByText('套裝收藏').click();
   await page.getByRole('textbox', { name: '套裝名稱' }).fill('出門配送');
   await page.getByRole('button', { name: '收藏目前造型' }).click();
-  await expect(page.getByLabel('190 金幣')).toBeVisible();
+  await expect(page.getByLabel('240 金幣')).toBeVisible();
 
   await page.reload();
   await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
@@ -101,8 +99,8 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   await page.getByRole('button', { name: '試穿蜂蜜工作圍裙' }).click();
   await page.getByRole('button', { name: '購買蜂蜜工作圍裙，55 金幣' }).click();
   await page.getByRole('button', { name: '儲存裝備' }).click();
-  await page.getByRole('button', { name: '放大預覽' }).click();
-  await page.getByRole('button', { name: '縮小預覽' }).click();
+  await expect(page.getByRole('button', { name: '放大預覽' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: '縮小預覽' })).toHaveCount(0);
   await expect(canvas).toBeVisible();
   await page.getByRole('button', { name: '全部', exact: true }).click();
   await capture(page, `${key}-shop`);
@@ -124,7 +122,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: points(26) });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: points(72) });
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-    await expect.poll(async () => Number(await canvas.getAttribute('data-camera-zoom'))).toBeGreaterThan(before);
+    await expect.poll(async () => Number(await canvas.getAttribute('data-camera-zoom'))).toBe(before);
     await cdp.detach();
     await page.setViewportSize({ width: 851, height: 393 });
     await page.getByRole('button', { name: '生活模式' }).click();
@@ -262,8 +260,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   await expect(page.getByText('請保留橘貓的入口')).toBeVisible();
   await page.getByRole('button', { name: '取消擺放' }).click();
 
-  const placedSelect = page.getByRole('combobox', { name: '選取已放置家具' });
-  await placedSelect.selectOption('starter-bed');
+  await page.getByRole('button', { name: '布置苔綠睡窩', exact: true }).click();
   await page.getByRole('button', { name: '收回倉庫' }).click();
   await page.getByRole('button', { name: '儲存配置', exact: true }).click();
   await expect.poll(async () => (await saved()).some((item: { id: string }) => item.id === 'starter-bed')).toBe(false);

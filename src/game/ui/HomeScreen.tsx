@@ -1,3 +1,4 @@
+import { HouseSilhouette } from './HouseOverview';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { Icon } from './kit/Icons';
 import { useGame } from '../state/gameStore';
@@ -11,6 +12,7 @@ import { GameLogo, PostalIconButton, PrimaryGameButton, ProgressBar, SecondaryGa
  * actions, over the live 3D post-office diorama (render3d/HomeDiorama).
  */
 export function HomeScreen() {
+  const houseLevel = useGame(s => s.save.house.level);
   const last = useGame((s) => s.save.lastLevelId);
   const done = useGame((s) => s.save.completedLevelIds.length);
   const dailyDone = useGame((s) => s.save.dailyDone);
@@ -23,7 +25,7 @@ export function HomeScreen() {
     <div className="screen menu">
       <PostalIconButton icon="gear" label="設定" className="menu-settings" onClick={() => toggleSettings(true)} />
       <nav className="menu-forest-links" aria-label="森林小鎮">
-        <button type="button" onClick={() => goThroughCabinDoor('cat')}><Icon name="home" />貓咪小屋</button>
+        <button type="button" onClick={() => goThroughCabinDoor('cat')}><HouseSilhouette level={houseLevel}/>貓咪小屋</button>
         <button type="button" onClick={() => goThroughCabinDoor('shop')}><Icon name="parcel" />森林百貨</button>
       </nav>
       <section className="signboard" aria-label="轉轉物流局 主選單">

@@ -105,6 +105,7 @@ function PostOffice() {
   const { scene } = useGLTF('/art/forest-exterior.glb', false, false);
   const girlGltf = useGLTF('/art/cute-girl.glb', false, false);
   const catGltf = useGLTF(CHARACTER.model, false, false);
+  const level = useGame(state => state.save.house.level);
   const look = useGame(state => state.save.wardrobe.equipped);
   const reduced = useGame((s) => s.save.reducedMotion);
   const wind = useMemo(() => ({ value: 0 }), []);
@@ -153,7 +154,7 @@ function PostOffice() {
     // shed, mailbox, lamp, cart, path, fences, flowers
     add(loadingShed(kit), 3.55, 0.1, -0.2);
     const postbox = add(bakeStatic(mailbox(kit), kit), -2.05, .08, 3.55, .25, root);
-    const cottage = add(cottageModel(kit), COTTAGE.x, COTTAGE.y, COTTAGE.z, -.14, root);
+    const cottage = add(cottageModel(kit,level), COTTAGE.x, COTTAGE.y, COTTAGE.z, -.14, root);
     statics.add(stonePath(kit, [COTTAGE.x, COTTAGE.z + 1.3], [5.75, 6.0], .97, 83));
     add(lampPost(kit), -3.15, 0.08, 2.75);
     add(handCart(kit), -1.1, 0.08, 5.35, 0.45);
@@ -197,7 +198,7 @@ function PostOffice() {
     truck.root.scale.setScalar(1.15);
     add(truck.root, TRUCK_PARK_X, 0.1, LANE_Z, 0, root);
     return { kit, root, girl, cat, truck, mats, cottage, postbox };
-  }, [girlGltf.scene, catGltf]);
+  }, [girlGltf.scene, catGltf, level]);
 
   useCatLook(cast.cat, look);
   useEffect(() => {

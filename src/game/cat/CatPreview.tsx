@@ -1,3 +1,4 @@
+import { HouseKit } from './houseMaterials';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
@@ -7,7 +8,7 @@ import { Kit } from '../render3d/kitbash';
 import { CatCharacter } from './CatCharacter';
 import type { CatActivity } from './catAnimation';
 import { CHARACTER, type Loadout } from './catalog';
-import { cabinShell, merchandiseModel, paw } from './houseModels';
+import { cabinShell, merchandiseModel } from './houseModels';
 import { HOUSE_BY_ID, SPAWN, type Point } from './houseCatalog';
 import { houseNavigation } from './housePath';
 import type { FurnitureInstance } from './furniturePlacement';
@@ -23,6 +24,7 @@ interface PreviewProps {
   look: Loadout;
   studio: boolean;
   life: boolean;
+  width?: number;
   merchandise?: string;
   furniture: HouseSave['placed'];
   layout: FurnitureInstance[];
@@ -39,29 +41,20 @@ interface PreviewProps {
   onAssetError: () => void;
 }
 
-function Architecture({ floor, wall, preset }: { floor: string; wall: string; preset: HouseLightPreset }) {
+function Architecture({ floor, wall, preset, width }: { width?: number; floor: string; wall: string; preset: HouseLightPreset }) {
   const model = useMemo(() => {
-    const kit = new Kit();
-    return { kit, node: cabinShell(kit, wall, floor, preset) };
-  }, [wall, floor, preset]);
+    const kit = new HouseKit();
+    return { kit, node: cabinShell(kit, wall, floor, preset, width) };
+  }, [wall, floor, preset, width]);
   useEffect(() => () => model.kit.dispose(), [model]);
   return <primitive object={model.node} />;
 }
 
 function FittingStage() {
-  const stage = useMemo(() => {
-    const kit = new Kit();
-    const base = kit.cyl(.78, .80, .033, '#9AAB71', 'fabric', 56);
-    base.position.y = -.019;
-    const ring = kit.cyl(.742, .742, .010, '#E5D3A0', 'fabric', 56);
-    ring.position.y = -.005;
-    const mark = paw(kit, '#C6AD74', 1.24);
-    mark.position.set(0, .005, .32);
-    mark.rotateX(-Math.PI / 2);
-    return { kit, base, ring, mark };
-  }, []);
-  useEffect(() => () => stage.kit.dispose(), [stage]);
-  return <group><primitive object={stage.base} /><primitive object={stage.ring} /><primitive object={stage.mark} /></group>;
+  return <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
+    <planeGeometry args={[1.9, 1.5]} />
+    <shadowMaterial transparent opacity={.26} depthWrite={false} />
+  </mesh>;
 }
 
 function Merchandise({ id }: { id: string }) {
@@ -73,18 +66,20 @@ function Merchandise({ id }: { id: string }) {
   return <primitive object={model.node} />;
 }
 
-const ROOM_CAT_SCALE = 1.23;
+export const CAT_SCALE_REFERENCE = { sourceHeight: 1, pawHeight: 0, roomScale: 1.23 } as const;
+const ROOM_CAT_SCALE = CAT_SCALE_REFERENCE.roomScale;
 const WALK_RATE = 1.78;
 // A 0.172 m paw travel per half of the 0.8 second Walk clip.
 const WALK_SPEED = .344 * ROOM_CAT_SCALE * WALK_RATE / .8;
 type Journey = { path: Point[]; item: FurnitureInstance; activity: CatActivity; facing: number; request?: HouseRequest; duration: number };
-function Actor({ props, reduced, focus, roomPosition }: {
-  props: PreviewProps; reduced: boolean; focus: Vector3; roomPosition: RefObject<Point>;
+function Actor({ props, reduced, focus, roomPosition, reset }: {
+  props: PreviewProps; reduced: boolean; focus: Vector3; roomPosition: RefObject<Point>; reset: number;
 }) {
   const { look, studio, life, layout, request, onCat, onAssetError, merchandise, edit } = props;
   const gltf = useGLTF(CHARACTER.model, false, false);
   const cat = useMemo(() => new CatCharacter(gltf, studio ? 1.16 : ROOM_CAT_SCALE), [gltf, studio]);
   const invalidate = useThree(state => state.invalidate);
+  const invalidateCanvas = useThree(state => state.gl.domElement);
   const route = useRef<Journey | null>(null);
   const turn = useRef<{ target: Journey; elapsed: number } | null>(null);
   const lifeClock = useRef({ now: 0, idle: 0, until: 0, busy: false, activity: 'idle' as CatActivity, completed: new Map<CatActivity, number>() });
@@ -93,7 +88,45 @@ function Actor({ props, reduced, focus, roomPosition }: {
   useCatLook(cat, look, onAssetError);
   useEffect(() => () => cat.dispose(), [cat]);
   useEffect(() => { cat.setReducedMotion(reduced); cat.animation.setWalkRate(WALK_RATE); }, [cat, reduced]);
-  const nav = useMemo(() => houseNavigation(layout), [layout]);
+  useEffect(() => {
+    if (!studio) return;
+    cat.facing = 0;
+    cat.root.rotation.y = 0;
+    invalidate();
+  }, [cat, studio, reset, invalidate]);
+  useEffect(() => {
+    if (!studio) return;
+    const canvas = invalidateCanvas;
+    let pointer: number | null = null;
+    let lastX = 0;
+    const down = (event: PointerEvent) => {
+      if (event.button !== 0) return;
+      pointer = event.pointerId;
+      lastX = event.clientX;
+      canvas.setPointerCapture(pointer);
+    };
+    const move = (event: PointerEvent) => {
+      if (event.pointerId !== pointer) return;
+      cat.facing += (event.clientX - lastX) * .012;
+      cat.root.rotation.y = cat.facing;
+      lastX = event.clientX;
+      invalidate();
+    };
+    const end = (event: PointerEvent) => {
+      if (event.pointerId === pointer) pointer = null;
+    };
+    canvas.addEventListener('pointerdown', down);
+    canvas.addEventListener('pointermove', move);
+    canvas.addEventListener('pointerup', end);
+    canvas.addEventListener('pointercancel', end);
+    return () => {
+      canvas.removeEventListener('pointerdown', down);
+      canvas.removeEventListener('pointermove', move);
+      canvas.removeEventListener('pointerup', end);
+      canvas.removeEventListener('pointercancel', end);
+    };
+  }, [studio, cat, invalidate, invalidateCanvas]);
+  const nav = useMemo(() => houseNavigation(layout, props.width), [layout, props.width]);
   useLayoutEffect(() => {
     route.current = turn.current = null;
     const clock = lifeClock.current;
@@ -102,7 +135,7 @@ function Actor({ props, reduced, focus, roomPosition }: {
     clock.until = 0;
     if (!studio && !edit && !nav.clear(roomPosition.current, roomPosition.current)) roomPosition.current = SPAWN;
     const [x, z] = studio ? [0, 0] : edit ? SPAWN : roomPosition.current;
-    cat.root.position.set(x, studio ? -.025 : 0, z);
+    cat.root.position.set(x, 0, z);
     cat.facing = cat.root.rotation.y = studio ? 0 : .32;
     cat.animation.request('idle');
     if (!edit) hooks.current.onStatus('idle');
@@ -218,7 +251,7 @@ function Actor({ props, reduced, focus, roomPosition }: {
   } : undefined} />;
 }
 
-function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, capture, preset }: {
+function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, capture, preset, width = 8 }: { width?: number;
   studio: boolean; zoom: number; reduced: boolean; follow: boolean; reset: number; edit: boolean;
   layout: FurnitureInstance[]; focus: Vector3; capture: RefObject<(() => void) | null>; preset: HouseLightPreset;
 }) {
@@ -230,19 +263,19 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
   const target = useMemo(() => new Vector3(), []);
   const delta = useMemo(() => new Vector3(), []);
   const narrow = size.height === 0 || size.width / size.height < .88;
-  const span = studio ? Math.min(size.width / 2.14, size.height / 1.65) :
+  const span = studio ? Math.min(size.width / 1.62, size.height / 1.59) :
     follow ? Math.min(size.width / 4.25, size.height / 3.4) :
-    Math.min(size.width / (edit && narrow ? 10.3 : narrow ? 8.60 : 9.85), size.height / 8.48);
+    Math.min(size.width / (width + 2.6), size.height / 9.1);
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera) || !controls.current) return;
-    focal.set(0, studio ? .69 : narrow ? .98 : 1.48, studio ? 0 : -.18);
+    focal.set(studio ? 0 : (width - 8) / 2, studio ? .69 : narrow ? .98 : 1.48, studio ? 0 : -.18);
     controls.current.target.copy(focal);
     camera.position.copy(focal).add(studio ? new Vector3(.55, .94, 4.2) : new Vector3(6.2, 6.65, 10.7));
     camera.lookAt(focal);
     controls.current.update();
     delete camera.userData.buttonZoom;
     invalidate();
-  }, [camera, focal, size, studio, reset, invalidate, narrow]);
+  }, [camera, focal, size, studio, reset, invalidate, narrow, width]);
   useEffect(() => {
     capture.current = () => {
       gl.render(scene, camera);
@@ -281,7 +314,7 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
       orbit.update();
       invalidate();
     }
-    const next = span * zoom;
+    const next = span * (studio ? 1 : zoom);
     const previous = camera.userData.buttonZoom as number | undefined;
     if (previous !== next) {
       camera.zoom = MathUtils.clamp(previous && previous > 0 ? camera.zoom * next / previous : next, span * .57, span * 2.15);
@@ -289,6 +322,9 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
       camera.userData.buttonZoom = next;
     }
     if (testTargets) {
+      gl.domElement.dataset.houseFrame = String(gl.info.render.frame);
+      gl.domElement.dataset.houseCalls = String(gl.info.render.calls);
+      gl.domElement.dataset.houseTriangles = String(gl.info.render.triangles);
       gl.domElement.dataset.cameraZoom = String(camera.zoom);
       const container = gl.domElement.closest<HTMLElement>('.cat-view');
       const resized = container && Math.abs(size.height - container.clientHeight) < 2;
@@ -313,7 +349,7 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
       }
     }
   });
-  return <OrbitControls ref={controls} enablePan={false} enableRotate={!edit} enableDamping={!reduced}
+  return <OrbitControls ref={controls} enablePan={false} enableZoom={!studio} enableRotate={!edit && !studio} enableDamping={!reduced}
     minAzimuthAngle={studio ? -Infinity : .12} maxAzimuthAngle={studio ? Infinity : 1.08}
     minPolarAngle={studio ? .58 : .70} maxPolarAngle={studio ? 1.64 : 1.28}
     minZoom={span * .57} maxZoom={span * 2.15} zoomSpeed={.65} rotateSpeed={.65} />;
@@ -338,18 +374,22 @@ export default function CatPreview(props: PreviewProps) {
         frameloop={reduced || props.edit ? 'demand' : 'always'} shadows={quality !== 'low' ? 'percentage' : false}
         gl={{ antialias: quality !== 'low', toneMapping: NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : quality === 'low' ? 1 : 1.25]}>
         <HouseLighting studio={props.studio} preset={preset} quality={quality} />
-        <View key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
+        <View width={props.width} key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
           reset={reset} edit={!!props.edit} layout={props.layout} focus={focus} preset={preset} capture={capture} />
         {props.studio ? <FittingStage /> : <>
-          <Architecture floor={props.furniture.floor} wall={props.furniture.wall} preset={preset} />
-          <FurnitureScene layout={props.layout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
+          <Architecture width={props.width} floor={props.furniture.floor} wall={props.furniture.wall} preset={preset} />
+          <FurnitureScene width={props.width} layout={props.layout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
         </>}
         {props.merchandise && <Merchandise id={props.merchandise} />}
         {props.edit ? <>
-          <Suspense fallback={null}><Actor props={props} reduced focus={focus} roomPosition={roomPosition} /></Suspense>
+          <Suspense fallback={null}><Actor props={props} reduced focus={focus} roomPosition={roomPosition} reset={reset} /></Suspense>
           <SceneReady />
-        </> : <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} />}
+        </> : <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} reset={reset} />}
       </Canvas>
+      {props.studio && <>
+        <div className="cat-studio-effects" aria-hidden="true" />
+        <img className="cat-studio-foreground" src="/art/ui/corner-sprig.webp" alt="" />
+      </>}
     </div>
     <div className="cat-preview-controls cat-camera-tools" aria-label="攝影機控制">
       {props.photo ? <>
@@ -365,8 +405,8 @@ export default function CatPreview(props: PreviewProps) {
           <button type="button" onClick={props.onPhoto}>拍照</button>
         </>}
         <button type="button" aria-label="恢復預設視角" onClick={() => { setZoom(1); setFollow(false); setReset(value => value + 1); }}>↺</button>
-        <button type="button" aria-label="縮小預覽" disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
-        <button type="button" aria-label="放大預覽" disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button>
+        {!props.studio && <><button type="button" aria-label="縮小預覽" disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
+        <button type="button" aria-label="放大預覽" disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}
       </>}
     </div>
   </>;

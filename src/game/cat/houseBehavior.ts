@@ -18,7 +18,7 @@ export function chooseHouseActivity(layout: readonly FurnitureInstance[], now: n
     if (last !== undefined && now - last < option.cooldown) continue;
     const item = layout.find(entry => {
       const product = HOUSE_BY_ID.get(entry.productId);
-      return product?.kind === 'furniture' && product.slot === option.slot && product.placement !== 'Rug';
+      return product?.kind === 'furniture' && product.slot === option.slot && !product.placement;
     });
     const value = (now - (last ?? 0)) * option.rate;
     if (item && value > score) {

@@ -126,17 +126,25 @@ def hat_piece(name, style, palette):
         h.leaf((.113,-.231,.962),(.147,-.217,1.006),.011)
         h.tube([(.112,-.244,.953),(.118,-.244,.923),(.123,-.241,.908)],.0026,headwear.TRIM)
         h.egg((.123,-.242,.906),(.006,.006,.009),headwear.TRIM)
-    elif style=="crimson":
-        h.band(.157,.164,.905,.025,headwear.BASE)
-        h.bow(.075,-.241,.937,.039)
-        h.flower(.075,-.256,.944,.018,headwear.ACCENT)
-    else:
-        h.band(.159,.168,.903,.028,headwear.BASE)
-        h.tube([(-.133,-.161,.915),(-.071,-.215,.917),(0,-.238,.918),
-                (.071,-.215,.917),(.133,-.161,.915)],.0048,headwear.ACCENT)
-        h.bow(-.108,-.217,.922,.029)
-        h.paw(0,-.243,.924,.014)
-    return h.surface.mesh(name)
+    elif style in {"crimson", "dojo"}:
+        # Two twisted cords follow the head as a complete soft headband.
+        for strand in range(2):
+            def rope(t, strand=strand):
+                angle = TAU*t
+                twist = 12*angle + strand*math.pi
+                x = (.255 + .006*math.cos(twist))*math.sin(angle)
+                y = -.035 - (.207 + .006*math.cos(twist))*math.cos(angle)
+                z = .905 + .006*math.sin(twist)
+                return Vector((x, y, z))
+            h.tube_curve(rope,.0065,headwear.BASE if strand == 0 else
+                         (headwear.LIGHT if style == "crimson" else headwear.ACCENT),144,10)
+        h.bow(.10,-.237,.906,.030)
+    obj = h.surface.mesh(name)
+    if style == "sakura":
+        for vertex in obj.data.vertices:
+            vertex.co.y += .027
+            vertex.co.z -= .018
+    return obj
 
 
 def build(output, review, source):

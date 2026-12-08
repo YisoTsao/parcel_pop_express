@@ -19,7 +19,7 @@ export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
   clothes: '服裝', headwear: '帽子', accessories: '配件', furniture: '家具', surfaces: '壁紙地板', sets: '套裝',
 };
 
-type HouseProduct = { id: string; name: string; description: string; price: number; unlock?: number } & (
+type HouseProduct = { id: string; name: string; description: string; price: number; houseLevel?: number; unlock?: number } & (
   | { kind: 'furniture'; slot: FurnitureSlot; placement?: 'Rug' | 'Wall' | 'Surface' | 'Hanging' }
   | { kind: 'surface'; slot: 'wall' | 'floor' }
   | { kind: 'supply'; stock: number }
@@ -29,6 +29,7 @@ export type { HouseProduct };
 
 export const HOUSE_PRODUCTS: readonly HouseProduct[] = [
   { id: 'moss-bed', name: '苔綠睡窩', description: '鋪著奶油色軟墊的森林睡窩。', price: 0, kind: 'furniture', slot: 'bed' },
+  { id: 'reading-settee', name: '森林閱讀沙發', description: '鼠尾草綠雙座布沙發，附郵戳抱枕。', price: 95, houseLevel: 2, kind: 'furniture', slot: 'bed' },
   { id: 'honey-bed', name: '蜂蜜睡窩', description: '蜂蜜色的軟布和一顆小枕頭。', price: 55, kind: 'furniture', slot: 'bed' },
   { id: 'postal-bowl', name: '郵局餐碗', description: '陶瓷餐碗與木托盤。', price: 0, kind: 'furniture', slot: 'meal' },
   { id: 'rose-bowl', name: '莓果餐碗', description: '帶有莓紅釉色的餐碗。', price: 40, unlock: 2, kind: 'furniture', slot: 'meal' },

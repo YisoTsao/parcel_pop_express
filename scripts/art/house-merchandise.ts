@@ -1,7 +1,9 @@
+import { HouseKit } from '../../src/game/cat/houseMaterials';
+import { furnitureDefinition } from '../../src/game/cat/furniturePlacement';
 import * as T from 'three';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { merchandiseModel } from '../../src/game/cat/houseModels';
+import { cottageModel, merchandiseModel } from '../../src/game/cat/houseModels';
 import { HOUSE_PRODUCTS } from '../../src/game/cat/houseCatalog';
 import { Kit } from '../../src/game/render3d/kitbash';
 import { recolorUniform } from '../../src/game/cat/equipmentColor';
@@ -24,6 +26,10 @@ export async function renderMerchandise(collectionOnly = false, only: string[] =
   const variants = ['honey-cap', 'honey-apron'];
   const catalog = new Map<string, T.Object3D>();
   if (!collectionOnly) {
+    for (const level of [1,2,3]) {
+      const id = 'cottage-level-' + level;
+      if (only.includes(id)) catalog.set(id, cottageModel(kit, level));
+    }
     for (const product of HOUSE_PRODUCTS) {
       if (product.kind !== 'bundle' && (!only.length || only.includes(product.id))) catalog.set(product.id, merchandiseModel(kit, product.id));
     }
@@ -111,4 +117,31 @@ export async function renderMerchandise(collectionOnly = false, only: string[] =
   renderer.dispose();
   kit.dispose();
   return { png, glb };
+}
+
+/** Export the same independent furniture meshes used by the room, in Y-up world units. */
+export async function exportFurniture() {
+  const kit = new HouseKit();
+  const exporter = new GLTFExporter();
+  const files: Record<string, number[]> = {};
+  const definitions = [];
+  for (const product of HOUSE_PRODUCTS) {
+    if (product.kind !== 'furniture') continue;
+    const model = merchandiseModel(kit, product.id);
+    const bounds = new T.Box3().setFromObject(model);
+    const dimensions = bounds.getSize(new T.Vector3()).toArray().map(n => +n.toFixed(3));
+    const placement = furnitureDefinition(product.id)!;
+    const families = { bed: '睡眠', meal: '餐飲', play: '玩具', climb: '攀爬', wardrobe: '收納', post: '收藏' };
+    const category = product.id === 'reading-settee' ? '休閒' : product.id === 'postal-picture' ? '郵務紀念品' :
+      product.placement === 'Surface' ? '植物' : product.placement === 'Hanging' ? '照明' :
+      product.placement === 'Rug' ? '休閒' : families[product.slot];
+    definitions.push({ id: product.id, name: product.name, category, scene: 'interior',
+      modelUrl: '/art/cat/house/' + product.id + '.glb', thumbnailUrl: '/art/cat/house/' + product.id + '.png',
+      dimensions, pivot: [0,0,0], ...placement, tier: product.houseLevel ?? 1, theme: '森林郵務',
+      variant: product.id, price: product.price, unlock: { houseLevel: product.houseLevel ?? 1, delivery: product.unlock ?? null },
+      status: 'available', production: 'houseModels.ts', reference: product.houseLevel ? 'HOUSE_ART_004' : 'HOUSE_ART_003' });
+    files[product.id] = Array.from(new Uint8Array(await exporter.parseAsync(model,{binary:true}) as ArrayBuffer));
+  }
+  kit.dispose();
+  return { files, definitions };
 }

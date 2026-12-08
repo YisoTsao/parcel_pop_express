@@ -46,7 +46,7 @@ export function furnitureDefinition(id: string): FurnitureDefinition | undefined
     footprint: room.size,
     collisionBounds: room.size,
     interactionAnchors: options.map(offset => ({ offset, facing: Math.atan2(-offset[0], -offset[1]) })),
-    animations: [room.activity],
+    animations: [id === 'reading-settee' ? 'sitting' : room.activity],
     surfaceAnchors: product.slot === 'post' ? [{ height: 1.97, size: [1.32, .63] }] :
       product.slot === 'wardrobe' ? [{ height: 2.18, size: [1.24, .69] }] : [],
   };
@@ -108,7 +108,7 @@ export function attachedLayout(layout: readonly FurnitureInstance[]) {
   return layout.map(item => item.mount ? { ...item, position: renderPlacement(item, layout).position } : item);
 }
 
-export function placementError(item: FurnitureInstance, layout: readonly FurnitureInstance[]): string | null {
+export function placementError(item: FurnitureInstance, layout: readonly FurnitureInstance[], width = 8): string | null {
   const definition = furnitureDefinition(item.productId);
   if (!definition) return '目前無法擺放此類家具';
   if (!item.position.every(Number.isFinite) || item.position.some((axis, index) => Math.abs(axis - snapPoint(item.position)[index]!) > .0001)) return '請將家具對齊格線';
@@ -121,12 +121,14 @@ export function placementError(item: FurnitureInstance, layout: readonly Furnitu
   }
   if (definition.type === 'Wall') {
     const [x, z] = item.position;
-    const north = item.turn === 0 && z === -3.5 && Math.abs(x) + size[0] / 2 < 4;
+    const north = item.turn === 0 && z === -3.5 && x - size[0] / 2 > -4 && x + size[0] / 2 < width - 4;
     const west = item.turn === 1 && x === -4 && Math.abs(z) + size[1] / 2 < 3.5;
+    if (north && width > 8 && Math.abs(x - (width - 4.95)) < .59 + size[0] / 2) return '請避開房門';
     if (!north && !west) return '請掛在北牆或西牆';
     if (north && x + size[0] / 2 > -2.6 && x - size[0] / 2 < .26) return '請避開窗戶';
     if (west && Math.abs(z - 1.86) < .72) return '請避開牆上的固定層架';
-  } else if (item.position.some((axis, index) => Math.abs(axis) + size[index]! / 2 > ROOM_HALF[index]! - .025)) return '超出房間邊界';
+  } else if (item.position.some((axis, index) => axis - size[index]! / 2 < -ROOM_HALF[index]! + .025 || axis + size[index]! / 2 > (index === 0 ? width - 4 : ROOM_HALF[1]) - .025)) return '超出房間邊界';
+  if (width > 8 && definition.type === 'Floor' && overlaps(item.position, size, [width - 4.95, -3.25], [1.17,.5])) return '請保留房門通道';
   if (definition.type === 'Floor' && overlaps(item.position, size, SPAWN, [.67, .67])) return '請保留橘貓的入口';
   if (definition.type === 'Floor' && FIXED_OBSTACLES.some(other => overlaps(item.position, size, other.position, other.size))) return '此處已有固定裝飾';
   if (layout.some(other => {
@@ -137,23 +139,22 @@ export function placementError(item: FurnitureInstance, layout: readonly Furnitu
   return null;
 }
 
-const GRID_CELLS: Point[] = [];
-for (let x = -4; x <= 4; x += GRID) for (let z = -3.5; z <= 3.5; z += GRID) GRID_CELLS.push([x, z]);
-
-export function availablePosition(item: FurnitureInstance, layout: readonly FurnitureInstance[]) {
-  if (!placementError(item, layout)) return item;
+export function availablePosition(item: FurnitureInstance, layout: readonly FurnitureInstance[], width = 8) {
+  if (!placementError(item, layout, width)) return item;
   const type = furnitureDefinition(item.productId)?.type;
   if (type === 'Surface') {
     for (const host of surfaceHosts(item, layout)) {
       const candidate = { ...item, mount: host.id, position: host.position };
-      if (!placementError(candidate, layout)) return candidate;
+      if (!placementError(candidate, layout, width)) return candidate;
     }
     return null;
   }
   const [x, z] = item.position;
-  const closest = [...GRID_CELLS].sort((a, b) =>
+  const cells: Point[] = [];
+  for (let x = -4; x <= width - 4; x += GRID) for (let z = -3.5; z <= 3.5; z += GRID) cells.push([x,z]);
+  const closest = cells.sort((a, b) =>
     (a[0] - x) ** 2 + (a[1] - z) ** 2 - (b[0] - x) ** 2 - (b[1] - z) ** 2,
-  ).map(position => snapPlacement(item, position, layout)).find(candidate => !placementError(candidate, layout));
+  ).map(position => snapPlacement(item, position, layout)).find(candidate => !placementError(candidate, layout, width));
   return closest ?? null;
 }
 
@@ -189,10 +190,10 @@ export function countPlaced(layout: readonly FurnitureInstance[], productId: str
   return layout.filter(item => item.productId === productId).length;
 }
 
-export function validateLayout(input: unknown, inventory: Record<string, number>): FurnitureInstance[] {
+export function validateLayout(input: unknown, inventory: Record<string, number>, width = 8, capacity = MAX_INSTANCES): FurnitureInstance[] {
   if (!Array.isArray(input)) return [];
   const items: FurnitureInstance[] = [];
-  const entries = input.slice(0, MAX_INSTANCES).filter(item => item && typeof item === 'object');
+  const entries = input.slice(0, capacity).filter(item => item && typeof item === 'object');
   const sorted = [...entries.filter(item => typeof item.mount !== 'string'), ...entries.filter(item => typeof item.mount === 'string')];
   for (const item of sorted) {
     if (typeof item.id !== 'string' || !/^[a-z0-9-]{1,64}$/.test(item.id) ||
@@ -201,7 +202,7 @@ export function validateLayout(input: unknown, inventory: Record<string, number>
         countPlaced(items, item.productId) >= (inventory[item.productId] ?? 0) || items.some(other => other.id === item.id)) continue;
     const candidate: FurnitureInstance = { id: item.id, productId: item.productId, position: [item.position[0], item.position[1]], turn: item.turn };
     if (furnitureDefinition(item.productId)?.type === 'Surface' && typeof item.mount === 'string') candidate.mount = item.mount;
-    if (!placementError(candidate, items)) items.push(candidate);
+    if (!placementError(candidate, items, width)) items.push(candidate);
   }
   return items;
 }

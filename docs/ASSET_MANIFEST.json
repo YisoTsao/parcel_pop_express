@@ -73,5 +73,965 @@
       "status": "missing",
       "needs": "書櫃、衣櫃和玩具專用物件反應動畫"
     }
+  ],
+  "furniture": [
+    {
+      "id": "moss-bed",
+      "name": "苔綠睡窩",
+      "category": "睡眠",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/moss-bed.glb",
+      "thumbnailUrl": "/art/cat/house/moss-bed.png",
+      "dimensions": [
+        1.8,
+        0.54,
+        1.41
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.85,
+        1.5
+      ],
+      "collisionBounds": [
+        1.85,
+        1.5
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            1.2000000000000002
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            1.18
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -1.18
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.355,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.355,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "sleeping"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "moss-bed",
+      "price": 0,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "reading-settee",
+      "name": "森林閱讀沙發",
+      "category": "休閒",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/reading-settee.glb",
+      "thumbnailUrl": "/art/cat/house/reading-settee.png",
+      "dimensions": [
+        1.8,
+        0.963,
+        1.19
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.85,
+        1.5
+      ],
+      "collisionBounds": [
+        1.85,
+        1.5
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            1.2000000000000002
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            1.18
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -1.18
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.355,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.355,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "sitting"
+      ],
+      "surfaceAnchors": [],
+      "tier": 2,
+      "theme": "森林郵務",
+      "variant": "reading-settee",
+      "price": 95,
+      "unlock": {
+        "houseLevel": 2,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_004"
+    },
+    {
+      "id": "honey-bed",
+      "name": "蜂蜜睡窩",
+      "category": "睡眠",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/honey-bed.glb",
+      "thumbnailUrl": "/art/cat/house/honey-bed.png",
+      "dimensions": [
+        1.8,
+        0.54,
+        1.41
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.85,
+        1.5
+      ],
+      "collisionBounds": [
+        1.85,
+        1.5
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            1.2000000000000002
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            1.18
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -1.18
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.355,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.355,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "sleeping"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "honey-bed",
+      "price": 55,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "postal-bowl",
+      "name": "郵局餐碗",
+      "category": "餐飲",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/postal-bowl.glb",
+      "thumbnailUrl": "/art/cat/house/postal-bowl.png",
+      "dimensions": [
+        1.13,
+        0.247,
+        0.7
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.22,
+        0.78
+      ],
+      "collisionBounds": [
+        1.22,
+        0.78
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            -0.7500000000000001
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            0,
+            0.8200000000000001
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.8200000000000001
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.04,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.04,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "eating"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "postal-bowl",
+      "price": 0,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "rose-bowl",
+      "name": "莓果餐碗",
+      "category": "餐飲",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/rose-bowl.glb",
+      "thumbnailUrl": "/art/cat/house/rose-bowl.png",
+      "dimensions": [
+        1.13,
+        0.247,
+        0.7
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.22,
+        0.78
+      ],
+      "collisionBounds": [
+        1.22,
+        0.78
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            -0.7500000000000001
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            0,
+            0.8200000000000001
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.8200000000000001
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.04,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.04,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "eating"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "rose-bowl",
+      "price": 40,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": 2
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "yarn-toy",
+      "name": "蜂蜜毛線球",
+      "category": "玩具",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/yarn-toy.glb",
+      "thumbnailUrl": "/art/cat/house/yarn-toy.png",
+      "dimensions": [
+        0.975,
+        0.71,
+        0.558
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.05,
+        0.72
+      ],
+      "collisionBounds": [
+        1.05,
+        0.72
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            -0.6799999999999999
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            0,
+            0.79
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.79
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            0.9550000000000001,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -0.9550000000000001,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "playing"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "yarn-toy",
+      "price": 0,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "berry-yarn",
+      "name": "莓果毛線球",
+      "category": "玩具",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/berry-yarn.glb",
+      "thumbnailUrl": "/art/cat/house/berry-yarn.png",
+      "dimensions": [
+        0.975,
+        0.71,
+        0.558
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.05,
+        0.72
+      ],
+      "collisionBounds": [
+        1.05,
+        0.72
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            -0.6799999999999999
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            0,
+            0.79
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.79
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            0.9550000000000001,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -0.9550000000000001,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "playing"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "berry-yarn",
+      "price": 35,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "climbing-tree",
+      "name": "原木貓跳台",
+      "category": "攀爬",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/climbing-tree.glb",
+      "thumbnailUrl": "/art/cat/house/climbing-tree.png",
+      "dimensions": [
+        1.17,
+        2.05,
+        1.065
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.14,
+        1.05
+      ],
+      "collisionBounds": [
+        1.14,
+        1.05
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            1.0399999999999998,
+            -0.010000000000000009
+          ],
+          "facing": -1.5611812384951942
+        },
+        {
+          "offset": [
+            0,
+            0.9550000000000001
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.9550000000000001
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "happy"
+      ],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "climbing-tree",
+      "price": 0,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "linen-closet",
+      "name": "亞麻衣櫃",
+      "category": "收納",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/linen-closet.glb",
+      "thumbnailUrl": "/art/cat/house/linen-closet.png",
+      "dimensions": [
+        1.39,
+        2.085,
+        0.936
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.35,
+        0.8
+      ],
+      "collisionBounds": [
+        1.35,
+        0.8
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            0.7800000000000002
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            0.8300000000000001
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.8300000000000001
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.105,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.105,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "sitting"
+      ],
+      "surfaceAnchors": [
+        {
+          "height": 2.18,
+          "size": [
+            1.24,
+            0.69
+          ]
+        }
+      ],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "linen-closet",
+      "price": 0,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "postal-shelf",
+      "name": "郵務收藏櫃",
+      "category": "收藏",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/postal-shelf.glb",
+      "thumbnailUrl": "/art/cat/house/postal-shelf.png",
+      "dimensions": [
+        1.45,
+        1.96,
+        0.67
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Floor",
+      "footprint": [
+        1.45,
+        0.72
+      ],
+      "collisionBounds": [
+        1.45,
+        0.72
+      ],
+      "interactionAnchors": [
+        {
+          "offset": [
+            0,
+            0.73
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            0.79
+          ],
+          "facing": -3.141592653589793
+        },
+        {
+          "offset": [
+            0,
+            -0.79
+          ],
+          "facing": 0
+        },
+        {
+          "offset": [
+            1.155,
+            0
+          ],
+          "facing": -1.5707963267948966
+        },
+        {
+          "offset": [
+            -1.155,
+            0
+          ],
+          "facing": 1.5707963267948966
+        }
+      ],
+      "animations": [
+        "sitting"
+      ],
+      "surfaceAnchors": [
+        {
+          "height": 1.97,
+          "size": [
+            1.32,
+            0.63
+          ]
+        }
+      ],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "postal-shelf",
+      "price": 0,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "postal-rug",
+      "name": "郵務貓掌地毯",
+      "category": "休閒",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/postal-rug.glb",
+      "thumbnailUrl": "/art/cat/house/postal-rug.png",
+      "dimensions": [
+        3.328,
+        0.097,
+        2.432
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Rug",
+      "footprint": [
+        3.35,
+        2.48
+      ],
+      "collisionBounds": null,
+      "interactionAnchors": [],
+      "animations": [],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "postal-rug",
+      "price": 35,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "postal-picture",
+      "name": "郵務貓掌掛畫",
+      "category": "郵務紀念品",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/postal-picture.glb",
+      "thumbnailUrl": "/art/cat/house/postal-picture.png",
+      "dimensions": [
+        0.72,
+        0.84,
+        0.142
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Wall",
+      "footprint": [
+        0.78,
+        0.19
+      ],
+      "collisionBounds": null,
+      "interactionAnchors": [],
+      "animations": [],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "postal-picture",
+      "price": 45,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "window-flowers",
+      "name": "郵局小花盆",
+      "category": "植物",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/window-flowers.glb",
+      "thumbnailUrl": "/art/cat/house/window-flowers.png",
+      "dimensions": [
+        0.752,
+        0.765,
+        0.627
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Surface",
+      "footprint": [
+        0.48,
+        0.48
+      ],
+      "collisionBounds": null,
+      "interactionAnchors": [],
+      "animations": [],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "window-flowers",
+      "price": 30,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    },
+    {
+      "id": "linen-pendant",
+      "name": "亞麻吊燈",
+      "category": "照明",
+      "scene": "interior",
+      "modelUrl": "/art/cat/house/linen-pendant.glb",
+      "thumbnailUrl": "/art/cat/house/linen-pendant.png",
+      "dimensions": [
+        0.72,
+        0.791,
+        0.72
+      ],
+      "pivot": [
+        0,
+        0,
+        0
+      ],
+      "type": "Hanging",
+      "footprint": [
+        0.74,
+        0.74
+      ],
+      "collisionBounds": null,
+      "interactionAnchors": [],
+      "animations": [],
+      "surfaceAnchors": [],
+      "tier": 1,
+      "theme": "森林郵務",
+      "variant": "linen-pendant",
+      "price": 50,
+      "unlock": {
+        "houseLevel": 1,
+        "delivery": null
+      },
+      "status": "available",
+      "production": "houseModels.ts",
+      "reference": "HOUSE_ART_003"
+    }
   ]
 }

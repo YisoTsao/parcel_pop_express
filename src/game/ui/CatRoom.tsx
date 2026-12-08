@@ -6,9 +6,11 @@ import { MAX_COLLECTION, MAX_LOOK_NAME } from '../cat/wardrobeSave';
 import type { CatActivity } from '../cat/catAnimation';
 import type { HouseRequest, HouseStatus } from '../cat/CatPreview';
 import { HOUSE_BY_ID, HOUSE_PRODUCTS, SHOP_CATEGORIES, houseCategory, houseThumbnail, type FurnitureSlot, type HouseProduct, type ShopCategory } from '../cat/houseCatalog';
-import { availablePosition, countPlaced, furnitureDefinition, GRID, MAX_STOCK, preferredPosition, surfaceHosts, type FurnitureInstance } from '../cat/furniturePlacement';
+import { availablePosition, countPlaced, furnitureDefinition, GRID, MAX_STOCK, preferredPosition, type FurnitureInstance } from '../cat/furniturePlacement';
 import { useFurnitureEditor } from '../cat/useFurnitureEditor';
-import { isHouseOwned } from '../cat/houseSave';
+import { HouseOverview } from './HouseOverview';
+import { ROOM_NAMES, roomWidth } from '../cat/houseProgression';
+import { availableRoomInventory, isHouseOwned } from '../cat/houseSave';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { PostalIconButton } from './kit';
 import { Icon, type IconName } from './kit/Icons';
@@ -82,10 +84,11 @@ function RoomArt({ name, size = 28 }: { name: string; size?: number }) {
   return <img className="cat-ui-icon" src={`/art/ui/icons/${name}.webp`} alt="" width={size} height={size} />;
 }
 
-function Product({ thumbnail, name, description, selected, highlight = selected, owned, tag, actionLabel, actionText, onAction, buy }: {
+function Product({ thumbnail, name, description, selected, highlight = selected, owned, tag, actionLabel, actionText, onAction, buy, price }: {
   thumbnail: string; name: string; description: string; selected: boolean; owned: boolean;
   highlight?: boolean; tag?: string; actionLabel: string; actionText: string; onAction: () => void;
   buy?: { price: number; disabled: boolean; run: () => void };
+  price?: number;
 }) {
   return <li className="cat-product" data-selected={highlight}>
     <button type="button" className="cat-product-preview" title={description} aria-label={actionLabel} aria-pressed={selected} onClick={onAction}>
@@ -95,6 +98,7 @@ function Product({ thumbnail, name, description, selected, highlight = selected,
     </button>
     <div className="cat-product-actions">
       {buy && <button type="button" className="cat-buy" aria-label={`購買${name}，${buy.price} 金幣`} disabled={buy.disabled} onClick={buy.run}><Price value={buy.price} />購買</button>}
+      {!buy && price !== undefined && <Price value={price} />}
       {tag ? <small>{tag}</small> : !buy && <small>{selected ? '已選用' : owned ? actionText : '預覽'}</small>}
     </div>
   </li>;
@@ -133,6 +137,10 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const [previewError, setPreviewError] = useState(false);
   const [sheet, setSheet] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
+  const [overview, setOverview] = useState(false);
+  const toolbar = useRef<HTMLDivElement>(null);
+  const width = roomWidth(house.level, house.activeRoom);
+  const inventory = availableRoomInventory(house);
   const list = useRef<HTMLDivElement>(null);
   const editor = useFurnitureEditor(house, saveHouseLayout, setNotice);
   useLayoutEffect(() => {
@@ -146,13 +154,19 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const shopLayout = useMemo(() => {
     if (mode !== 'shop' || furnishing?.kind !== 'furniture') return house.layout;
     const initial: FurnitureInstance = { id: 'shop-preview', productId: furnishing.id, turn: 0, position: preferredPosition(furnishing.id) };
-    const placement = availablePosition(initial, house.layout);
+    const placement = availablePosition(initial, house.layout, width);
     if (placement) return [...house.layout, placement];
     const matching = house.layout.find(item => slotOf(item.productId) === slotOf(furnishing.id));
     return matching ? house.layout.map(item => item === matching ? { ...item, productId: furnishing.id } : item) : [initial];
-  }, [furnishing, house.layout, mode]);
+  }, [furnishing, house.layout, mode, width]);
   const layout = mode === 'decorate' ? editor.layout : shopLayout;
-  const onSurface = editor.candidate && furnitureDefinition(editor.candidate.productId)?.type === 'Surface';
+  const project = (x: number, y: number) => {
+    const el = toolbar.current;
+    const scene = el?.parentElement;
+    if (!el || !scene) return;
+    el.style.left = Math.max(4, Math.min(scene.clientWidth - el.offsetWidth - 4, x - el.offsetWidth / 2)) + 'px';
+    el.style.top = Math.max(4, Math.min(scene.clientHeight - el.offsetHeight - 6, y + 16)) + 'px';
+  };
   const leaveAllowed = () => {
     if (mode === 'decorate' && (editor.dirty || editor.candidate)) {
       setNotice('離開前請先確認擺放，並儲存或捨棄未儲存的配置。');
@@ -173,7 +187,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     setFocusedProduct(null);
     setNotice('');
     setPreviewError(false);
-    setSheet(true);
+    setSheet(next !== 'decorate' || !window.matchMedia('(orientation:landscape) and (max-height:500px)').matches);
     setMode(next);
   };
   const interact = (item: FurnitureInstance, biscuit = false) => {
@@ -226,6 +240,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     });
   };
   const catalogItems = ITEMS.filter(item => {
+    if (item.id === 'delivery-parcel') return false;
     if (mode === 'wardrobe') return wardrobe.owned.includes(item.id) && (filter === 'all' || filter === item.slot);
     const group = itemCategory(item);
     return mode === 'shop' && group !== undefined && (category === 'all' || category === group);
@@ -277,9 +292,9 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
         <div className="cat-window" data-fitting={fitting}>
           {show3d ? <PreviewBoundary>
             <Suspense fallback={<Portrait label="正在載入 3D 場景…" />}>
-              <CatPreview look={mode === 'life' || mode === 'decorate' ? wardrobe.equipped : draft} studio={fitting} life={mode === 'life'}
+              <CatPreview key={house.activeRoom} width={width} look={mode === 'life' || mode === 'decorate' ? wardrobe.equipped : draft} studio={fitting} life={mode === 'life'}
                 furniture={shown} selected={selected} request={request} layout={layout}
-                edit={mode === 'decorate' ? editor : undefined} showGrid={showGrid} photo={photo} onPhoto={() => setPhoto(value => !value)}
+                edit={mode === 'decorate' ? { ...editor, project } : undefined} showGrid={showGrid} photo={photo} onPhoto={() => setPhoto(value => !value)}
                 onStatus={reportStatus} onFurniture={interact} onCat={() => {
                   setSelected(null);
                   setRequest({ debug: 'happy' });
@@ -288,7 +303,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             </Suspense>
           </PreviewBoundary> : <Portrait label="目前使用靜態角色預覽" />}
           <div className="cat-scene-label"><Icon name={fitting ? 'bookmark' : 'home'} size={19} />
-            {furnishing ? furnishing.name : fitting ? '試衣間' : '郵差的森林小屋'}
+            {furnishing ? furnishing.name : fitting ? '試衣間' : mode === 'life' ? <button onClick={() => setOverview(true)}>{ROOM_NAMES[house.activeRoom]} · 住宅總覽</button> : ROOM_NAMES[house.activeRoom]}
           </div>
           {mode === 'life' && <>
             <div className="cat-mood"><Icon name="paw" size={16} />{MOODS[mood]}</div>
@@ -300,45 +315,31 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
               <img src={item.thumbnail} alt={item.name} width="46" height="46" />
             </li>)}</ul>
           </div>}
-        </div>
-        {mode === 'decorate' && <aside className="cat-editor-tools" aria-label="家具操作">
-          <header className="cat-tools-heading">
-            <h2><RoomArt name="decorate" size={34} />布置工具</h2>
-            <button type="button" aria-pressed={showGrid} disabled={!show3d} onClick={() => setShowGrid(value => !value)}>顯示格線</button>
-          </header>
-          <select aria-label="選取已放置家具" value={editor.existing ? editor.candidate!.id : ''} onChange={event => {
-            const item = editor.layout.find(entry => entry.id === event.target.value);
-            if (item) editor.select(item);
-            else editor.cancel();
-          }}>
-            <option value="">選取房內家具</option>
-            {editor.layout.map((item, index) => <option key={item.id} value={item.id}>{index + 1} · {HOUSE_BY_ID.get(item.productId)?.name}</option>)}
-          </select>
-          {editor.candidate && <div className="cat-placement-tools">
-            {onSurface && <select aria-label="選取櫃頂" value={editor.candidate.mount ?? ''} onChange={event => editor.moveToHost(event.target.value)}>
-              <option value="">選取櫃頂</option>
-              {surfaceHosts(editor.candidate, editor.layout).map((item, index) =>
-                <option key={item.id} value={item.id}>{index + 1} · {HOUSE_BY_ID.get(item.productId)?.name}</option>)}
-            </select>}
-            {!onSurface && <div className="cat-editor-move" role="group" aria-label="移動一格">
-              <button type="button" aria-label="向西移一格" onClick={() => editor.nudge([-GRID, 0])}>←</button>
-              <button type="button" aria-label="向北移一格" onClick={() => editor.nudge([0, -GRID])}>↑</button>
-              <button type="button" aria-label="向南移一格" onClick={() => editor.nudge([0, GRID])}>↓</button>
-              <button type="button" aria-label="向東移一格" onClick={() => editor.nudge([GRID, 0])}>→</button>
+          {mode === 'decorate' && <>
+            <nav className="house-key-select" aria-label="以鍵盤選取家具">{editor.layout.map((item,index) =>
+              <button key={item.id} onClick={() => { editor.select(item); requestAnimationFrame(() => toolbar.current?.querySelector('button')?.focus()); }}>
+                {index + 1} · {HOUSE_BY_ID.get(item.productId)?.name}
+              </button>)}</nav>
+            {editor.candidate && <div ref={toolbar} className="house-float" role="toolbar" aria-label="家具操作" onKeyDown={e => {
+              const delta: Record<string, [number, number]> = { ArrowUp: [0,-GRID], ArrowDown: [0,GRID], ArrowLeft: [-GRID,0], ArrowRight: [GRID,0] };
+              if (delta[e.key]) { e.preventDefault(); editor.nudge(delta[e.key]!); }
+              if (e.key === 'Escape') editor.cancel();
+            }}>
+              <span role="status">{editor.invalid ?? HOUSE_BY_ID.get(editor.candidate.productId)?.name}</span>
+              <button onClick={editor.rotate} aria-label="旋轉 90°"><Icon name="retry"/></button>
+              {editor.existing && <button onClick={editor.putAway} aria-label="收回倉庫"><Icon name="parcel"/></button>}
+              <button onClick={editor.cancel} aria-label="取消擺放">×</button>
+              <button onClick={editor.confirm} disabled={!!editor.invalid} aria-label="確認擺放" className="cat-primary"><Icon name="check"/></button>
             </div>}
-            <button type="button" onClick={editor.rotate}><Icon name="retry" size={19} />旋轉 90°</button>
-            {editor.existing && <button type="button" onClick={editor.putAway}><Icon name="parcel" size={19} />收回倉庫</button>}
-            <button type="button" onClick={editor.cancel}>取消擺放</button>
-            <button type="button" className="cat-primary" disabled={!!editor.invalid} onClick={editor.confirm}><Icon name="check" size={19} />確認擺放</button>
-            <span role="status" data-invalid={!!editor.invalid}>{editor.invalid ?? '可擺放'}</span>
-          </div>}
-          <div className="cat-editor-history">
-            <button type="button" disabled={!editor.canUndo} onClick={editor.undo}><Icon name="undo" size={22} />復原</button>
-            <button type="button" disabled={!editor.canRedo} onClick={editor.redo}><Icon name="undo" className="cat-redo" size={22} />重做</button>
-            <button type="button" className="cat-primary" disabled={!editor.dirty || !!editor.candidate} onClick={editor.save}><Icon name="check" size={22} />儲存配置</button>
-            {editor.dirty && <button type="button" className="cat-discard" onClick={() => { editor.reset(); setNotice('已恢復儲存的配置。'); }}>捨棄變更</button>}
-          </div>
-        </aside>}
+            <div className="house-history">
+              <button aria-pressed={showGrid} onClick={() => setShowGrid(!showGrid)}>格線</button>
+              <button disabled={!editor.canUndo} onClick={editor.undo}>復原</button>
+              <button disabled={!editor.canRedo} onClick={editor.redo}>重做</button>
+              {editor.dirty && <button onClick={editor.reset}>捨棄變更</button>}
+              <button disabled={!editor.dirty || !!editor.candidate} className="cat-primary" onClick={editor.save}>儲存配置</button>
+            </div>
+          </>}
+        </div>
         {mode === 'life' && <div className="cat-life-sheet">
           <div className="cat-life-title"><Icon name="paw" size={18} /><strong>與貓咪互動</strong><span>點選貓咪或家具</span></div>
           <div className="cat-zones" aria-label="互動家具">
@@ -399,6 +400,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                   const owned = wardrobe.owned.includes(product.id);
                   const active = !furnishing && draft[product.slot] === product.id;
                   return <Product key={product.id} name={product.name} description={product.description} thumbnail={product.thumbnail!}
+                    price={mode === 'shop' ? product.price : undefined}
                     selected={active} owned={owned}
                     tag={owned ? wardrobe.equipped[product.slot] === product.id ? '已裝備' : '已擁有' : locked(product.unlock) ? `第 ${product.unlock} 關解鎖` : undefined}
                     actionLabel={`${active ? '卸下' : '試穿'}${product.name}`} actionText="試穿" onAction={() => preview(product, active)}
@@ -409,27 +411,29 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 const owned = isHouseOwned(product, house, wardrobe);
                 const furniture = product.kind === 'furniture';
                 const total = furniture ? house.inventory[product.id] ?? 0 : 0;
+                const localStock = furniture ? inventory[product.id] ?? 0 : 0;
                 const inRoom = furniture ? countPlaced(layout, product.id) : 0;
                 const active = mode === 'decorate' ? furniture ? inRoom > 0 :
                   product.kind === 'surface' && house.placed[product.slot] === product.id : furnishing?.id === product.id;
                 const buyable = mode === 'shop' && (furniture || !owned);
                 return <Product key={product.id} name={product.name} description={product.description} thumbnail={houseThumbnail(product.id)}
+                  price={mode === 'shop' ? product.price : undefined}
                   selected={active} highlight={mode === 'decorate' ? editor.candidate?.productId === product.id : active}
-                  owned={owned} tag={locked(product.unlock) ? `第 ${product.unlock} 關解鎖` :
-                    furniture ? `倉庫 ${total - inRoom} · 房內 ${inRoom}` : owned && mode === 'shop' ? '已擁有' : undefined}
+                  owned={owned} tag={house.level < (product.houseLevel ?? 1) ? '住宅 Lv.' + product.houseLevel + ' 解鎖' : locked(product.unlock) ? `第 ${product.unlock} 關解鎖` :
+                    furniture ? `倉庫 ${localStock - inRoom} · 房內 ${inRoom}` : owned && mode === 'shop' ? '已擁有' : undefined}
                   actionLabel={`${mode === 'decorate' ? '布置' : '預覽'}${product.name}`} actionText="布置"
                   onAction={() => {
                     if (mode !== 'decorate') previewHouse(product);
                     else if (furniture) {
                       const roomItem = editor.layout.find(item => item.productId === product.id);
-                      if (total === inRoom && roomItem) editor.select(roomItem);
+                      if (localStock === inRoom && roomItem) editor.select(roomItem);
                       else editor.start(product.id);
                     } else if (placeHouseItem(product.id)) {
                       setFocusedProduct(product);
                       setNotice(`已套用${product.name}`);
                     }
                   }}
-                  buy={!buyable ? undefined : { price: product.price, disabled: locked(product.unlock) ||
+                  buy={!buyable ? undefined : { price: product.price, disabled: house.level < (product.houseLevel ?? 1) || locked(product.unlock) ||
                     (furniture && total >= MAX_STOCK) || wardrobe.coins < product.price, run: () => {
                       if (buyHouseItem(product.id)) {
                         previewHouse(product);
@@ -456,7 +460,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             </details>}
           </div>
           {((mode !== 'decorate' && fitting) || detail || notice) && <footer className="cat-panel-footer">
-            {showProductDetail && <div className="cat-product-detail">
+            {mode !== 'shop' && showProductDetail && <div className="cat-product-detail">
               <img src={'kind' in showProductDetail ? houseThumbnail(showProductDetail.id) : showProductDetail.thumbnail} alt="" width="56" height="56" />
               <div><strong>{showProductDetail.name}</strong><p>{showProductDetail.description}</p></div>
             </div>}
@@ -478,7 +482,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 setNotice('家具已在倉庫，可在布置模式取出。');
               }}>收進倉庫</button>}
               <button type="button" className="cat-primary"
-                disabled={furnishing.kind === 'furniture' && countPlaced(house.layout, furnishing.id) >= (house.inventory[furnishing.id] ?? 0)}
+                disabled={furnishing.kind === 'furniture' && countPlaced(house.layout, furnishing.id) >= (inventory[furnishing.id] ?? 0)}
                 onClick={() => {
                   if (placeHouseItem(furnishing.id)) setNotice(`已布置${furnishing.name}`);
                   else setNotice('目前沒有合適位置，可到布置模式調整。');
@@ -488,5 +492,6 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
         </div>
       </section>}
     </div>
+    {overview && <HouseOverview close={() => { setOverview(false); setSelected(null); setRequest(null); setNotice(''); }}/>}
   </main>;
 }

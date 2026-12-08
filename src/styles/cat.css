@@ -83,7 +83,7 @@
 .cat-price svg { box-sizing: content-box; padding: 3px; border-radius: 50%; color: #9f691d; background: #f7cf6d; box-shadow: inset 0 0 0 1px #d6a64b; }
 .cat-room-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(345px, 34%); gap: 12px; flex: 1; min-height: 0; position: relative; }
 .cat-room[data-mode=life] .cat-room-layout { grid-template-columns: 1fr; }
-.cat-room[data-mode=shop] .cat-room-layout { grid-template-columns: minmax(0, .94fr) minmax(0, 1.06fr); }
+.cat-room[data-mode=shop] .cat-room-layout { grid-template-columns: minmax(0, 38fr) minmax(0, 62fr); }
 .cat-showcase { min-height: 0; min-width: 0; position: relative; display: flex; flex-direction: column; gap: 9px; }
 .cat-window {
   flex: 1;
@@ -100,9 +100,11 @@
   border: 3px solid #c89965;
   box-shadow: 0 4px #886443, 0 9px 15px #5842232f;
 }
-.cat-view { height: 100%; }
+.cat-view { height: 100%; position: relative; }
 .cat-view canvas { touch-action: none; cursor: grab; }
 .cat-view canvas:active { cursor: grabbing; }
+.cat-studio-effects { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 16%, #fff0b413, transparent 58%); }
+.cat-studio-foreground { position: absolute; pointer-events: none; width: clamp(48px, 9%, 110px); bottom: -4px; left: -5px; transform: rotate(180deg); }
 .cat-scene-label, .cat-scene-notice {
   position: absolute;
   border: 1px solid #bca36f;
@@ -209,7 +211,7 @@
 .cat-room[data-mode=shop] .cat-product-preview { font-size: clamp(12px, 1.22vw, 19px); padding: 7px 4px 4px; }
 .cat-room[data-mode=shop] .cat-product-preview img {
   width: min(100%, 168px);
-  height: clamp(49px, calc((100dvh - 312px) * .36), 193px);
+  height: clamp(72px, 13vh, 125px);
 }
 .cat-check { display: grid; place-items: center; position: absolute; top: 5px; right: 5px; width: 22px; height: 22px; border-radius: 50%; color: #fff5d5; background: #53764e; }
 .cat-product-actions { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 3px; min-height: 30px; padding: 2px 4px 5px; }
@@ -460,3 +462,58 @@
   .cat-heading span { letter-spacing: .65px; }
   .cat-room .cat-tabs button { font-size: 11px; }
 }
+
+.cat-room[data-mode=decorate] .cat-showcase { display: block; min-height: 0; }
+.cat-room[data-mode=decorate] .cat-window { height: 100%; }
+.cat-room[data-mode=decorate] .cat-sheet-handle { display: block; width: 100%; min-height: 28px; padding: 3px; background: #49694e; color: #fff6df; }
+.cat-room[data-mode=decorate][data-sheet=false] .cat-panel-inner { display: none; }
+.cat-room[data-mode=decorate][data-sheet=false] .cat-panel { height: auto; }
+.cat-room[data-mode=decorate] .cat-panel { display: flex; flex-direction: column; }
+.cat-room[data-mode=decorate] .cat-panel-inner { min-height: 0; flex: 1; }
+.house-history,.house-float { position: absolute; z-index: 4; display: flex; gap: 4px; align-items: center; }
+.house-history { left: 8px; bottom: 6px; }
+.house-float { left: 8px; top: 40%; padding: 4px; border-radius: 12px; background: #fff6e4; box-shadow: 0 3px 9px #573d2840; }
+.house-float span { font-size: 12px; max-width: 9em; padding: 2px; }
+.cat-room .house-float button,.cat-room .house-history button,.cat-room .cat-scene-label button { padding: 4px 8px; min-height: 34px; font-size: 13px; }
+.house-overview { width: min(520px,92vw); max-height: 90dvh; overflow: auto; border: 3px solid #b88d61; border-radius: 20px; background: #fff7e8; color: #493c30; padding: clamp(12px,3vw,26px); box-shadow: 0 12px 40px #30271755; }
+.house-overview::backdrop { background: #263d39a1; }
+.house-overview header,.house-transition,.house-overview dl { display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.house-overview h2,.house-overview h3,.house-overview dd { margin:0; }
+.house-overview h2 { color:#345a42; }
+.house-cutaway { margin:20px 0 15px; display:grid; grid-template-columns:1fr 1fr; border:7px solid #926944; border-top:12px solid #42684c; border-radius:18px 18px 4px 4px; overflow:hidden; gap:4px; background:#986f4b; animation:house-arrival .4s ease-out; }
+.cat-room .house-cutaway button { border:0; border-radius:0; padding:0; overflow:hidden; background:#ead9bb; color:#493c30; box-shadow:none; font-size:14px; }
+.room-miniature { display:flex; position:relative; align-items:end; justify-content:center; height:clamp(46px,10vh,95px); background:linear-gradient(0deg,#b98c60 0 18%,transparent 18%),repeating-linear-gradient(90deg,#eedabd 0 9%,#f4e5c8 10% 20%); }
+.room-miniature i { position:absolute; top:10%; left:12%; width:23%; height:45%; border:4px solid #a98257; background:linear-gradient(125deg,#b7d9df,#e4eed1); }
+.room-miniature img { position:relative; width:29%; height:70%; object-fit:contain; }
+.house-transition { justify-content:flex-start; }
+.house-transition .house-exterior { width: min(21%,100px); height:auto; }
+.menu-forest-links .house-exterior { width:32px; height:28px; object-fit:contain; }
+.house-overview dl { flex-wrap:wrap; }
+.house-overview dt { font-size:12px; }
+.house-overview dd { font-weight:600; }
+@keyframes house-arrival { from {transform:translateY(4px);opacity:.6} to {transform:none;opacity:1} }
+@media(prefers-reduced-motion:reduce) { .house-cutaway { animation:none; } }
+.cat-scene-label button { pointer-events: auto; }
+.cat-room[data-mode=life] .cat-scene-label { padding: 2px 4px; }
+.cat-room[data-mode=decorate] .cat-catalog-heading h2 { display:none; }
+.cat-room[data-mode=decorate] .cat-catalog-heading { padding:3px 6px; }
+.cat-room[data-mode=decorate] .cat-catalog-scroll { padding:2px 8px 6px; }
+.cat-room[data-mode=decorate] .cat-product-actions { min-height:18px; padding:0 2px 2px; }
+@media(max-height:500px) and (orientation:landscape) {
+ .cat-room[data-mode=decorate] .cat-top { flex-wrap:nowrap; min-height:40px; padding:2px 5px; }
+ .cat-room[data-mode=decorate] .cat-tabs { flex:1; width:auto; order:0; }
+ .cat-room[data-mode=decorate] .cat-tabs button { min-width:0; min-height:34px!important; }
+ .cat-room[data-mode=decorate] .cat-heading { padding:2px 5px; }
+ .cat-room[data-mode=decorate] .cat-heading span,.cat-room[data-mode=decorate] .cat-heading img {display:none;}
+ .cat-room[data-mode=decorate] .cat-panel { height:112px; }
+ .cat-room[data-mode=decorate] .cat-sheet-handle { min-height:21px; font-size:11px; padding:0; }
+ .cat-room[data-mode=decorate] .cat-product-preview img {height:30px;}
+ .cat-room[data-mode=decorate] .cat-filters button {min-height:22px;}
+ .cat-room[data-mode=decorate] .cat-filters img {width:16px;height:16px;}
+}
+.house-key-select { position:absolute; left:6px; top:50px; z-index:6; max-height:45%; overflow:auto; }
+.house-key-select:not(:focus-within) { clip-path:inset(50%); width:1px; height:1px; }
+.house-key-select:focus-within { display:grid; background:#faf2dc; }
+.house-roof { margin:8px auto -1px; width:100%; height:clamp(25px,6vh,54px); clip-path:polygon(0 100%,16% 12%,55% 12%,66% 0%,78% 12%,88% 12%,100% 100%); background:repeating-linear-gradient(0deg,#637c52 0 6px,#506b49 7px 8px); }
+.house-roof i { display:block; margin:auto; width:16px; height:16px; border-radius:50%; border:3px solid #bfa071; background:#f8d694; }
+.house-cutaway { margin-top:0; border-top-width:5px; border-radius:2px 2px 6px 6px; }

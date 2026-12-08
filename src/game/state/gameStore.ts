@@ -1,7 +1,8 @@
 import { unreachableFurniture } from '../cat/housePath';
-import { availablePosition, countPlaced, MAX_INSTANCES, preferredPosition, validateLayout, type FurnitureInstance } from '../cat/furniturePlacement';
+import { availablePosition, countPlaced, preferredPosition, validateLayout, type FurnitureInstance } from '../cat/furniturePlacement';
 import { HOUSE_BY_ID } from '../cat/houseCatalog';
-import { purchaseHouse } from '../cat/houseSave';
+import { roomWidth, stageOf, type RoomId } from "../cat/houseProgression";
+import { availableRoomInventory, switchRoom, expandHouse, purchaseHouse } from '../cat/houseSave';
 /**
  * Game flow store. Holds the *committed* engine state and a separate HUD view that is
  * advanced by the presenter as it plays events, so goals never fill before the board
@@ -98,6 +99,8 @@ export interface GameStore {
   lastStars: 1 | 2 | 3 | null;
   toggleSettings(open?: boolean): void;
   buyCatItem(id: string): boolean;
+  enterRoom(id: RoomId): boolean;
+  expandHouse(level: number): boolean;
   buyHouseItem(id: string): boolean;
   placeHouseItem(id: string): boolean;
   saveHouseLayout(layout: FurnitureInstance[]): boolean;
@@ -288,6 +291,24 @@ export const useGame = create<GameStore>((set, get) => {
     return true;
   },
 
+  enterRoom(id) {
+    const current = get().save;
+    const house = switchRoom(current.house, id);
+    if (!house) return false;
+    const save = { ...current, house };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+  expandHouse(level) {
+    const current = get().save;
+    const changes = expandHouse(current.house, current.wardrobe, current.completedLevelIds, level);
+    if (!changes) return false;
+    const save = { ...current, ...changes };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
   buyHouseItem(id) {
     const current = get().save;
     const product = HOUSE_BY_ID.get(id);
@@ -304,9 +325,10 @@ export const useGame = create<GameStore>((set, get) => {
     const item = HOUSE_BY_ID.get(id);
     if (!item) return false;
     if (item.kind === 'furniture') {
-      const { layout, inventory } = current.house;
-      if (layout.length >= MAX_INSTANCES || countPlaced(layout, id) >= (inventory[id] ?? 0)) return false;
-      const placement = availablePosition({ id: crypto.randomUUID(), productId: id, position: preferredPosition(id), turn: 0 }, layout);
+      const { layout, level, activeRoom } = current.house;
+      const inventory = availableRoomInventory(current.house);
+      if (layout.length >= stageOf(level).capacity || countPlaced(layout, id) >= (inventory[id] ?? 0)) return false;
+      const placement = availablePosition({ id: crypto.randomUUID(), productId: id, position: preferredPosition(id), turn: 0 }, layout, roomWidth(level, activeRoom));
       return !!placement && get().saveHouseLayout([...layout, placement]);
     }
     if (item.kind !== 'surface' || !current.house.owned.includes(id)) return false;
@@ -318,8 +340,11 @@ export const useGame = create<GameStore>((set, get) => {
 
   saveHouseLayout(layout) {
     const current = get().save;
-    const validated = validateLayout(layout, current.house.inventory);
-    if (validated.length !== layout.length || unreachableFurniture(validated)) return false;
+    const width = roomWidth(current.house.level, current.house.activeRoom);
+    const validated = validateLayout(layout, availableRoomInventory(current.house), width, stageOf(current.house.level).capacity);
+    const otherIds = new Set(Object.values(current.house.otherRooms).flatMap(room => room.layout.map(item => item.id)));
+    if (layout.some(item => otherIds.has(item.id))) return false;
+    if (validated.length !== layout.length || unreachableFurniture(validated, width)) return false;
     const save = { ...current, house: { ...current.house, layout: validated } };
     writeSave(save);
     set({ save });

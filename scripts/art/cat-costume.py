@@ -109,12 +109,20 @@ def apron(body):
         fabric.grid(1, 1, lambda u, v, i=i: pocket(.037 + .071 * i + .036 * u, .145 + .016 * v, .043), 2)
     for side in (-1, 1):
         def strap(u, v, thickness):
-            front, _ = shell(side * (.57 + .19 * (u - .5)), .445, .024)
-            rear, _ = shell(side * (2.56 - .21 * (u - .5)), .391, .021)
+            offset = u - .5
+            front, _ = shell(side * (.48 + .20 * offset), .437, .023)
+            rear, _ = shell(side * (2.38 - .21 * offset), .413, .024)
+            rise = math.sin(math.pi * v)
             point = front.lerp(rear, v)
-            point.z += .137 * math.sin(math.pi * v)**.76 + thickness
-            return point, point
+            point.x = point.x * (1 - rise) + side * (.154 + .040 * offset) * rise
+            point.z += .156 * rise**.72 + thickness
+            skin = Vector((side * min(abs(point.x), .125), point.y, point.z))
+            return point, skin
+
         fabric.grid(8, 26, lambda u, v: strap(u, v, .005), 1, lambda u, v: strap(u, v, -.003))
+    # The waist tie joins the bib to both shoulder straps at the back.
+    fabric.grid(64, 4, lambda u, v: shell(math.tau * u, .401 + .022 * v, .022), 1,
+                lambda u, v: shell(math.tau * u, .401 + .022 * v, .014))
     def button(u, v):
         angle = TAU * (1 - u)
         return shell(.068 * v * math.cos(angle), .365 + .015 * v * math.sin(angle), .051 - .004 * v**2)
