@@ -8,8 +8,8 @@ export const SOCKETS = {
 } as const;
 export const SLOT_LABELS = {
   head: '頭部', face: '臉部', neck: '頸部', chest: '胸口', back: '背部',
-  leftHand: '左手', rightHand: '右手', tail: '尾巴', outfit: '服裝', fur: '毛色',
-} as const satisfies Record<keyof typeof SOCKETS | 'outfit' | 'fur', string>;
+  leftHand: '左手', rightHand: '右手', tail: '尾巴', outfit: '服裝', shoes: '鞋子', fur: '毛色',
+} as const satisfies Record<keyof typeof SOCKETS | 'outfit' | 'shoes' | 'fur', string>;
 
 export type Slot = keyof typeof SLOT_LABELS;
 export type Loadout = Partial<Record<Slot, string>>;
@@ -17,6 +17,7 @@ type ItemInfo = { id: string; name: string; description: string; price: number; 
 export type Item = ItemInfo & (
   | { mode: 'rigid'; slot: keyof typeof SOCKETS; model: string; position?: number[]; rotation?: number[]; scale?: number }
   | { mode: 'skinned'; slot: 'outfit'; model: string; coversHead?: boolean; legHem?: number; hideBody?: (keyof typeof CHARACTER.bodyMasks)[] }
+  | { mode: 'skinned'; slot: 'shoes'; model: string }
   | { mode: 'material'; slot: 'fur'; map?: string }
 );
 
@@ -30,6 +31,7 @@ function validateItem(raw: (typeof manifest.items)[number]): Item {
       if (Object.hasOwn(SOCKETS, item.slot) && item.model) return item;
       break;
     case 'skinned':
+      if (item.slot === 'shoes' && item.model) return item;
       if (item.slot === 'outfit' && item.model && item.hideBody?.every(region => Object.hasOwn(CHARACTER.bodyMasks, region)) !== false) return item;
       break;
     case 'material':
@@ -42,6 +44,12 @@ function validateItem(raw: (typeof manifest.items)[number]): Item {
 export const ITEMS = manifest.items.map(validateItem);
 export const ITEMS_BY_ID = new Map(ITEMS.map(item => [item.id, item]));
 if (ITEMS_BY_ID.size !== ITEMS.length) throw new Error('Duplicate cat catalog id');
+for (const set of manifest.outfitSets) {
+  const slots = new Set(set.contains.map(id => ITEMS_BY_ID.get(id)?.slot));
+  if (set.contains.length !== 3 || !slots.has('head') || !slots.has('outfit') || !slots.has('shoes')) {
+    throw new Error(`Outfit set ${set.id} must contain a hat, outfit and shoes`);
+  }
+}
 
 export function cleanLook(input: unknown, owned?: ReadonlySet<string>): Loadout {
   const result: Loadout = {};
@@ -54,4 +62,4 @@ export function cleanLook(input: unknown, owned?: ReadonlySet<string>): Loadout 
 }
 
 export const DEFAULT_LOOK: Readonly<Loadout> = Object.freeze(cleanLook(manifest.defaultLook));
-export const STARTER_ITEMS = Object.freeze(Object.values(DEFAULT_LOOK));
+export const STARTER_ITEMS = Object.freeze([...Object.values(DEFAULT_LOOK), ...manifest.starterItems]);

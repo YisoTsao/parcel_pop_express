@@ -233,6 +233,535 @@
       "price": 280,
       "model": "/art/cat/collection/cream-backpack.glb",
       "thumbnail": "/art/cat/collection/cream-backpack.png"
+    },
+    {
+      "id": "reindeer-knit",
+      "name": "麋鹿提花毛衣",
+      "description": "奶油色高領毛衣，織入磚紅麋鹿、雪花與鋸齒提花。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/reindeer-knit.glb",
+      "thumbnail": "/art/cat/collection/reindeer-knit.webp",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "alpine-puffer",
+      "name": "雪山藍羽絨外套",
+      "description": "霧藍色分格鋪棉、雪花拉鍊墜飾與山林圖案。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/alpine-puffer.glb",
+      "thumbnail": "/art/cat/collection/alpine-puffer.webp",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "vanilla-sherpa",
+      "name": "香草羊羔絨外套",
+      "description": "奶油色捲絨、蝴蝶結垂繩與兩個軟口袋。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/vanilla-sherpa.glb",
+      "thumbnail": "/art/cat/collection/vanilla-sherpa.webp",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "daisy-knit",
+      "name": "藏青雛菊毛衣",
+      "description": "藏青色羅紋高領，繡有雛菊、紅莓與袖口雪花。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/daisy-knit.glb",
+      "thumbnail": "/art/cat/collection/daisy-knit.webp",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "scarlet-duffle",
+      "name": "莓紅牛角扣大衣",
+      "description": "莓紅大衣搭配羊羔絨翻領、木質牛角扣和奶油色袖口。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/scarlet-duffle.glb",
+      "thumbnail": "/art/cat/collection/scarlet-duffle.webp",
+      "hideBody": [
+        "torso"
+      ]
+    },
+    {
+      "id": "honey-snowflake-coat",
+      "name": "蜂蜜雪花連帽外套",
+      "description": "蜂蜜黃外套配奶油絨帽緣、雪花刺繡和雙毛球。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/honey-snowflake-coat.glb",
+      "thumbnail": "/art/cat/collection/honey-snowflake-coat.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "coversHead": true
+    },
+    {
+      "id": "pleated-sailor",
+      "name": "海軍百褶水手服",
+      "description": "奶油白上衣、紅領巾、雙線水手領，搭配藏青百褶裙。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/pleated-sailor.glb",
+      "thumbnail": "/art/cat/collection/pleated-sailor.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    },
+    {
+      "id": "academy-blazer",
+      "name": "貓掌學院制服",
+      "description": "藏青西裝外套配奶油滾邊、紅色領帶、金扣與貓掌校徽。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/academy-blazer.glb",
+      "thumbnail": "/art/cat/collection/academy-blazer.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    },
+    {
+      "id": "sakura-kimono",
+      "name": "櫻花粉和服",
+      "description": "櫻花粉交領和服，搭配赤粉腰帶、金色花結與垂穗。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/sakura-kimono.glb",
+      "thumbnail": "/art/cat/collection/sakura-kimono.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    },
+    {
+      "id": "firework-yukata",
+      "name": "藍夜煙火浴衣",
+      "description": "菖蒲藍浴衣，綴有煙火和青海波紋，搭配金黃色腰結。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/firework-yukata.glb",
+      "thumbnail": "/art/cat/collection/firework-yukata.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    },
+    {
+      "id": "crimson-shrine",
+      "name": "紅白祭典袴",
+      "description": "奶油白交領上衣配紅色花結與百褶祭典袴。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/crimson-shrine.glb",
+      "thumbnail": "/art/cat/collection/crimson-shrine.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    },
+    {
+      "id": "charcoal-dojo",
+      "name": "墨黑貓掌道服",
+      "description": "炭黑交襟道服、紅腰帶與金色貓掌刺繡。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/charcoal-dojo.glb",
+      "thumbnail": "/art/cat/collection/charcoal-dojo.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    },
+    {
+      "id": "postal-officer-cap",
+      "name": "金信封郵務官帽",
+      "description": "藏青官帽，綴有金信封、葉紋與編繩。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/postal-officer-cap.glb",
+      "thumbnail": "/art/cat/collection/postal-officer-cap.webp"
+    },
+    {
+      "id": "aviator-goggles-cap",
+      "name": "暖絨飛行帽",
+      "description": "栗棕飛行帽搭配暖絨耳罩與黃銅風鏡。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/aviator-goggles-cap.glb",
+      "thumbnail": "/art/cat/collection/aviator-goggles-cap.webp"
+    },
+    {
+      "id": "pastry-chef-toque",
+      "name": "貓掌甜點師帽",
+      "description": "奶油白蓬鬆廚帽，配金色貓掌和莓紅緞結。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/pastry-chef-toque.glb",
+      "thumbnail": "/art/cat/collection/pastry-chef-toque.webp"
+    },
+    {
+      "id": "lantern-miner-helmet",
+      "name": "蜂蜜探礦燈帽",
+      "description": "蜂蜜黃硬帽，前方裝有暖光探照燈與皮帶。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/lantern-miner-helmet.glb",
+      "thumbnail": "/art/cat/collection/lantern-miner-helmet.webp"
+    },
+    {
+      "id": "starlight-witch-hat",
+      "name": "星月魔法帽",
+      "description": "紫色彎尖帽，飾有月亮、金星和粉紫蝴蝶結。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/starlight-witch-hat.glb",
+      "thumbnail": "/art/cat/collection/starlight-witch-hat.webp"
+    },
+    {
+      "id": "feather-musketeer-hat",
+      "name": "紅羽劍士帽",
+      "description": "藏藍捲簷配金色飾邊、高紅羽毛與金色百合飾。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/feather-musketeer-hat.glb",
+      "thumbnail": "/art/cat/collection/feather-musketeer-hat.webp"
+    },
+    {
+      "id": "plumed-knight-helm",
+      "name": "赤羽騎士頭盔",
+      "description": "帶紅色羽冠、金邊與貓掌護耳的銀灰騎士盔。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/plumed-knight-helm.glb",
+      "thumbnail": "/art/cat/collection/plumed-knight-helm.webp"
+    },
+    {
+      "id": "forest-explorer-hat",
+      "name": "森林探險帽",
+      "description": "砂色探險帽配黃銅護目鏡、皮帶與幾片森綠嫩葉。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/forest-explorer-hat.glb",
+      "thumbnail": "/art/cat/collection/forest-explorer-hat.webp"
+    },
+    {
+      "id": "clockwork-top-hat",
+      "name": "齒輪蒸汽禮帽",
+      "description": "深棕高禮帽帶金齒輪、黃銅護目鏡和奶油白羽毛。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/clockwork-top-hat.glb",
+      "thumbnail": "/art/cat/collection/clockwork-top-hat.webp"
+    },
+    {
+      "id": "woodland-gem-tiara",
+      "name": "森之寶石花冠",
+      "description": "鹿枝花冠配奶油雛菊、森林葉片和青色寶石。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/woodland-gem-tiara.glb",
+      "thumbnail": "/art/cat/collection/woodland-gem-tiara.webp"
+    },
+    {
+      "id": "winged-star-circlet",
+      "name": "晨星羽翼冠",
+      "description": "金色星芒冠配象牙白羽翼與霧藍緞帶。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/winged-star-circlet.glb",
+      "thumbnail": "/art/cat/collection/winged-star-circlet.webp"
+    },
+    {
+      "id": "sherpa-cat-ear-hood",
+      "name": "暖絨貓耳兜帽",
+      "description": "奶油色貓耳絨帽、鼠尾草綠蝴蝶結與小金鈴。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 400,
+      "model": "/art/cat/collection/sherpa-cat-ear-hood.glb",
+      "thumbnail": "/art/cat/collection/sherpa-cat-ear-hood.webp"
+    },
+    {
+      "id": "forest-post-shoes",
+      "name": "森林郵務鞋",
+      "description": "森林綠繫帶、奶油色鞋底與金色小釦。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 0,
+      "model": "/art/cat/collection/forest-post-shoes.glb",
+      "thumbnail": "/art/cat/collection/forest-post-shoes.webp"
+    },
+    {
+      "id": "honey-post-shoes",
+      "name": "蜂蜜郵務鞋",
+      "description": "蜂蜜棕帆布鞋，配奶油色鞋底。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 30,
+      "model": "/art/cat/collection/honey-post-shoes.glb",
+      "thumbnail": "/art/cat/collection/honey-post-shoes.webp"
+    },
+    {
+      "id": "academy-loafers",
+      "name": "學院樂福鞋",
+      "description": "藏青鞋面、金色扣片與深色包邊。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 120,
+      "model": "/art/cat/collection/academy-loafers.glb",
+      "thumbnail": "/art/cat/collection/academy-loafers.webp"
+    },
+    {
+      "id": "navy-deck-shoes",
+      "name": "海軍甲板鞋",
+      "description": "藏青甲板鞋，配奶油邊條與交叉鞋帶。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 100,
+      "model": "/art/cat/collection/navy-deck-shoes.glb",
+      "thumbnail": "/art/cat/collection/navy-deck-shoes.webp"
+    },
+    {
+      "id": "sakura-festival-shoes",
+      "name": "櫻粉祭典布鞋",
+      "description": "櫻粉鞋面、奶油圓頭和小櫻花飾。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 100,
+      "model": "/art/cat/collection/sakura-festival-shoes.glb",
+      "thumbnail": "/art/cat/collection/sakura-festival-shoes.webp"
+    },
+    {
+      "id": "crimson-festival-shoes",
+      "name": "紅白祭典布鞋",
+      "description": "暖白鞋面配赤紅綁帶與赤紅鞋沿。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 100,
+      "model": "/art/cat/collection/crimson-festival-shoes.glb",
+      "thumbnail": "/art/cat/collection/crimson-festival-shoes.webp"
+    },
+    {
+      "id": "dojo-practice-shoes",
+      "name": "墨黑道場練習鞋",
+      "description": "炭黑布鞋，配紅色束帶。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 100,
+      "model": "/art/cat/collection/dojo-practice-shoes.glb",
+      "thumbnail": "/art/cat/collection/dojo-practice-shoes.webp"
+    },
+    {
+      "id": "vanilla-winter-boots",
+      "name": "香草暖絨短靴",
+      "description": "奶茶色短靴，配奶油絨口和厚實鞋底。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 120,
+      "model": "/art/cat/collection/vanilla-winter-boots.glb",
+      "thumbnail": "/art/cat/collection/vanilla-winter-boots.webp"
+    },
+    {
+      "id": "forest-trail-boots",
+      "name": "森林探險短靴",
+      "description": "苔綠與暖棕短靴，配金色扣片和防滑鞋底。",
+      "slot": "shoes",
+      "mode": "skinned",
+      "price": 120,
+      "model": "/art/cat/collection/forest-trail-boots.glb",
+      "thumbnail": "/art/cat/collection/forest-trail-boots.webp"
+    },
+    {
+      "id": "navy-deck-cap",
+      "name": "海軍甲板帽",
+      "description": "奶油白甲板帽配藏青帽帶和金色船錨。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 160,
+      "model": "/art/cat/collection/navy-deck-cap.glb",
+      "thumbnail": "/art/cat/collection/navy-deck-cap.webp"
+    },
+    {
+      "id": "sakura-hairpiece",
+      "name": "櫻花側髮飾",
+      "description": "貼合耳側的粉櫻花與金色小垂珠。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 160,
+      "model": "/art/cat/collection/sakura-hairpiece.glb",
+      "thumbnail": "/art/cat/collection/sakura-hairpiece.webp"
+    },
+    {
+      "id": "crimson-head-knot",
+      "name": "朱紅花結頭飾",
+      "description": "朱紅繩結和金色花心，對應祭典袴。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 160,
+      "model": "/art/cat/collection/crimson-head-knot.glb",
+      "thumbnail": "/art/cat/collection/crimson-head-knot.webp"
+    },
+    {
+      "id": "dojo-headband",
+      "name": "墨紅道場頭帶",
+      "description": "炭黑頭帶帶紅色結帶與金色小章。",
+      "slot": "head",
+      "mode": "rigid",
+      "price": 160,
+      "model": "/art/cat/collection/dojo-headband.glb",
+      "thumbnail": "/art/cat/collection/dojo-headband.webp"
+    },
+    {
+      "id": "field-explorer-outfit",
+      "name": "森林探險外套",
+      "description": "砂色口袋外套、苔綠領巾與岩棕短褲。",
+      "slot": "outfit",
+      "mode": "skinned",
+      "price": 400,
+      "model": "/art/cat/collection/field-explorer-outfit.glb",
+      "thumbnail": "/art/cat/collection/field-explorer-outfit.webp",
+      "hideBody": [
+        "torso"
+      ],
+      "legHem": 0.158
+    }
+  ],
+  "starterItems": ["forest-post-shoes"],
+  "outfitSets": [
+    {
+      "id": "forest-courier-set",
+      "name": "森林郵務套裝",
+      "description": "森林郵務帽、工作圍裙與郵務鞋。",
+      "price": 0,
+      "contains": [
+        "courier-cap",
+        "post-office-apron",
+        "forest-post-shoes"
+      ]
+    },
+    {
+      "id": "sunny-delivery",
+      "name": "蜂蜜郵差套裝",
+      "description": "蜂蜜郵務帽、蜂蜜工作圍裙與蜂蜜郵務鞋。",
+      "price": 85,
+      "contains": [
+        "honey-cap",
+        "honey-apron",
+        "honey-post-shoes"
+      ]
+    },
+    {
+      "id": "academy-formal-set",
+      "name": "貓掌學院套裝",
+      "description": "金信封官帽、學院制服與學院樂福鞋。",
+      "price": 880,
+      "contains": [
+        "postal-officer-cap",
+        "academy-blazer",
+        "academy-loafers"
+      ]
+    },
+    {
+      "id": "navy-sailor-set",
+      "name": "海軍水手套裝",
+      "description": "甲板帽、百褶水手服與甲板鞋。",
+      "price": 600,
+      "contains": [
+        "navy-deck-cap",
+        "pleated-sailor",
+        "navy-deck-shoes"
+      ]
+    },
+    {
+      "id": "sakura-festival-set",
+      "name": "櫻花和服套裝",
+      "description": "櫻花髮飾、櫻花和服與櫻粉布鞋。",
+      "price": 600,
+      "contains": [
+        "sakura-hairpiece",
+        "sakura-kimono",
+        "sakura-festival-shoes"
+      ]
+    },
+    {
+      "id": "crimson-shrine-set",
+      "name": "紅白祭典套裝",
+      "description": "朱紅花結、祭典袴與紅白布鞋。",
+      "price": 600,
+      "contains": [
+        "crimson-head-knot",
+        "crimson-shrine",
+        "crimson-festival-shoes"
+      ]
+    },
+    {
+      "id": "charcoal-dojo-set",
+      "name": "墨黑道場套裝",
+      "description": "道場頭帶、貓掌道服與道場練習鞋。",
+      "price": 600,
+      "contains": [
+        "dojo-headband",
+        "charcoal-dojo",
+        "dojo-practice-shoes"
+      ]
+    },
+    {
+      "id": "vanilla-winter-set",
+      "name": "香草暖冬套裝",
+      "description": "暖絨貓耳兜帽、羊羔絨外套與暖絨短靴。",
+      "price": 880,
+      "contains": [
+        "sherpa-cat-ear-hood",
+        "vanilla-sherpa",
+        "vanilla-winter-boots"
+      ]
+    },
+    {
+      "id": "forest-expedition-set",
+      "name": "森林探險套裝",
+      "description": "森林探險帽、探險外套與探險短靴。",
+      "price": 850,
+      "contains": [
+        "forest-explorer-hat",
+        "field-explorer-outfit",
+        "forest-trail-boots"
+      ]
     }
   ],
   "pending": [

@@ -37,6 +37,29 @@ it('charges once, handles simultaneous slots, and keeps outfit snapshots separat
   expect(bare.collection).toEqual([{ name: '外出', slots: look }]);
 });
 
+it('buys and saves the three outfit slots and grants shoes to existing honey postal owners', async () => {
+  const { HOUSE_BY_ID } = await import('../../src/game/cat/houseCatalog');
+  const { defaultHouse, isHouseOwned, purchaseHouse } = await import('../../src/game/cat/houseSave');
+  const house = defaultHouse();
+  const bundle = HOUSE_BY_ID.get('sunny-delivery')!;
+  const look = { head: 'honey-cap', outfit: 'honey-apron', shoes: 'honey-post-shoes' };
+  const wardrobe = defaultWardrobe();
+  expect(wardrobe.owned).toContain('forest-post-shoes');
+  expect(wardrobe.equipped.shoes).toBeUndefined();
+  const bought = purchaseHouse(house, wardrobe, bundle, [])!.wardrobe;
+  expect(bought.coins).toBe(35);
+  expect(isHouseOwned(bundle, house, bought)).toBe(true);
+  expect(purchaseHouse(house, bought, bundle, [])).toBeNull();
+  expect(commitLook(bought, look)?.equipped).toEqual(look);
+  const oldLook = { head: look.head, outfit: look.outfit };
+  const migrated = sanitize({ schemaVersion: 1, wardrobe: {
+    coins: 35, owned: Object.values(oldLook), equipped: oldLook,
+  } }).wardrobe;
+  expect(migrated.coins).toBe(35);
+  expect(migrated.equipped).toEqual(oldLook);
+  expect(isHouseOwned(bundle, house, migrated)).toBe(true);
+});
+
 it('queues sleep and wake transitions and returns one-shot activities to their base loop', () => {
   const group = new Group();
   const bone = new Object3D();

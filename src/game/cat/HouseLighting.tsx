@@ -13,6 +13,10 @@ const PRESETS = {
   dusk: { sky: '#fae8db', bounce: '#adb1a5', key: '#ffc58e', fill: '#a1b5ec', ambient: 1.66, sun: 1.51, window: .23 },
   night: { sky: '#cbd9ff', bounce: '#858fa7', key: '#c4d6ff', fill: '#fff0c9', ambient: 1.20, sun: .67, window: .15 },
 };
+const STUDIO = {
+  sky: '#fff4e1', bounce: '#91846f', key: '#fff0d5', fill: '#e5ecff',
+  ambient: 1.45, sun: 2.15,
+};
 
 function WindowLight({ opacity, color }: { opacity: number; color: string }) {
   const texture = useMemo(() => {
@@ -34,16 +38,19 @@ function WindowLight({ opacity, color }: { opacity: number; color: string }) {
 }
 
 export function HouseLighting({ preset, studio, quality }: { preset: HouseLightPreset; studio: boolean; quality: string }) {
-  const color = PRESETS[studio ? 'day' : preset];
+  const color = studio ? STUDIO : PRESETS[preset];
+  const shadowExtent = studio ? 1.8 : 6;
   const shadowSize = quality === 'high' ? 1536 : quality === 'low' ? 256 : 768;
   return <>
     <hemisphereLight color={color.sky} groundColor={color.bounce} intensity={color.ambient} />
-    <directionalLight position={studio ? [-2.5, 7.8, 3.7] : [-4, 7, -1.8]} color={color.key} intensity={color.sun}
+    <directionalLight position={studio ? [-3.2, 5.4, 4.5] : [-4, 7, -1.8]} color={color.key} intensity={color.sun}
       castShadow={quality !== 'low'} shadow-mapSize={[shadowSize, shadowSize]} shadow-radius={4}
-      shadow-camera-top={6} shadow-camera-bottom={-6} shadow-camera-left={-6} shadow-camera-right={6}
-      shadow-normalBias={.024} shadow-bias={-.0001} />
-    <directionalLight position={[4, 3, 5]} color={color.fill} intensity={studio ? .75 : preset === 'night' ? 1.05 : .58} />
-    {!studio && <WindowLight opacity={color.window} color={color.key} />}
+      shadow-camera-top={shadowExtent} shadow-camera-bottom={-shadowExtent}
+      shadow-camera-left={-shadowExtent} shadow-camera-right={shadowExtent}
+      shadow-normalBias={studio ? .012 : .024} shadow-bias={-.0001} />
+    <directionalLight position={[4, 3, 5]} color={color.fill} intensity={studio ? .67 : preset === 'night' ? 1.05 : .58} />
+    {studio && <directionalLight position={[2.1, 3.1, -4]} color="#ffe2ba" intensity={.93} />}
+    {!studio && <WindowLight opacity={PRESETS[preset].window} color={color.key} />}
     {!studio && preset === 'night' && <pointLight position={[3.53, 1.35, .18]} color="#f9c78d" intensity={4.2} distance={4.1} decay={2} />}
   </>;
 }

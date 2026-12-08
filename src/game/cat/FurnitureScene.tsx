@@ -49,15 +49,19 @@ function Piece({ item, height, cache, shadow, candidate, invalid, onClick, onDow
   }, [cache, item.productId]);
   const definition = furnitureDefinition(item.productId)!;
   const [w, d] = definition.footprint;
-  const color = invalid ? '#ce5049' : '#448763';
+  const color = invalid ? '#ce5049' : '#619c55';
+  const markerW = w + .18;
+  const markerD = d + .18;
   const lines = useMemo(() => {
-    const corners = [[-w/2, -d/2], [w/2, -d/2], [w/2, d/2], [-w/2, d/2]];
+    const x = markerW / 2;
+    const z = markerD / 2;
+    const corners = [[-x, -z], [x, -z], [x, z], [-x, z]];
     const points = corners.flatMap(([x, z], i) => {
       const [nextX, nextZ] = corners[(i + 1) % corners.length]!;
       return [new Vector3(x, .09, z), new Vector3(nextX, .09, nextZ), new Vector3(x, .027, z), new Vector3(x, .09, z)];
     });
     return new BufferGeometry().setFromPoints(points);
-  }, [w, d]);
+  }, [markerW, markerD]);
   useEffect(() => () => lines.dispose(), [lines]);
   return <group name={item.id} position={[item.position[0], height, item.position[1]]} rotation={[0, item.turn * Math.PI / 2, 0]}>
     {definition.collisionBounds && <mesh position={[0, .012, 0]} rotation={[-Math.PI/2, 0, 0]} raycast={() => null}>
@@ -66,17 +70,17 @@ function Piece({ item, height, cache, shadow, candidate, invalid, onClick, onDow
     </mesh>}
     {candidate && <>
       <mesh position={[0, .086, 0]} rotation={[-Math.PI / 2, 0, 0]} raycast={() => null}>
-        <planeGeometry args={[w, d]} />
+        <planeGeometry args={[markerW, markerD]} />
         <meshBasicMaterial color={color} transparent opacity={.34} depthWrite={false} side={DoubleSide} />
       </mesh>
-      <lineSegments geometry={lines} raycast={() => null}><lineBasicMaterial color={color} /></lineSegments>
+      <lineSegments geometry={lines} raycast={() => null}><lineBasicMaterial color={invalid ? color : '#ffda72'} /></lineSegments>
     </>}
     <group onClick={onClick} onPointerDown={onDown}><primitive object={model} /></group>
   </group>;
 }
 
-export function FurnitureScene({ layout, edit, selected, onFurniture }: {
-  layout: readonly FurnitureInstance[]; edit?: FurnitureEditPreview; selected: string | null;
+export function FurnitureScene({ layout, edit, showGrid, selected, onFurniture }: {
+  layout: readonly FurnitureInstance[]; edit?: FurnitureEditPreview; showGrid: boolean; selected: string | null;
   onFurniture: (item: FurnitureInstance) => void;
 }) {
   const { gl, camera } = useThree();
@@ -142,8 +146,8 @@ export function FurnitureScene({ layout, edit, selected, onFurniture }: {
   };
   const pieces = edit?.candidate ? [...layout.filter(item => item.id !== edit.candidate!.id), edit.candidate] : layout;
   return <>
-    {edit && <lineSegments geometry={grid} raycast={() => null}>
-      <lineBasicMaterial color="#596652" transparent opacity={.43} />
+    {edit && showGrid && <lineSegments geometry={grid} raycast={() => null}>
+      <lineBasicMaterial color="#fff4dc" transparent opacity={.73} />
     </lineSegments>}
     {pieces.map(item => {
       const candidate = edit?.candidate?.id === item.id;

@@ -1,3 +1,4 @@
+import manifest from '../../../docs/CAT_ASSET_MANIFEST.json';
 import type { CatActivity } from './catAnimation';
 
 export type Point = [x: number, z: number];
@@ -13,9 +14,9 @@ export const ROOMS: Record<FurnitureSlot, { label: string; position: Point; size
 export const FURNITURE_SLOTS = Object.keys(ROOMS) as FurnitureSlot[];
 export const SPAWN: Point = [.15, .7];
 
-export type ShopCategory = 'clothes' | 'accessories' | 'furniture' | 'toys' | 'supplies' | 'surfaces' | 'sets';
+export type ShopCategory = 'clothes' | 'headwear' | 'shoes' | 'accessories' | 'furniture' | 'toys' | 'supplies' | 'surfaces' | 'sets';
 export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
-  clothes: '服裝', accessories: '配件', furniture: '家具', toys: '玩具',
+  clothes: '服裝', headwear: '帽子', shoes: '鞋子', accessories: '配件', furniture: '家具', toys: '玩具',
   supplies: '消耗品', surfaces: '壁紙地板', sets: '套裝',
 };
 
@@ -46,7 +47,7 @@ export const HOUSE_PRODUCTS: readonly HouseProduct[] = [
   { id: 'oak-floor', name: '蜂蜜橡木', description: '有自然色差的原木地板。', price: 0, kind: 'surface', slot: 'floor' },
   { id: 'walnut-floor', name: '暖色胡桃木', description: '深一些的暖棕木條地板。', price: 65, kind: 'surface', slot: 'floor' },
   { id: 'cat-biscuits', name: '貓掌餅乾', description: '從生活模式的餐區餵食一份小點心。', price: 15, kind: 'supply', stock: 5 },
-  { id: 'sunny-delivery', name: '蜂蜜郵差套裝', description: '蜂蜜郵務帽與蜂蜜工作圍裙。', price: 85, kind: 'bundle', contains: ['honey-cap', 'honey-apron'] },
+  ...manifest.outfitSets.map(set => ({ ...set, kind: 'bundle' as const })),
 ];
 
 export const HOUSE_BY_ID = new Map(HOUSE_PRODUCTS.map(product => [product.id, product]));

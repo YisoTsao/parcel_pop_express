@@ -242,8 +242,10 @@ export class CatCharacter {
           this.sockets.get(SOCKETS[item.slot])!.add(node);
         } else if (item.mode === 'skinned' && node) {
           this.model.add(node);
-          this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? [], item.legHem);
-          this.sockets.get(SOCKETS.head)!.visible = !item.coversHead;
+          if (item.slot === 'outfit') {
+            this.applyMask(item.hideBody?.map(region => CHARACTER.bodyMasks[region]) ?? [], item.legHem);
+            this.sockets.get(SOCKETS.head)!.visible = !item.coversHead;
+          }
         }
         this.installed.set(item.slot, { item, node, geometries, materials });
         invalidate();

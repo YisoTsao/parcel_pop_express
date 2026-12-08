@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import { MathUtils, NeutralToneMapping, OrthographicCamera, Vector3 } from 'three';
@@ -27,6 +27,7 @@ interface PreviewProps {
   furniture: HouseSave['placed'];
   layout: FurnitureInstance[];
   edit?: FurnitureEditPreview;
+  showGrid: boolean;
   photo: boolean;
   onPhoto: () => void;
   request: HouseRequest | null;
@@ -50,26 +51,17 @@ function Architecture({ floor, wall, preset }: { floor: string; wall: string; pr
 function FittingStage() {
   const stage = useMemo(() => {
     const kit = new Kit();
-    const base = kit.cyl(.95, .99, .111, '#9AAB71', 'fabric', 56);
-    base.position.y = -.056;
-    const ring = kit.cyl(.9, .9, .010, '#E5D3A0', 'fabric', 56);
+    const base = kit.cyl(.78, .80, .033, '#9AAB71', 'fabric', 56);
+    base.position.y = -.019;
+    const ring = kit.cyl(.742, .742, .010, '#E5D3A0', 'fabric', 56);
     ring.position.y = -.005;
     const mark = paw(kit, '#C6AD74', 1.24);
-    mark.position.set(0, .005, .43);
+    mark.position.set(0, .005, .32);
     mark.rotateX(-Math.PI / 2);
-    const ground = kit.box(80, .08, 80, '#DCE3BB', 'paint');
-    ground.position.y = -.16;
-    ground.castShadow = false;
-    const hearth = kit.cyl(2.72, 2.78, .055, '#C3CD97', 'fabric', 80);
-    hearth.position.y = -.099;
-    hearth.castShadow = false;
-    const trim = kit.cyl(2.65, 2.65, .012, '#D7DDB0', 'fabric', 80);
-    trim.position.y = -.066;
-    trim.castShadow = false;
-    return { kit, base, ring, mark, ground, hearth, trim };
+    return { kit, base, ring, mark };
   }, []);
   useEffect(() => () => stage.kit.dispose(), [stage]);
-  return <group><primitive object={stage.ground} /><primitive object={stage.hearth} /><primitive object={stage.trim} /><primitive object={stage.base} /><primitive object={stage.ring} /><primitive object={stage.mark} /></group>;
+  return <group><primitive object={stage.base} /><primitive object={stage.ring} /><primitive object={stage.mark} /></group>;
 }
 
 function Merchandise({ id }: { id: string }) {
@@ -109,11 +101,11 @@ function Actor({ props, reduced, focus, roomPosition }: {
     clock.idle = 0;
     clock.until = 0;
     if (!studio && !edit && !nav.clear(roomPosition.current, roomPosition.current)) roomPosition.current = SPAWN;
-    const [x, z] = studio ? [0, 0] : roomPosition.current;
+    const [x, z] = studio ? [0, 0] : edit ? SPAWN : roomPosition.current;
     cat.root.position.set(x, studio ? -.025 : 0, z);
     cat.facing = cat.root.rotation.y = studio ? 0 : .32;
     cat.animation.request('idle');
-    hooks.current.onStatus('idle');
+    if (!edit) hooks.current.onStatus('idle');
     invalidate();
   }, [cat, studio, life, nav, invalidate, roomPosition, !!edit]);
   useEffect(() => {
@@ -219,11 +211,11 @@ function Actor({ props, reduced, focus, roomPosition }: {
     if (reduced && (route.current || turn.current)) invalidate();
   });
 
-  return <primitive object={cat.root} visible={!merchandise && !edit} onClick={(event: { delta: number; stopPropagation: () => void }) => {
+  return <primitive object={cat.root} visible={!merchandise} onClick={life ? (event: { delta: number; stopPropagation: () => void }) => {
     if (event.delta > 6 || !life) return;
     event.stopPropagation();
     onCat();
-  }} />;
+  } : undefined} />;
 }
 
 function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, capture, preset }: {
@@ -240,12 +232,12 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
   const narrow = size.height === 0 || size.width / size.height < .88;
   const span = studio ? Math.min(size.width / 2.14, size.height / 1.65) :
     follow ? Math.min(size.width / 4.25, size.height / 3.4) :
-    Math.min(size.width / (narrow ? 8.60 : 9.85), size.height / 8.48);
+    Math.min(size.width / (edit && narrow ? 10.3 : narrow ? 8.60 : 9.85), size.height / 8.48);
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera) || !controls.current) return;
-    focal.set(0, studio ? .53 : narrow ? .98 : 1.48, studio ? 0 : -.18);
+    focal.set(0, studio ? .69 : narrow ? .98 : 1.48, studio ? 0 : -.18);
     controls.current.target.copy(focal);
-    camera.position.copy(focal).add(studio ? new Vector3(1.7, 1.12, 4.2) : new Vector3(6.2, 6.65, 10.7));
+    camera.position.copy(focal).add(studio ? new Vector3(.55, .94, 4.2) : new Vector3(6.2, 6.65, 10.7));
     camera.lookAt(focal);
     controls.current.update();
     delete camera.userData.buttonZoom;
@@ -340,7 +332,7 @@ export default function CatPreview(props: PreviewProps) {
   const focused = props.life && follow;
   const lighting = props.studio ? 'day' : preset;
   return <>
-    <div className="cat-view" style={{ backgroundImage: `linear-gradient(160deg, ${HOUSE_BACKDROPS[lighting].join(', ')})` }}
+    <div className="cat-view" style={props.studio || props.edit ? undefined : { backgroundImage: `linear-gradient(160deg, ${HOUSE_BACKDROPS[lighting].join(', ')})` }}
       aria-label={props.merchandise ? '商品 3D 預覽' : props.studio ? '橘貓 3D 試穿，拖曳可旋轉' : '貓咪小屋 3D 場景'}>
       <Canvas orthographic camera={{ position: [6.2, 6.65, 10.7], near: .05, far: 65 }}
         frameloop={reduced || props.edit ? 'demand' : 'always'} shadows={quality !== 'low' ? 'percentage' : false}
@@ -350,11 +342,13 @@ export default function CatPreview(props: PreviewProps) {
           reset={reset} edit={!!props.edit} layout={props.layout} focus={focus} preset={preset} capture={capture} />
         {props.studio ? <FittingStage /> : <>
           <Architecture floor={props.furniture.floor} wall={props.furniture.wall} preset={preset} />
-          <FurnitureScene layout={props.layout} edit={props.edit} selected={props.selected} onFurniture={props.onFurniture} />
+          <FurnitureScene layout={props.layout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
         </>}
         {props.merchandise && <Merchandise id={props.merchandise} />}
-        {!props.edit && <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} />}
-        {props.edit && <SceneReady />}
+        {props.edit ? <>
+          <Suspense fallback={null}><Actor props={props} reduced focus={focus} roomPosition={roomPosition} /></Suspense>
+          <SceneReady />
+        </> : <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} />}
       </Canvas>
     </div>
     <div className="cat-preview-controls cat-camera-tools" aria-label="攝影機控制">

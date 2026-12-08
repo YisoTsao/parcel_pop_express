@@ -75,7 +75,7 @@ class Surface:
 def apron(body):
     bvh = BVHTree.FromPolygons([v.co for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])
     mats = [
-        paint("Forest twill", PINE), paint("Folded moss binding", MOSS),
+        paint("Forest twill", "#244B35"), paint("Folded moss binding", "#59734A"),
         paint("Saddle thread", LINEN), paint("Brass rivet", GOLD, .42),
     ]
     fabric = Surface(mats)
@@ -89,18 +89,18 @@ def apron(body):
 
     def panel(u, v, ease):
         a = (2 * u - 1) * (1.35 - .34 * v)
-        lower = .263 + .039 * (2 * u - 1) ** 6
+        lower = .261 + .035 * (2 * u - 1) ** 6
         upper = .475 - .049 * (2 * u - 1) ** 4
         return shell(a, lower + (upper - lower) * v, ease)
 
-    fabric.grid(24, 12, lambda u, v: panel(u, v, .019), 0, lambda u, v: panel(u, v, .010))
+    fabric.grid(36, 20, lambda u, v: panel(u, v, .022), 0, lambda u, v: panel(u, v, .011))
     for lo, hi, color in [(0, .049, 1), (.941, 1, 1), (.318, .35, 1)]:
-        fabric.grid(24, 2, lambda u, v, lo=lo, hi=hi: panel(u, lo + (hi - lo) * v, .021), color)
+        fabric.grid(36, 3, lambda u, v, lo=lo, hi=hi: panel(u, lo + (hi - lo) * v, .024), color)
     for lo, hi in [(0, .034), (.966, 1)]:
-        fabric.grid(2, 12, lambda u, v, lo=lo, hi=hi: panel(lo + (hi - lo) * u, v, .022), 1)
+        fabric.grid(3, 20, lambda u, v, lo=lo, hi=hi: panel(lo + (hi - lo) * u, v, .025), 1)
     # A functional-looking envelope pocket with a flap, brass pin and running stitches.
     def pocket(u, v, ease):
-        return shell((2 * u - 1) * .43, .305 + .077 * v + .006 * (2 * u - 1) ** 6, ease)
+        return shell((2 * u - 1) * (.38 + .12 * v), .303 + .083 * v + .010 * (2 * u - 1) ** 6, ease)
 
     fabric.grid(12, 5, lambda u, v: pocket(u, v, .034 + .008 * math.sin(math.pi * u) * math.sin(math.pi * v)),
                 1, lambda u, v: pocket(u, v, .023))
@@ -108,9 +108,13 @@ def apron(body):
     for i in range(13):
         fabric.grid(1, 1, lambda u, v, i=i: pocket(.037 + .071 * i + .036 * u, .145 + .016 * v, .043), 2)
     for side in (-1, 1):
-        # Top seam studs and slim upper straps follow the chest and neck independently.
-        fabric.grid(4, 8, lambda u, v, side=side: shell(side * (.53 + .15 * (u - .5) + .17 * v),
-                                     .446 + .091 * v, .017), 1)
+        def strap(u, v, thickness):
+            front, _ = shell(side * (.57 + .19 * (u - .5)), .445, .024)
+            rear, _ = shell(side * (2.56 - .21 * (u - .5)), .391, .021)
+            point = front.lerp(rear, v)
+            point.z += .137 * math.sin(math.pi * v)**.76 + thickness
+            return point, point
+        fabric.grid(8, 26, lambda u, v: strap(u, v, .005), 1, lambda u, v: strap(u, v, -.003))
     def button(u, v):
         angle = TAU * (1 - u)
         return shell(.068 * v * math.cos(angle), .365 + .015 * v * math.sin(angle), .051 - .004 * v**2)
@@ -174,14 +178,16 @@ def cabin():
 
 
 def courier_cap(socket):
-    dark = paint("Cap forest canvas", "#43644B")
-    rib = paint("Cap brim and piping", "#2F4E3B")
-    gold = paint("Embroidered postal paw", "#ECB966")
+    dark = paint("Cap forest canvas", "#31563E")
+    rib = paint("Cap brim and piping", "#273F2E")
+    gold = paint("Embroidered postal paw", "#EDC679")
     crown = revolved("CanvasCrown", (0, -.072, 0), [
-        (.145, .164, .887, 1), (.173, .192, .891, 1), (.179, .198, .902, 1),
-        (.182, .198, .916, 0), (.174, .188, .960, 0), (.139, .152, 1.002, 0),
-        (.084, .096, 1.027, 0), (.025, .028, 1.034, 0),
-    ], [dark, rib], sides=44)
+        (.149, .171, .889, 1), (.172, .189, .891, 1), (.177, .197, .902, 1),
+        (.183, .202, .915, 0), (.186, .202, .932, 0), (.184, .198, .948, 0),
+        (.177, .190, .969, 0), (.167, .178, .985, 0), (.148, .157, 1.003, 0),
+        (.124, .130, 1.017, 0), (.096, .10, 1.027, 0), (.065, .068, 1.033, 0),
+        (.034, .035, 1.036, 0), (.010, .010, 1.037, 0),
+    ], [dark, rib], sides=96)
     brim = Surface([rib])
 
     def bill(u, v, bottom=False):
@@ -192,7 +198,7 @@ def courier_cap(socket):
             -.072 - math.cos(a) * (.188 + .105 * v * reach),
             .902 - .015 * (u * 2 - 1)**2 - .027 * (v * reach)**1.22 - (.009 if bottom else 0),
         )), None)
-    brim.grid(24, 4, bill, 0, lambda u, v: bill(u, v, True))
+    brim.grid(60, 10, bill, 0, lambda u, v: bill(u, v, True))
     # Embroidered yarn sits slightly proud of the front panel.
     paw = Surface([gold])
     for x, h, rx, rz in [
@@ -201,7 +207,7 @@ def courier_cap(socket):
     ]:
         start = len(paw.verts)
         def stitch(px, pz, offset=0):
-            return (px, -.260 + (pz - .958) * .28 + px**2 * 2 - offset, pz)
+            return (px, -.271 + (pz - .948) * .39 + px**2 * 2.3 - offset, pz)
         paw.verts.append(stitch(x, h, .0036))
         for i in range(24):
             a = TAU * i / 24
