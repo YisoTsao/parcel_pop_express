@@ -17,7 +17,8 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   reporter: [['list']],
-  use: { baseURL: `http://localhost:${port}`, trace: 'off' },
+  // existing assertions are written against the zh-TW UI; English has its own spec (i18n.spec.ts)
+  use: { baseURL: `http://localhost:${port}`, trace: 'off', locale: 'zh-TW' },
   webServer: {
     command: `bun run build && bunx vite preview --port ${port} --strictPort`,
     port,

@@ -2,6 +2,7 @@ import { defaultHouse, sanitizeHouse, type HouseSave } from '../game/cat/houseSa
 import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/cat/wardrobeSave';
 import { defaultProgression, sanitizeProgression, type Progression } from '../game/cat/materials';
 import { defaultTown, sanitizeTown, type TownSave } from '../game/town/townSave';
+import { detectLocale, isLocale, type Locale } from './i18n';
 
 /** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
@@ -31,6 +32,8 @@ export interface SaveData {
   parallax: boolean;
   /** Background music (separate from sound effects). */
   musicEnabled: boolean;
+  /** D102: UI language. Missing in older saves → detected from the browser. */
+  locale: Locale;
 }
 
 /** Upper bound for a shipped level id (v2.2 ships previews up to 155; the daily order uses 999 and is stored by date). */
@@ -74,6 +77,7 @@ export function defaultSave(): SaveData {
     haptics: true,
     parallax: true,
     musicEnabled: true,
+    locale: detectLocale(),
   };
 }
 
@@ -114,6 +118,7 @@ export function sanitize(raw: unknown): SaveData {
     haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
     parallax: typeof o.parallax === 'boolean' ? o.parallax : d.parallax,
     musicEnabled: typeof o.musicEnabled === 'boolean' ? o.musicEnabled : d.musicEnabled,
+    locale: isLocale(o.locale) ? o.locale : d.locale,
   };
 }
 

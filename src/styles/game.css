@@ -70,11 +70,6 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 .board-area { position: relative; flex: 1; min-height: 260px; }
 .canvas-wrap { position: absolute; inset: 0; touch-action: none; }
 .canvas-wrap canvas { touch-action: none; display: block; }
-.row-arrow {
-  position: absolute; z-index: 2; border: 0; border-radius: 50%; background: var(--yellow); color: #8a5a12; font-size: 16px;
-  box-shadow: 0 3px 0 #c4932f, 0 6px 12px rgba(120, 80, 40, 0.25); display: grid; place-items: center; padding: 0;
-}
-.row-arrow:disabled { opacity: 0.35; }
 .hint { margin: 0; align-self: center; background: rgba(255, 251, 243, 0.85); border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 700; color: var(--text-2); }
 .controls { display: flex; gap: 10px; justify-content: space-between; }
 .controls .btn { flex: 1; }
@@ -196,12 +191,6 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 .btn.primary { background: var(--cta); color: #fff8ec; box-shadow: var(--hard-shadow); text-shadow: 1px 1px 0 var(--cta-ink); }
 .btn.secondary, .icon-btn { background: var(--paper); }
 .btn.ghost { background: rgba(246, 238, 220, 0.75); border-style: dashed; box-shadow: none; }
-.row-arrow {
-  background: var(--paper);
-  color: var(--ink);
-  border: 2.5px solid var(--ink);
-  box-shadow: 2px 3px 0 rgba(58, 42, 34, 0.85);
-}
 .hint { background: var(--paper); border: 1.5px solid var(--ink); color: var(--ink); transform: rotate(-0.5deg); }
 .topbar h1 { color: var(--ink); text-shadow: 2px 2px 0 var(--paper); }
 .combo-toast { color: var(--paper); -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; text-shadow: 3px 4px 0 var(--ink); }
@@ -235,7 +224,6 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 .stage[data-theme='freezer'] { background: #d9e7ef; }
 .stage .canvas-wrap { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
 .stage-overlay { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.stage-overlay .row-arrow { pointer-events: auto; }
 .stage .gl-fallback { pointer-events: auto; z-index: 5; }
 .paper-grain {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: multiply; opacity: 0.55;

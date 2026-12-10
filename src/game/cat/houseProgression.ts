@@ -1,4 +1,5 @@
-export const ROOM_NAMES = { living: '客廳', bedroom: '臥室', playroom: '遊戲室', garden: '庭院' } as const;
+import { localizeFields, localizeRecord } from '../../shared/i18n';
+export const ROOM_NAMES = localizeRecord({ living: '客廳', bedroom: '臥室', playroom: '遊戲室', garden: '庭院' });
 export type RoomId = keyof typeof ROOM_NAMES;
 export interface HouseUpgradeDefinition {
   name: string;
@@ -24,5 +25,6 @@ export const HOUSE_STAGES: HouseUpgradeDefinition[] = [
   { name: '森林花園別墅', milestone: 75, price: 800, stamps: 50, materials: 36, buildDeliveries: 5, capacity: 96, livingWidth: 10, rooms: ['living','bedroom','playroom','garden'], released: true },
   { name: '森林郵務生活圈', milestone: 100, price: 1200, stamps: 80, materials: 50, buildDeliveries: 6, capacity: 104, livingWidth: 10, rooms: ['living','bedroom','playroom','garden'], released: true },
 ];
+for (const stage of HOUSE_STAGES) localizeFields(stage, ['name']);
 export const stageOf = (level: number) => HOUSE_STAGES[level - 1]!;
 export const roomWidth = (level: number, room: RoomId) => room === 'living' ? stageOf(level).livingWidth : 8;

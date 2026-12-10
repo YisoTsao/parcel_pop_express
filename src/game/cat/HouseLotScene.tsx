@@ -5,6 +5,7 @@ import * as T from 'three';
 import { useGame } from '../state/gameStore';
 import { HouseKit } from './houseMaterials';
 import { blueprintModel, constructionSite, lotModel, surveyStakes } from './houseLot';
+import { t } from '../../shared/i18n';
 
 /** Expansion reveal (game-feel large tier): squash-and-settle pop, dust puffs, a small zoom punch. */
 const REVEAL = 0.55;
@@ -95,7 +96,7 @@ export default function HouseLotScene({ level, next, upcoming = null }: { level:
   const reduced = useGame(state => state.save.reducedMotion);
   const quality = useGame(state => state.save.graphicsQuality);
   const shadows = quality === 'high' || quality === 'medium';
-  return <div className="house-lot-view" aria-label={next ? `住宅模型：目前 Lv.${level}，藍圖為 Lv.${next}` : `住宅模型：Lv.${level}`}>
+  return <div className="house-lot-view" aria-label={next ? t('住宅模型：目前 Lv.{n}，藍圖為 Lv.{next}', { n: level, next }) : t('住宅模型：Lv.{n}', { n: level })}>
     <Canvas orthographic frameloop="demand" shadows={shadows ? 'percentage' : false}
       camera={{ position: [7.4, 6.6, 9.6], near: .1, far: 60 }}
       gl={{ antialias: quality !== 'low', toneMapping: T.NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : 1.25]}>

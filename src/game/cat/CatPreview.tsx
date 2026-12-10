@@ -20,6 +20,7 @@ import { ROOM_NAMES, type RoomId } from './houseProgression';
 import { renderPlacement } from './furniturePlacement';
 import type { HouseSave } from './houseSave';
 import { useCatLook } from './useCatLook';
+import { t } from '../../shared/i18n';
 
 export type HouseRequest = { instanceId?: string; debug?: CatActivity; biscuit?: boolean };
 export type HouseStatus = 'idle' | 'walking' | 'eating' | 'sleeping' | 'playing' | 'sitting' | 'happy' | 'blocked';
@@ -526,7 +527,7 @@ export default function CatPreview(props: PreviewProps) {
   const lighting = props.studio ? 'day' : preset;
   return <>
     <div className="cat-view" style={props.studio || props.edit ? undefined : { backgroundImage: `linear-gradient(160deg, ${HOUSE_BACKDROPS[lighting].join(', ')})` }}
-      aria-label={props.merchandise ? '商品 3D 預覽' : props.studio ? '橘貓 3D 試穿，拖曳可旋轉' : '貓咪小屋 3D 場景'}>
+      aria-label={props.merchandise ? t('商品 3D 預覽') : props.studio ? t('橘貓 3D 試穿，拖曳可旋轉') : t('貓咪小屋 3D 場景')}>
       <Canvas orthographic camera={{ position: [6.2, 6.65, 10.7], near: .05, far: 65 }}
         frameloop={reduced || props.edit ? 'demand' : 'always'} shadows={quality !== 'low' ? 'percentage' : false}
         gl={{ antialias: quality !== 'low', toneMapping: NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : quality === 'low' ? 1 : 1.25]}>
@@ -551,10 +552,10 @@ export default function CatPreview(props: PreviewProps) {
           <SceneReady />
         </> : <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} reset={reset} />}
       </Canvas>
-      {showTags && <nav className="house-room-tags" aria-label="切換房間">
+      {showTags && <nav className="house-room-tags" aria-label={t('切換房間')}>
         {plan.rooms.map((room, index) => <button key={room.id} type="button" className="house-room-tag" ref={el => { tags.current[index] = el; }}
           aria-current={room.id === active ? 'true' : undefined} onClick={() => room.id !== active && enterRoom(room.id)}>
-          {ROOM_NAMES[room.id]}{room.id === active ? '・橘貓在這裡' : ''}
+          {ROOM_NAMES[room.id]}{room.id === active ? t('・橘貓在這裡') : ''}
         </button>)}
       </nav>}
       {props.studio && <>
@@ -562,25 +563,25 @@ export default function CatPreview(props: PreviewProps) {
         <img className="cat-studio-foreground" src="/art/ui/corner-sprig.webp" alt="" />
       </>}
     </div>
-    <div className="cat-preview-controls cat-camera-tools" aria-label="攝影機控制">
+    <div className="cat-preview-controls cat-camera-tools" aria-label={t('攝影機控制')}>
       {props.photo ? <>
-        <button type="button" onClick={() => capture.current?.()}>下載照片</button>
-        <button type="button" onClick={props.onPhoto}>退出拍照</button>
+        <button type="button" onClick={() => capture.current?.()}>{t('下載照片')}</button>
+        <button type="button" onClick={props.onPhoto}>{t('退出拍照')}</button>
       </> : <>
         {props.life && <>
           {multi ? <>
-            <button type="button" aria-pressed={!follow && scopeChoice === 'house'} onClick={() => { setFollow(false); chooseScope('house'); }}>全屋</button>
+            <button type="button" aria-pressed={!follow && scopeChoice === 'house'} onClick={() => { setFollow(false); chooseScope('house'); }}>{t('全屋')}</button>
             <button type="button" aria-pressed={!follow && scopeChoice === 'room'} onClick={() => { setFollow(false); chooseScope('room'); }}>{ROOM_NAMES[active]}</button>
-          </> : <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>全景</button>}
-          <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>跟隨橘貓</button>
-          <select aria-label="光影時段" value={preset} onChange={event => setPreset(event.target.value as HouseLightPreset)}>
+          </> : <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>{t('全景')}</button>}
+          <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>{t('跟隨橘貓')}</button>
+          <select aria-label={t('光影時段')} value={preset} onChange={event => setPreset(event.target.value as HouseLightPreset)}>
             {Object.entries(HOUSE_LIGHT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
-          <button type="button" onClick={props.onPhoto}>拍照</button>
+          <button type="button" onClick={props.onPhoto}>{t('拍照')}</button>
         </>}
-        <button type="button" aria-label="恢復預設視角" onClick={() => { setZoom(1); setFollow(false); setReset(value => value + 1); }}>↺</button>
-        {!props.studio && <><button type="button" aria-label="縮小預覽" disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
-        <button type="button" aria-label="放大預覽" disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}
+        <button type="button" aria-label={t('恢復預設視角')} onClick={() => { setZoom(1); setFollow(false); setReset(value => value + 1); }}>↺</button>
+        {!props.studio && <><button type="button" aria-label={t('縮小預覽')} disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
+        <button type="button" aria-label={t('放大預覽')} disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}
       </>}
     </div>
   </>;

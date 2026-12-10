@@ -11,6 +11,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeCanvas, toTexture, vrand } from './handcraft';
+import { getLocale } from '../../shared/i18n';
 
 export type Finish = 'wood' | 'paint' | 'card' | 'metal' | 'fabric' | 'clay' | 'stone' | 'leaf' | 'glass' | 'glow';
 
@@ -208,7 +209,7 @@ function pawPath(ctx: CanvasRenderingContext2D, cx: number, cy: number, s: numbe
   ctx.fill();
 }
 
-/** MEOW EXPRESS shop sign: forest board, cream lettering, wooden rim (painted canvas). */
+/** Brand shop sign: forest board, cream lettering, wooden rim (painted canvas). Built in the current language. */
 export function brandSignTexture(): THREE.CanvasTexture {
   const [cv, ctx] = makeCanvas(1024, 384);
   const rnd = vrand(31);
@@ -242,17 +243,15 @@ export function brandSignTexture(): THREE.CanvasTexture {
   pawPath(ctx, 512, 92, 52);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
+  // D105: one language per sign, following the UI language
   ctx.fillStyle = '#F6E7C8';
-  ctx.font = `900 104px ${LATIN}`;
-  ctx.fillText('MEOW EXPRESS', 512, 206, 860);
-  // cream sub plate
-  ctx.fillStyle = '#F6E7C8';
-  ctx.beginPath();
-  ctx.roundRect(282, 262, 460, 76, 14);
-  ctx.fill();
-  ctx.fillStyle = '#244D43';
-  ctx.font = `900 54px ${HAN}`;
-  ctx.fillText('轉 轉 物 流 局', 512, 302);
+  if (getLocale() === 'en') {
+    ctx.font = `900 120px ${LATIN}`;
+    ctx.fillText('MEOW EXPRESS', 512, 236, 860);
+  } else {
+    ctx.font = `900 132px ${HAN}`;
+    ctx.fillText('轉轉物流局', 512, 240, 860);
+  }
   return toTexture(cv, { aniso: 8 });
 }
 
@@ -359,15 +358,143 @@ export function handCart(k: Kit): THREE.Group {
   return g;
 }
 
+const LEAF = ['#5F8C55', '#6E9A5C', '#7DA466', '#557F4C'];
+
+/** One flat 5-petal flower (daisy / cosmos) facing up, tilted a little. */
+function blossom(k: Kit, petal: string, heart: string, size: number, tilt: number, ry: number): THREE.Group {
+  const g = group('Blossom');
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    const p = k.ball(size, petal, 'fabric', 1.25, 0.38, 0.75);
+    p.position.set(Math.cos(a) * size * 1.05, 0, Math.sin(a) * size * 1.05);
+    p.rotation.y = -a;
+    g.add(p);
+  }
+  g.add(at(k.ball(size * 0.62, heart, 'paint', 1, 0.7, 1), 0, size * 0.18, 0));
+  g.rotation.set(tilt, ry, 0);
+  return g;
+}
+
+/** Low leafy mound with daisy-like blossoms on short stems (D108: replaces the "balls on a blob" look). */
 export function flowerClump(k: Kit, seed: number, tone = PAL.white): THREE.Group {
   const rnd = vrand(seed);
   const g = group('Flowers');
-  g.add(at(k.ball(0.32, '#5F8C55', 'leaf', 1.2, 0.55, 1), 0, 0.12, 0));
-  for (let i = 0; i < 7; i++) {
+  for (let i = 0; i < 4; i++) {
+    const a = (i / 4) * Math.PI * 2 + rnd();
+    g.add(at(k.ball(0.17, LEAF[i % 4]!, 'leaf', 1.5, 0.55, 0.9), Math.cos(a) * 0.15, 0.08, Math.sin(a) * 0.15, -a));
+  }
+  for (let i = 0; i < 5; i++) {
     const a = rnd() * Math.PI * 2;
-    const r = rnd() * 0.3;
-    g.add(at(k.ball(0.075, tone, 'fabric'), Math.cos(a) * r, 0.25 + rnd() * 0.08, Math.sin(a) * r));
-    g.add(at(k.ball(0.03, PAL.gold, 'paint'), Math.cos(a) * r, 0.3 + rnd() * 0.08, Math.sin(a) * r + 0.02));
+    const r = 0.06 + rnd() * 0.2;
+    const h = 0.16 + rnd() * 0.12;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    g.add(at(k.cyl(0.012, 0.012, h, '#4F7A47', 'leaf', 5), x, h / 2 + 0.05, z));
+    g.add(at(blossom(k, tone, PAL.gold, 0.045, (rnd() - 0.5) * 0.5, rnd() * 6), x, h + 0.06, z));
+  }
+  return g;
+}
+
+/** Tulips: strap leaves and cupped heads on tall stems. */
+export function tulipPatch(k: Kit, seed: number, tones: readonly string[] = ['#D9534F', '#F2A541', '#E58FB0']): THREE.Group {
+  const rnd = vrand(seed);
+  const g = group('Tulips');
+  for (let i = 0; i < 6; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = rnd() * 0.28;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    const h = 0.32 + rnd() * 0.14;
+    const leaf = k.ball(0.06, LEAF[i % 4]!, 'leaf', 0.45, 2.6, 0.9);
+    leaf.rotation.set((rnd() - 0.5) * 0.6, rnd() * 3, (rnd() - 0.5) * 0.6);
+    g.add(at(leaf, x + 0.04, 0.14, z));
+    g.add(at(k.cyl(0.013, 0.015, h, '#4F7A47', 'leaf', 5), x, h / 2, z));
+    g.add(at(k.ball(0.065, tones[i % tones.length]!, 'fabric', 0.9, 1.35, 0.9), x, h + 0.04, z));
+  }
+  return g;
+}
+
+/** Lavender: a grassy tuft with slender purple spikes. */
+export function lavender(k: Kit, seed: number): THREE.Group {
+  const rnd = vrand(seed);
+  const g = group('Lavender');
+  g.add(at(k.ball(0.2, '#7E9B6E', 'leaf', 1.2, 0.5, 1.2), 0, 0.08, 0));
+  for (let i = 0; i < 9; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = rnd() * 0.18;
+    const lean = (rnd() - 0.5) * 0.4;
+    const spike = group('Spike');
+    spike.add(at(k.cyl(0.008, 0.01, 0.34, '#6E8C5F', 'leaf', 4), 0, 0.17, 0));
+    for (let j = 0; j < 4; j++) spike.add(at(k.ball(0.026, j % 2 ? '#8E79C4' : '#A48DD6', 'fabric', 1, 1.5, 1), 0, 0.3 + j * 0.045, 0));
+    spike.position.set(Math.cos(a) * r, 0.04, Math.sin(a) * r);
+    spike.rotation.set(lean, 0, (rnd() - 0.5) * 0.4);
+    g.add(spike);
+  }
+  return g;
+}
+
+/** Two or three sunflowers with big leaves, heads turned toward the camera (+z). */
+export function sunflowers(k: Kit, seed: number): THREE.Group {
+  const rnd = vrand(seed);
+  const g = group('Sunflowers');
+  const n = 2 + Math.floor(rnd() * 2);
+  for (let i = 0; i < n; i++) {
+    const x = (i - (n - 1) / 2) * 0.22 + (rnd() - 0.5) * 0.06;
+    const z = (rnd() - 0.5) * 0.15;
+    const h = 0.75 + rnd() * 0.3;
+    g.add(at(k.cyl(0.018, 0.022, h, '#5C8A45', 'leaf', 6), x, h / 2, z));
+    for (const side of [-1, 1]) {
+      const leaf = k.ball(0.08, '#6E9A5C', 'leaf', 1.6, 0.35, 1);
+      leaf.rotation.z = side * 0.5;
+      g.add(at(leaf, x + side * 0.1, h * 0.45 + side * 0.05, z));
+    }
+    const head = group('Head');
+    for (let p = 0; p < 12; p++) {
+      const a = (p / 12) * Math.PI * 2;
+      const petal = k.ball(0.05, '#F2C230', 'fabric', 1.5, 0.6, 0.3);
+      petal.position.set(Math.cos(a) * 0.1, Math.sin(a) * 0.1, 0);
+      petal.rotation.z = a;
+      head.add(petal);
+    }
+    head.add(at(k.ball(0.075, '#6B4425', 'card', 1, 1, 0.45), 0, 0, 0.01));
+    head.position.set(x, h + 0.02, z + 0.03);
+    head.rotation.x = -0.25;
+    g.add(head);
+  }
+  return g;
+}
+
+/** Fern / tall grass tuft: long leaves arching out from the middle. */
+export function fern(k: Kit, seed: number, s = 1): THREE.Group {
+  const rnd = vrand(seed);
+  const g = group('Fern');
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + rnd() * 0.4;
+    const blade = k.ball(0.07 * s, LEAF[i % 4]!, 'leaf', 0.55, 0.25, 3.4);
+    blade.position.set(Math.cos(a) * 0.14 * s, 0.13 * s + rnd() * 0.05, Math.sin(a) * 0.14 * s);
+    blade.rotation.set(0, -a + Math.PI / 2, 0);
+    blade.rotateX(-0.55 - rnd() * 0.3);
+    g.add(blade);
+  }
+  return g;
+}
+
+/** A little ring of red-capped mushrooms with white spots. */
+export function mushrooms(k: Kit, seed: number): THREE.Group {
+  const rnd = vrand(seed);
+  const g = group('Mushrooms');
+  for (let i = 0; i < 3; i++) {
+    const a = rnd() * Math.PI * 2;
+    const r = 0.06 + rnd() * 0.12;
+    const s = 0.7 + rnd() * 0.5;
+    const x = Math.cos(a) * r;
+    const z = Math.sin(a) * r;
+    g.add(at(k.cyl(0.03 * s, 0.035 * s, 0.1 * s, '#F4E8D2', 'clay', 8), x, 0.05 * s, z));
+    g.add(at(k.ball(0.075 * s, '#C9503E', 'paint', 1, 0.6, 1), x, 0.1 * s, z));
+    for (let d = 0; d < 3; d++) {
+      const b = rnd() * Math.PI * 2;
+      g.add(at(k.ball(0.014 * s, PAL.white, 'paint'), x + Math.cos(b) * 0.04 * s, 0.135 * s, z + Math.sin(b) * 0.04 * s));
+    }
   }
   return g;
 }

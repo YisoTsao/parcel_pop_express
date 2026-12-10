@@ -1,10 +1,11 @@
-import { useLayoutEffect } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useLayoutEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { boardToWorld, PARCEL_H, setBoardDims, setViewAspect } from './coords';
 import { propsLayout } from './props';
 import { useLayout } from './layoutStore';
 import { useGame } from '../state/gameStore';
+import { cameraFx } from './cameraFx';
 
 /** Portrait keeps the steeper tilt (taller rows for thumbs); landscape tilts down less so the
  *  station wall and characters read as a room (ART_002). Both orthographic: no perspective,
@@ -29,6 +30,7 @@ export function CameraRig() {
   const rect = useLayout((s) => s.boardRect);
   const W = useGame((s) => s.game?.width ?? 6);
   const H = useGame((s) => s.game?.height ?? 6);
+  const baseZoom = useRef(0);
 
   useLayoutEffect(() => {
     setBoardDims(W, H);
@@ -72,6 +74,7 @@ export function CameraRig() {
     camera.top = size.height / 2;
     camera.bottom = -size.height / 2;
     camera.zoom = zoom;
+    baseZoom.current = zoom;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);
 
@@ -97,6 +100,16 @@ export function CameraRig() {
     });
     setRows(rows, cols);
   }, [camera, size.width, size.height, setRows, W, H, rect]);
+
+  // D106 A5: big clears punch the zoom in a few percent, then it eases back to the fitted zoom
+  useFrame((_, dt) => {
+    if (!(camera instanceof THREE.OrthographicCamera) || !baseZoom.current) return;
+    if (cameraFx.punch < 0.0005 && camera.zoom === baseZoom.current) return;
+    cameraFx.punch *= Math.exp(-Math.min(dt, 1 / 15) * 7);
+    if (cameraFx.punch < 0.0005) cameraFx.punch = 0;
+    camera.zoom = baseZoom.current * (1 + cameraFx.punch);
+    camera.updateProjectionMatrix();
+  });
 
   return null;
 }

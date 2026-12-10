@@ -5,6 +5,7 @@ import { attachedLayout, availablePosition, countPlaced, furnitureDefinition, ne
 import { unreachableFurniture } from './housePath';
 import { roomWidth, stageOf } from './houseProgression';
 import { availableRoomInventory, type HouseSave } from './houseSave';
+import { t } from '../../shared/i18n';
 
 type History = { past: FurnitureInstance[][]; layout: FurnitureInstance[]; future: FurnitureInstance[][] };
 const historyOf = (layout: FurnitureInstance[]): History => ({ past: [], layout, future: [] });
@@ -22,24 +23,24 @@ export function useFurnitureEditor(house: HouseSave, saveLayout: (layout: Furnit
     if (error) return error;
     const proposed = attachedLayout([...layout.filter(item => item.id !== candidate.id), candidate]);
     const blocked = unreachableFurniture(proposed, width);
-    return blocked ? '請保留通往' + HOUSE_BY_ID.get(blocked.productId)?.name + '的通道' : null;
+    return blocked ? t('請保留通往{name}的通道', { name: HOUSE_BY_ID.get(blocked.productId)?.name ?? '' }) : null;
   }, [candidate, layout, width]);
   const reset = () => { setHistory(historyOf(house.layout)); setCandidate(null); setDirty(false); };
   const confirmChange = (proposed: FurnitureInstance[]) => {
     const next = attachedLayout(proposed);
     const blocked = unreachableFurniture(next, width);
     if (blocked) {
-      notify(`請保留通往${HOUSE_BY_ID.get(blocked.productId)?.name ?? '家具'}的通道`);
+      notify(t('請保留通往{name}的通道', { name: HOUSE_BY_ID.get(blocked.productId)?.name ?? t('家具') }));
       return;
     }
     setHistory({ past: [...past.slice(-39), layout], layout: next, future: [] });
     setCandidate(null);
     setDirty(true);
-    notify('配置已變更，記得儲存。');
+    notify(t('配置已變更，記得儲存。'));
   };
   const start = (id: string) => {
     const available = (availableRoomInventory(house)[id] ?? 0) - countPlaced(layout, id);
-    if (available <= 0 || layout.length >= stageOf(house.level).capacity) { notify('倉庫目前沒有可放置的這款家具。'); return; }
+    if (available <= 0 || layout.length >= stageOf(house.level).capacity) { notify(t('倉庫目前沒有可放置的這款家具。')); return; }
     const initial: FurnitureInstance = { id: crypto.randomUUID(), productId: id, turn: 0, position: preferredPosition(id) };
     setCandidate(availablePosition(initial, layout, width) ?? initial);
     notify('');
@@ -92,10 +93,10 @@ export function useFurnitureEditor(house: HouseSave, saveLayout: (layout: Furnit
     setHistory({ past: [...past, layout], layout: next, future: future.slice(1) });
   };
   const save = () => {
-    if (candidate) { notify('請先確認或取消目前的家具擺放。'); return; }
-    if (!saveLayout(layout)) { notify('無法儲存，請檢查家具數量與通道。'); return; }
+    if (candidate) { notify(t('請先確認或取消目前的家具擺放。')); return; }
+    if (!saveLayout(layout)) { notify(t('無法儲存，請檢查家具數量與通道。')); return; }
     setDirty(false);
-    notify('房間配置已儲存。');
+    notify(t('房間配置已儲存。'));
   };
 
   return { layout, candidate, existing, invalid, dirty, canUndo: past.length > 0, canRedo: future.length > 0,

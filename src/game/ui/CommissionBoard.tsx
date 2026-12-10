@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { useGame } from '../state/gameStore';
 import { commissions, type Commission } from '../cat/commissions';
 import { Icon, type IconName } from './kit/Icons';
+import { useT } from '../../shared/i18n';
 
 const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard', depot: 'parcel' };
 
 /** Home commission board (GAME_LOOP_REDESIGN §3): main route, house need, today's order. */
 export function CommissionBoard({ today }: { today: string }) {
   const save = useGame(s => s.save);
+  const t = useT();
   const { startLevel, startDaily, openHouseOverview, openTownMap } = useGame.getState();
   const [open, setOpen] = useState(() => {
     try { return matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches; } catch { return true; }
@@ -21,11 +23,11 @@ export function CommissionBoard({ today }: { today: string }) {
     else openHouseOverview();
   };
   return (
-    <section className="commission-board" data-open={open} aria-label="委託板">
+    <section className="commission-board" data-open={open} aria-label={t('委託板')}>
       <button type="button" className="commission-toggle" aria-expanded={open} aria-controls="commission-list" onClick={() => setOpen(value => !value)}>
         <span className="commission-pin" aria-hidden />
-        <h2>委託板</h2>
-        {ready > 0 && <span className="commission-count" aria-label={`${ready} 件可以處理`}>{ready}</span>}
+        <h2>{t('委託板')}</h2>
+        {ready > 0 && <span className="commission-count" aria-label={t('{n} 件可以處理', { n: ready })}>{ready}</span>}
         <Icon name="chevron" size={16} className="kit-icon commission-chevron" />
       </button>
       {open && <ul id="commission-list" className="commission-list">

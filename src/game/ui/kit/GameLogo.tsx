@@ -1,6 +1,8 @@
+import { useLocale } from '../../../shared/i18n';
+
 /**
- * MEOW EXPRESS brand mark (ART_003 左上): arched "LITTLE TOWN POSTAL SERVICE", paw dome,
- * forest-green arched banner, cream sub-ribbon with Postal Red tails, airmail envelope.
+ * Brand mark (ART_003 左上): arched tagline, paw dome, forest-green arched banner, airmail
+ * envelope. One language at a time (D105): MEOW EXPRESS in English, 轉轉物流局 in zh-TW.
  * Pure SVG so it stays sharp at any size; text is real text (no baked bitmap).
  * `compact` drops the arc text and envelope for the in-game corner badge.
  */
@@ -8,13 +10,15 @@ const LATIN = "'Arial Rounded MT Bold', 'Nunito', 'Varela Round', 'Trebuchet MS'
 const HAN = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
 
 export function GameLogo({ compact = false, width = 320, className = '' }: { compact?: boolean; width?: number; className?: string }) {
+  // D105: one language only — English shows MEOW EXPRESS, zh-TW shows 轉轉物流局
+  const en = useLocale() === 'en';
   return (
     <svg
       className={`game-logo ${compact ? 'compact' : ''} ${className}`}
       width={width}
-      viewBox={compact ? '8 54 344 144' : '0 0 360 206'}
+      viewBox={compact ? '8 54 344 126' : '0 0 360 188'}
       role="img"
-      aria-label="MEOW EXPRESS 轉轉物流局"
+      aria-label={en ? 'MEOW EXPRESS' : '轉轉物流局'}
     >
       <defs>
         <path id="logo-arc" d="M54 88 Q180 0 306 88" />
@@ -23,24 +27,12 @@ export function GameLogo({ compact = false, width = 320, className = '' }: { com
         </filter>
       </defs>
       {!compact && (
-        <text fontFamily={LATIN} fontSize="13.5" fontWeight="700" letterSpacing="1.6" fill="#513F33">
+        <text fontFamily={en ? LATIN : HAN} fontSize={en ? 13.5 : 15} fontWeight="700" letterSpacing={en ? 1.6 : 8} fill="#513F33">
           <textPath href="#logo-arc" startOffset="50%" textAnchor="middle">
-            LITTLE TOWN POSTAL SERVICE
+            {en ? 'LITTLE TOWN POSTAL SERVICE' : '森林小鎮郵務'}
           </textPath>
         </text>
       )}
-      {/* red ribbon tails behind the cream sub-ribbon */}
-      <g filter="url(#logo-soft)">
-        <path d="M44 150 L84 142 L84 182 L44 190 L58 170 Z" fill="#C65D42" stroke="#8F3C28" strokeWidth="2.5" strokeLinejoin="round" />
-        <path d="M316 150 L276 142 L276 182 L316 190 L302 170 Z" fill="#C65D42" stroke="#8F3C28" strokeWidth="2.5" strokeLinejoin="round" />
-        {/* cream sub-ribbon */}
-        <path d="M76 140 Q180 160 284 140 L284 180 Q180 200 76 180 Z" fill="#FAEED8" stroke="#513F33" strokeWidth="3" strokeLinejoin="round" />
-      </g>
-      <text x="180" y="177" textAnchor="middle" fontFamily={HAN} fontSize="27" fontWeight="900" letterSpacing="7" fill="#244D43">
-        轉轉物流局
-      </text>
-      <circle cx="100" cy="165" r="3" fill="#C7A574" />
-      <circle cx="260" cy="165" r="3" fill="#C7A574" />
       {/* paw dome */}
       <g filter="url(#logo-soft)">
         <path d="M146 92 A34 34 0 0 1 214 92 Z" fill="#244D43" stroke="#FAEED8" strokeWidth="3" />
@@ -54,24 +46,24 @@ export function GameLogo({ compact = false, width = 320, className = '' }: { com
       </g>
       {/* main arched banner */}
       <g filter="url(#logo-soft)">
-        <path d="M22 98 Q180 70 338 98 L330 148 Q180 124 30 148 Z" fill="#244D43" stroke="#513F33" strokeWidth="3" strokeLinejoin="round" />
-        <path d="M32 104 Q180 78 328 104 L322 141 Q180 118 38 141 Z" fill="none" stroke="#FAEED8" strokeWidth="2" strokeDasharray="6 5" opacity="0.75" />
+        <path d="M22 98 Q180 70 338 98 L330 170 Q180 146 30 170 Z" fill="#244D43" stroke="#513F33" strokeWidth="3" strokeLinejoin="round" />
+        <path d="M32 104 Q180 78 328 104 L322 163 Q180 140 38 163 Z" fill="none" stroke="#FAEED8" strokeWidth="2" strokeDasharray="6 5" opacity="0.75" />
       </g>
       <text
         x="180"
-        y="128"
+        y={en ? 142 : 146}
         textAnchor="middle"
-        fontFamily={LATIN}
-        fontSize="38"
+        fontFamily={en ? LATIN : HAN}
+        fontSize={en ? 38 : 40}
         fontWeight="900"
         fill="#FAEED8"
         stroke="#183A31"
         strokeWidth="1.2"
         paintOrder="stroke"
-        textLength="262"
+        textLength={en ? 232 : 196}
         lengthAdjust="spacingAndGlyphs"
       >
-        MEOW EXPRESS
+        {en ? 'MEOW EXPRESS' : '轉轉物流局'}
       </text>
       {!compact && (
         <g transform="translate(300 28) rotate(14) scale(0.8)">

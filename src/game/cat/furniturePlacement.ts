@@ -1,4 +1,5 @@
 import { DEFAULT_FURNITURE, FURNITURE_SLOTS, HOUSE_BY_ID, ROOMS, SPAWN, type Point } from './houseCatalog';
+import { t } from '../../shared/i18n';
 
 export type PlacementType = 'Floor' | 'Wall' | 'Surface' | 'Rug' | 'Hanging';
 export type Turn = 0 | 1 | 2 | 3;
@@ -110,32 +111,32 @@ export function attachedLayout(layout: readonly FurnitureInstance[]) {
 
 export function placementError(item: FurnitureInstance, layout: readonly FurnitureInstance[], width = 8): string | null {
   const definition = furnitureDefinition(item.productId);
-  if (!definition) return '目前無法擺放此類家具';
-  if (!item.position.every(Number.isFinite) || item.position.some((axis, index) => Math.abs(axis - snapPoint(item.position)[index]!) > .0001)) return '請將家具對齊格線';
+  if (!definition) return t('目前無法擺放此類家具');
+  if (!item.position.every(Number.isFinite) || item.position.some((axis, index) => Math.abs(axis - snapPoint(item.position)[index]!) > .0001)) return t('請將家具對齊格線');
   const size = rotatedSize(definition.footprint, item.turn);
   if (definition.type === 'Surface') {
     const host = surfaceHosts(item, layout).find(entry => entry.id === item.mount);
-    if (!host || !host.position.every((axis, i) => axis === item.position[i])) return '請先選取可擺放的櫃頂';
-    if (layout.some(other => other.id !== item.id && other.mount === item.mount)) return '此處櫃頂已有裝飾';
+    if (!host || !host.position.every((axis, i) => axis === item.position[i])) return t('請先選取可擺放的櫃頂');
+    if (layout.some(other => other.id !== item.id && other.mount === item.mount)) return t('此處櫃頂已有裝飾');
     return null;
   }
   if (definition.type === 'Wall') {
     const [x, z] = item.position;
     const north = item.turn === 0 && z === -3.5 && x - size[0] / 2 > -4 && x + size[0] / 2 < width - 4;
     const west = item.turn === 1 && x === -4 && Math.abs(z) + size[1] / 2 < 3.5;
-    if (north && width > 8 && Math.abs(x - (width - 4.95)) < .59 + size[0] / 2) return '請避開房門';
-    if (!north && !west) return '請掛在北牆或西牆';
-    if (north && x + size[0] / 2 > -2.6 && x - size[0] / 2 < .26) return '請避開窗戶';
-    if (west && Math.abs(z - 1.86) < .72) return '請避開牆上的固定層架';
-  } else if (item.position.some((axis, index) => axis - size[index]! / 2 < -ROOM_HALF[index]! + .025 || axis + size[index]! / 2 > (index === 0 ? width - 4 : ROOM_HALF[1]) - .025)) return '超出房間邊界';
-  if (width > 8 && definition.type === 'Floor' && overlaps(item.position, size, [width - 4.95, -3.25], [1.17,.5])) return '請保留房門通道';
-  if (definition.type === 'Floor' && overlaps(item.position, size, SPAWN, [.67, .67])) return '請保留橘貓的入口';
-  if (definition.type === 'Floor' && FIXED_OBSTACLES.some(other => overlaps(item.position, size, other.position, other.size))) return '此處已有固定裝飾';
+    if (north && width > 8 && Math.abs(x - (width - 4.95)) < .59 + size[0] / 2) return t('請避開房門');
+    if (!north && !west) return t('請掛在北牆或西牆');
+    if (north && x + size[0] / 2 > -2.6 && x - size[0] / 2 < .26) return t('請避開窗戶');
+    if (west && Math.abs(z - 1.86) < .72) return t('請避開牆上的固定層架');
+  } else if (item.position.some((axis, index) => axis - size[index]! / 2 < -ROOM_HALF[index]! + .025 || axis + size[index]! / 2 > (index === 0 ? width - 4 : ROOM_HALF[1]) - .025)) return t('超出房間邊界');
+  if (width > 8 && definition.type === 'Floor' && overlaps(item.position, size, [width - 4.95, -3.25], [1.17,.5])) return t('請保留房門通道');
+  if (definition.type === 'Floor' && overlaps(item.position, size, SPAWN, [.67, .67])) return t('請保留橘貓的入口');
+  if (definition.type === 'Floor' && FIXED_OBSTACLES.some(other => overlaps(item.position, size, other.position, other.size))) return t('此處已有固定裝飾');
   if (layout.some(other => {
     if (other.id === item.id) return false;
     const otherDef = furnitureDefinition(other.productId);
     return otherDef?.type === definition.type && overlaps(item.position, size, other.position, rotatedSize(otherDef.footprint, other.turn));
-  })) return '此處放不下，與其他家具重疊';
+  })) return t('此處放不下，與其他家具重疊');
   return null;
 }
 

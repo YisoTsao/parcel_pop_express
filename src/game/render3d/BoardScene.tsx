@@ -6,6 +6,8 @@ import { useGame } from '../state/gameStore';
 import { emptyProgress, type Move } from '../engine';
 import { createAssets } from './assets';
 import { BoardView } from './BoardView';
+import { TRUCK_MODEL_URL } from './props';
+import { useFlyers } from '../ui/GoalFlyers';
 import { decideSwipe, previewOffset } from './gesture';
 import { PARCEL_H, worldToCell } from './coords';
 import type { QualityProfile } from './quality';
@@ -20,7 +22,8 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
   const {nodes} = useGLTF('/art/parcel.glb', false, false);
   const geometry = (nodes.Parcel as THREE.Mesh).geometry;
   const assets = useMemo(() => createAssets(geometry), [geometry]);
-  const view = useMemo(() => new BoardView(assets), [assets]);
+  const truck = useGLTF(TRUCK_MODEL_URL, false, false).scene;
+  const view = useMemo(() => new BoardView(assets, truck), [assets, truck]);
   useEffect(() => () => {
     view.dispose();
     assets.dispose();
@@ -39,6 +42,7 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
       });
       view.reset(g.board);
     }
+    useFlyers.setState({ items: [] });
   }, [session, view]);
 
   // Play a committed turn.
@@ -99,6 +103,23 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
   // ---------- pointer input ----------
   const gl = useThree((s) => s.gl);
   const camera = useThree((s) => s.camera);
+
+  // D106 A4: cleared colours fly "+n" to their goal on the order ticket (screen space)
+  useEffect(() => {
+    const v = new THREE.Vector3();
+    view.onCleared = (color, n, at) => {
+      const s = useGame.getState();
+      if (s.save.reducedMotion) return;
+      if (!s.game?.objectives.some((o) => o.type === 'collectColor' && o.color === color)) return;
+      const rect = gl.domElement.getBoundingClientRect();
+      v.copy(at).project(camera);
+      useFlyers.getState().push({ color, n, x: rect.left + ((v.x + 1) / 2) * rect.width, y: rect.top + ((1 - v.y) / 2) * rect.height });
+    };
+    return () => {
+      view.onCleared = null;
+      useFlyers.setState({ items: [] });
+    };
+  }, [view, gl, camera]);
   useEffect(() => {
     const el = gl.domElement;
     const ray = new THREE.Raycaster();

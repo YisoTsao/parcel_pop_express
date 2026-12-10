@@ -40,6 +40,14 @@ class Music {
     this.sync();
   }
 
+  /** Stop immediately (page going away); the next sync() fades back in. */
+  pause(): void {
+    if (this.raf) cancelAnimationFrame(this.raf);
+    this.raf = 0;
+    this.vol = 0;
+    this.el?.pause();
+  }
+
   /** Lower the music for a short jingle. */
   duck(seconds: number): void {
     this.duckUntil = performance.now() + seconds * 1000;
@@ -68,6 +76,9 @@ class Music {
   /** Fade toward the current target volume; play/pause at the ends. */
   sync(): void {
     if (typeof window === 'undefined') return;
+    // Hidden tab / backgrounded app: stop right away. The fade below runs on requestAnimationFrame,
+    // which browsers freeze in background tabs, so a fade-out would never reach pause().
+    if (document.hidden) return this.pause();
     const want = this.target();
     if (want > 0) {
       const a = this.audio();
@@ -99,6 +110,9 @@ export const music = new Music();
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => music.sync());
+  // iOS Safari / bfcache: pagehide can fire without a visibilitychange
+  window.addEventListener('pagehide', () => music.pause());
+  window.addEventListener('pageshow', () => music.sync());
   const first = () => {
     music.unlock();
     window.removeEventListener('pointerdown', first);

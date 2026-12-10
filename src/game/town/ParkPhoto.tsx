@@ -16,6 +16,7 @@ import { parkModel, type ParkSeason } from './townModels';
 import { parkBackdrops, type ParkBackdrop } from './townSave';
 import { ALBUM_LIMIT, addPhoto, loadAlbum, removePhoto, writeAlbum } from './album';
 import { Album, POSES, SEASON_NAMES, type Pose } from './AlbumGrid';
+import { t } from '../../shared/i18n';
 
 /**
  * 森林公園拍照 (docs/TOWN_EXPANSION_SPEC.md §4 T3): the existing cat GLB (current outfit) poses in the
@@ -101,23 +102,23 @@ export default function ParkPhoto({ close }: { close(): void }) {
   const shoot = () => {
     const gl = renderer.current;
     const image = gl && snapshot(gl);
-    if (!image) return setNotice('這台裝置無法拍照。');
+    if (!image) return setNotice(t('這台裝置無法拍照。'));
     const next = addPhoto(album, { id: `p${Date.now().toString(36)}`, date: localDateKey(), backdrop: season, pose, image });
-    if (!writeAlbum(next)) return setNotice('儲存空間不足，請先刪除幾張照片。');
+    if (!writeAlbum(next)) return setNotice(t('儲存空間不足，請先刪除幾張照片。'));
     setAlbum(next);
     setFlash(true);
     setTimeout(() => setFlash(false), 220);
     playSfx('win');
-    setNotice(album.length >= ALBUM_LIMIT ? `已存入相簿（最多 ${ALBUM_LIMIT} 張，最舊的一張已移除）。` : '已存入相簿！');
+    setNotice(album.length >= ALBUM_LIMIT ? t('已存入相簿（最多 {n} 張，最舊的一張已移除）。', { n: ALBUM_LIMIT }) : t('已存入相簿！'));
   };
   const remove = (id: string) => {
     const next = removePhoto(album, id);
     if (writeAlbum(next)) setAlbum(next);
   };
-  return <section className="park-photo" aria-label="帶橘貓出門拍照">
+  return <section className="park-photo" aria-label={t('帶橘貓出門拍照')}>
     <header>
-      <h3>森林公園拍照</h3>
-      <button type="button" className="park-back" onClick={close}><Icon name="back" size={16} />回到小鎮</button>
+      <h3>{t('森林公園拍照')}</h3>
+      <button type="button" className="park-back" onClick={close}><Icon name="back" size={16} />{t('回到小鎮')}</button>
     </header>
     <div className="park-view" data-flash={flash}>
       <Canvas orthographic frameloop="always" camera={{ near: .1, far: 60 }}
@@ -130,16 +131,16 @@ export default function ParkPhoto({ close }: { close(): void }) {
       </Canvas>
     </div>
     <div className="park-controls">
-      <div role="group" aria-label="布景">
+      <div role="group" aria-label={t('布景')}>
         {seasons.map(id => <button key={id} type="button" aria-pressed={season === id} onClick={() => setSeason(id)}>{SEASON_NAMES[id]}</button>)}
       </div>
-      <div role="group" aria-label="姿勢">
+      <div role="group" aria-label={t('姿勢')}>
         {(Object.keys(POSES) as Pose[]).map(id => <button key={id} type="button" aria-pressed={pose === id} onClick={() => setPose(id)}>{POSES[id]}</button>)}
       </div>
-      <button type="button" className="kit-modal-btn primary park-shutter" onClick={shoot}><Icon name="sparkle" size={18} />拍照</button>
+      <button type="button" className="kit-modal-btn primary park-shutter" onClick={shoot}><Icon name="sparkle" size={18} />{t('拍照')}</button>
       <p className="park-notice" role="status">{notice}</p>
     </div>
-    <h4>相簿 {album.length}/{ALBUM_LIMIT}</h4>
+    <h4>{t('相簿')} {album.length}/{ALBUM_LIMIT}</h4>
     <Album album={album} onDelete={remove} />
   </section>;
 }

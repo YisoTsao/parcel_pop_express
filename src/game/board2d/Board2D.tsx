@@ -5,6 +5,7 @@ import { decideSwipe } from '../render3d/gesture';
 import { ParcelIcon, LockIcon } from '../ui/ParcelIcon';
 import { unlockAudio, playSfx } from '../../shared/audio';
 import type { Move, Tile } from '../engine';
+import { t } from '../../shared/i18n';
 
 /**
  * Lowest-end fallback (no WebGL, or the player picked "2D 省電"): a flat DOM board that uses
@@ -104,7 +105,7 @@ export function Board2D({ noWebGL }: { noWebGL: boolean }) {
   };
   return (
     <div className="board2d-wrap" data-testid="board-canvas" data-renderer="2d">
-      {noWebGL && <p className="board2d-note">此裝置無法啟用 WebGL，已切換為 2D 省電版。</p>}
+      {noWebGL && <p className="board2d-note">{t('此裝置無法啟用 WebGL，已切換為 2D 省電版。')}</p>}
       <div
         ref={gridRef}
         className={`board2d ${phase === 'resolving' ? 'busy' : ''}`}

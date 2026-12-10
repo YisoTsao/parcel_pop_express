@@ -1,4 +1,5 @@
 import manifest from '../../../docs/CAT_ASSET_MANIFEST.json';
+import { localizeFields, localizeRecord } from '../../shared/i18n';
 
 export const CHARACTER = manifest.character;
 export const CABIN = manifest.cabin;
@@ -10,6 +11,7 @@ export const SLOT_LABELS = {
   head: '頭部', face: '臉部', neck: '頸部', chest: '胸口', back: '背部',
   leftHand: '左手', rightHand: '右手', tail: '尾巴', outfit: '服裝', shoes: '鞋子', fur: '毛色',
 } as const satisfies Record<keyof typeof SOCKETS | 'outfit' | 'shoes' | 'fur', string>;
+localizeRecord(SLOT_LABELS as Record<string, string>);
 
 export type Slot = keyof typeof SLOT_LABELS;
 export type Loadout = Partial<Record<Slot, string>>;
@@ -41,7 +43,7 @@ function validateItem(raw: (typeof manifest.items)[number]): Item {
   throw new Error('Invalid cat catalog mode, slot or asset');
 }
 
-export const ITEMS = manifest.items.map(validateItem);
+export const ITEMS = manifest.items.map(validateItem).map(item => localizeFields(item, ['name', 'description']));
 export const ITEMS_BY_ID = new Map(ITEMS.map(item => [item.id, item]));
 if (ITEMS_BY_ID.size !== ITEMS.length) throw new Error('Duplicate cat catalog id');
 for (const set of manifest.outfitSets) {

@@ -1,6 +1,7 @@
 import manifest from '../../../docs/CAT_ASSET_MANIFEST.json';
 import type { CatActivity } from './catAnimation';
 import type { BuildingId } from '../town/townProgression';
+import { localizeFields, localizeRecord } from '../../shared/i18n';
 
 export type Point = [x: number, z: number];
 export type FurnitureSlot = 'bed' | 'meal' | 'play' | 'climb' | 'wardrobe' | 'post';
@@ -12,6 +13,7 @@ export const ROOMS: Record<FurnitureSlot, { label: string; position: Point; size
   wardrobe: { label: '衣帽間', position: [2.98, -2.45], size: [1.35, .8], anchor: [2.98, -1.67], facing: Math.PI, activity: 'sitting' },
   post: { label: '郵務收藏區', position: [1.1, -2.61], size: [1.45, .72], anchor: [1.1, -1.88], facing: Math.PI, activity: 'sitting' },
 };
+for (const room of Object.values(ROOMS)) localizeFields(room, ['label']);
 export const FURNITURE_SLOTS = Object.keys(ROOMS) as FurnitureSlot[];
 export const SPAWN: Point = [.15, .7];
 
@@ -19,6 +21,7 @@ export type ShopCategory = 'clothes' | 'headwear' | 'accessories' | 'furniture' 
 export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
   clothes: '服裝', headwear: '帽子', accessories: '配件', furniture: '家具', plants: '植栽', surfaces: '壁紙地板', sets: '套裝',
 };
+localizeRecord(SHOP_CATEGORIES);
 
 type HouseProduct = { id: string; name: string; description: string; price: number; houseLevel?: number; unlock?: number;
   /** D99: sold once this town building reaches the level (花店溫室 → 植栽系列). */
@@ -57,6 +60,7 @@ export const HOUSE_PRODUCTS: readonly HouseProduct[] = [
   ...manifest.outfitSets.map(set => ({ ...set, kind: 'bundle' as const })),
 ];
 
+for (const product of HOUSE_PRODUCTS) localizeFields(product, ['name', 'description']);
 export const HOUSE_BY_ID = new Map(HOUSE_PRODUCTS.map(product => [product.id, product]));
 export const DEFAULT_FURNITURE = Object.fromEntries(HOUSE_PRODUCTS.flatMap(p =>
   (p.kind === 'surface' || p.kind === 'furniture') && p.price === 0 ? [[p.slot, p.id]] : [],

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree, type ThreeEvent } from '@react-three/fiber';
 import { useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
-import { Truck } from './props';
+import { Truck, TRUCK_MODEL_URL } from './props';
 import { COLORS, type Color } from '../engine';
 import { PARCEL_HEX } from '../../shared/parcelStyle';
 import { CHARACTER } from '../cat/catalog';
@@ -12,7 +12,8 @@ import { CatCharacter } from '../cat/CatCharacter';
 import { useCatLook } from '../cat/useCatLook';
 import { useGame } from '../state/gameStore';
 import { CAT_HEIGHT, CharacterController, GIRL_HEIGHT, GIRL_POSE, type GirlState } from './characters';
-import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, flowerClump, flowerPot, handCart, loadingShed, lampPost, mailbox, parcel, stonePath, wallLantern } from './kitbash';
+import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, fern, flowerClump, flowerPot, handCart, lavender, loadingShed, lampPost, mailbox, mushrooms, parcel, stonePath, sunflowers, tulipPatch, wallLantern } from './kitbash';
+import { t, useLocale } from '../../shared/i18n';
 
 /**
  * Main-menu diorama (ART_001 / docs/SCENE_LAYOUT.md §主選單): the forest post office GLB
@@ -105,6 +106,8 @@ function PostOffice() {
   const { scene } = useGLTF('/art/forest-exterior.glb', false, false);
   const girlGltf = useGLTF('/art/cute-girl.glb', false, false);
   const catGltf = useGLTF(CHARACTER.model, false, false);
+  const truckGltf = useGLTF(TRUCK_MODEL_URL, false, false);
+  const locale = useLocale();
   const level = useGame(state => state.save.house.level);
   const look = useGame(state => state.save.wardrobe.equipped);
   const reduced = useGame((s) => s.save.reducedMotion);
@@ -172,12 +175,26 @@ function PostOffice() {
     add(fence(kit, 5), -6.6, 0.0, 7.95);
     add(fence(kit, 4), 2.4, 0.0, 8.15);
     add(fence(kit, 3), -6.9, 0.0, 4.4, Math.PI / 2);
-    [[-2.6, 3.0, 1], [-1.6, 8.9, 2], [-4.4, 5.3, 3], [1.2, 8.9, 4], [-3.4, 4.6, 5], [1.5, 3.0, 6], [5.6, 8.9, 7]].forEach(([x, z, s]) => add(flowerClump(kit, s!, s! % 3 ? PAL.white : '#F4D9A6'), x!, 0.05, z!));
+    // D108: a mixed garden instead of identical clumps (daisies, tulips, lavender, sunflowers, ferns, mushrooms)
+    const grow = <T extends THREE.Object3D>(o: T, s: number): T => { o.scale.setScalar(s); return o; };
+    const plant = (kind: number, seed: number) => grow([
+      () => flowerClump(kit, seed, seed % 2 ? PAL.white : '#F7C9D4'),
+      () => tulipPatch(kit, seed),
+      () => lavender(kit, seed),
+      () => fern(kit, seed, 1.2),
+      () => flowerClump(kit, seed, '#F4D9A6'),
+      () => mushrooms(kit, seed),
+    ][kind % 6]!(), 1.5);
+    [[-2.6, 3.0, 1], [-1.6, 8.9, 2], [-4.4, 5.3, 3], [1.2, 8.9, 4], [-3.4, 4.6, 5], [1.5, 3.0, 6], [5.6, 8.9, 7]].forEach(([x, z, s]) => add(plant(s!, s!), x!, 0.05, z!));
     add(flowerPot(kit, 21), 1.25, 0.42, 2.62);
     add(flowerPot(kit, 22, '#F4D9A6'), -1.3, 0.42, 2.62);
     add(bush(kit, 4, 1.1), -4.6, 0.05, 2.0);
     [[-7.4, 5.1, 1.3], [-5.2, 8.6, 1.0], [-8.6, 3.0, 1.2], [6.8, 5.0, 1.1], [7.6, 4.2, 1.3], [-2.6, 8.9, 0.8], [3.6, 9.2, 0.9]].forEach(([x, z, s], i) => add(bush(kit, 30 + i, s!), x!, 0.02, z!));
-    [[-5.6, 5.4, 11], [-7.2, 8.7, 12], [-3.8, 8.8, 13], [5.0, 8.6, 14], [6.6, 9.0, 15], [-8.2, 5.0, 16]].forEach(([x, z, n]) => add(flowerClump(kit, n!, n! % 2 ? PAL.white : '#F4D9A6'), x!, 0.03, z!));
+    [[-5.6, 5.4, 11], [-7.2, 8.7, 12], [-3.8, 8.8, 13], [5.0, 8.6, 14], [6.6, 9.0, 15], [-8.2, 5.0, 16]].forEach(([x, z, n]) => add(plant(n! + 1, n!), x!, 0.03, z!));
+    // sunflowers lean on the fence; tall grass and ferns soften the lane edges
+    [[-4.9, 8.1], [3.9, 8.3]].forEach(([x, z], i) => add(grow(sunflowers(kit, 40 + i), 1.3), x!, 0.02, z!));
+    [[-0.4, 8.7], [4.6, 3.1], [-5.8, 3.2], [7.9, 8.6]].forEach(([x, z], i) => add(grow(fern(kit, 50 + i, 0.9 + (i % 2) * 0.3), 1.4), x!, 0.02, z!));
+    [[-2.2, 2.4], [6.9, 3.6]].forEach(([x, z], i) => add(grow(lavender(kit, 60 + i), 1.5), x!, 0.03, z!));
     add(bush(kit, 9, 0.9), 6.2, 0.05, 2.2);
     add(parcel(kit, 0.62), 2.1, 0.12, 3.05, 0.3);
     add(parcel(kit, 0.48, PAL.kraftDk), 2.6, 0.12, 3.4, -0.2);
@@ -194,11 +211,13 @@ function PostOffice() {
 
     const mats = {} as Record<Color, THREE.Material>;
     for (const color of COLORS) mats[color] = new THREE.MeshStandardMaterial({ color: PARCEL_HEX[color] });
-    const truck = new Truck(mats);
-    truck.root.scale.setScalar(1.15);
+    const truck = new Truck(mats, truckGltf.scene);
+    truck.root.scale.setScalar(0.85);
     add(truck.root, TRUCK_PARK_X, 0.1, LANE_Z, 0, root);
     return { kit, root, girl, cat, truck, mats, cottage, postbox };
-  }, [girlGltf.scene, catGltf, level]);
+    // the shop sign is painted in the current language (D105)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [girlGltf.scene, catGltf, truckGltf.scene, level, locale]);
 
   useCatLook(cast.cat, look);
   useEffect(() => {
@@ -321,7 +340,7 @@ function PostOffice() {
 export default function HomeDiorama() {
   const reduced = useGame((s) => s.save.reducedMotion);
   return (
-    <div className="home-diorama" aria-label="森林郵局與貓咪住宅 3D 場景">
+    <div className="home-diorama" aria-label={t('森林郵局與貓咪住宅 3D 場景')}>
       <Canvas
         orthographic
         frameloop={reduced ? 'demand' : 'always'}

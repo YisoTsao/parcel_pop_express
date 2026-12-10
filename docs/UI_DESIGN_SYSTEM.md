@@ -19,7 +19,7 @@
 | SecondaryGameButton | `.kit-secondary` (`tone-paper` / `tone-wood`) | 每日訂單、日曆、地圖 | 完成 |
 | TicketButton | `.kit-ticket` | 齒孔票券（blue/gold/cream） | 完成（目前主選單未用，保留給郵票收藏等） |
 | PostalIconButton | `.kit-iconbtn` | 返回、設定 | 完成 |
-| ToolButton | `.kit-tool` / `.accent` / `.active` | 復原、提示、貓咪代送（紅）、重試 | 完成 |
+| ToolButton | `.kit-tool` / `.accent` / `.active` | 提示、重試（D101） | 完成 |
 | PostalLabel | `.kit-label` | 主線配送 / 每日挑戰 / 特別訂單標籤 | 完成（尚未在畫面使用） |
 | LevelBadge | `ui/Hud.tsx` `LevelTitle` `.level-badge` | 綠色關數 + 牛皮木牌關名 | 完成 |
 | ObjectiveCounter / OrderTicket | `Hud.tsx` `ObjectiveBar` `.order-ticket` | 目標圖示、數量、進度條、完成勾 | 完成 |

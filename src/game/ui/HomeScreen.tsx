@@ -8,6 +8,7 @@ import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
+import { levelName, useT } from '../../shared/i18n';
 import { GameLogo, PostalIconButton, PrimaryGameButton, ProgressBar, SecondaryGameButton } from './kit';
 
 const TownMap = lazy(() => import('./TownMap').then(m => ({ default: m.TownMap })));
@@ -37,30 +38,33 @@ export function HomeScreen() {
   const doneToday = dailyDone.includes(today);
   const streak = dailyStreak(dailyDone, today);
   const lastName = LEVELS.find((l) => l.id === last)?.name;
+  const t = useT();
+  // keep the number styled on its own inside the translated "第 {n} 關"
+  const [levelPre, levelPost] = t('第 {n} 關').split('{n}');
   return (
     <div className="screen menu">
-      <PostalIconButton icon="gear" label="設定" className="menu-settings" onClick={() => toggleSettings(true)} />
+      <PostalIconButton icon="gear" label={t('設定')} className="menu-settings" onClick={() => toggleSettings(true)} />
       <div className="home-side">
-        <nav className="home-places" aria-label="森林小鎮">
+        <nav className="home-places" aria-label={t('森林小鎮')}>
           <button type="button" className="home-place" onClick={() => goThroughCabinDoor('cat')}>
             <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/cat-house.webp" alt="" width="46" height="46" /></span>
-            <span className="home-place-label">貓咪小屋</span>
+            <span className="home-place-label">{t('貓咪小屋')}</span>
             {houseReady && <span className="home-place-badge" aria-hidden>!</span>}
           </button>
           <button type="button" className="home-place" onClick={() => goThroughCabinDoor('shop')}>
             <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/shop.webp" alt="" width="46" height="46" /></span>
-            <span className="home-place-label">森林百貨</span>
+            <span className="home-place-label">{t('森林百貨')}</span>
           </button>
           {town && <button type="button" className="home-place" data-testid="open-town" onClick={() => setTownOpen(true)}>
             <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/postal-town.webp" alt="" width="46" height="46" /></span>
-            <span className="home-place-label">森林小鎮</span>
+            <span className="home-place-label">{t('森林小鎮')}</span>
             {townReady && <span className="home-place-badge" aria-hidden>!</span>}
           </button>}
         </nav>
         <CommissionBoard today={today} />
       </div>
       {townOpen && <Suspense fallback={null}><TownMap close={() => setTownOpen(false)} /></Suspense>}
-      <section className="signboard" aria-label="轉轉物流局 主選單">
+      <section className="signboard" aria-label={t('轉轉物流局 主選單')}>
         <span className="sign-rope l" aria-hidden />
         <span className="sign-rope r" aria-hidden />
         <div className="sign-board">
@@ -68,20 +72,20 @@ export function HomeScreen() {
             <h1 className="menu-logo">
               <GameLogo width={340} />
             </h1>
-            <p className="menu-tagline">滑動貨箱・完成配送・讓小鎮的訂單準時抵達！</p>
+            <p className="menu-tagline">{t('滑動貨箱・完成配送・讓小鎮的訂單準時抵達！')}</p>
             <PrimaryGameButton data-testid="continue" onClick={() => startLevel(last)}>
-              {done > 0 ? '繼續配送' : '開始配送'}
+              {done > 0 ? t('繼續配送') : t('開始配送')}
             </PrimaryGameButton>
-            <div className="menu-progress" aria-label={`目前第 ${last} 關，已完成 ${done} / ${LEVELS.length} 關`}>
+            <div className="menu-progress" aria-label={t('目前第 {n} 關，已完成 {done} / {total} 關', { n: last, done, total: LEVELS.length })}>
               <span className="menu-progress-flag" aria-hidden />
               <span className="menu-progress-text">
                 <b>
-                  第 <span className="num">{last}</span> 關
+                  {levelPre}<span className="num">{last}</span>{levelPost}
                 </b>
-                {lastName && <span className="menu-progress-name">{lastName}</span>}
+                {lastName && <span className="menu-progress-name">{levelName(lastName)}</span>}
               </span>
               <span className="menu-progress-bar">
-                <ProgressBar value={done} max={LEVELS.length} tone="gold" label="主線進度" />
+                <ProgressBar value={done} max={LEVELS.length} tone="gold" label={t('主線進度')} />
                 <small>
                   {done}/{LEVELS.length}
                 </small>
@@ -94,15 +98,15 @@ export function HomeScreen() {
                 badge={!doneToday}
                 data-testid="daily"
                 onClick={() => startDaily(today)}
-                sub={doneToday ? `今日已送達 ✓${streak > 1 ? `・連續 ${streak} 天` : ''}` : `${today.slice(5).replace('-', '/')} 新訂單，人人相同`}
+                sub={doneToday ? t('今日已送達 ✓') + (streak > 1 ? t('・連續 {n} 天', { n: streak }) : '') : t('{date} 新訂單，人人相同', { date: today.slice(5).replace('-', '/') })}
               >
-                每日訂單
+                {t('每日訂單')}
               </SecondaryGameButton>
-              <SecondaryGameButton icon="calendar" tone="paper" data-testid="daily-calendar" onClick={() => goto('calendar')} sub={streak > 1 ? `連續 ${streak} 天` : '補送近三個月的訂單'}>
-                每日挑戰日曆
+              <SecondaryGameButton icon="calendar" tone="paper" data-testid="daily-calendar" onClick={() => goto('calendar')} sub={streak > 1 ? t('連續 {n} 天', { n: streak }) : t('補送近三個月的訂單')}>
+                {t('每日挑戰日曆')}
               </SecondaryGameButton>
-              <SecondaryGameButton icon="map" tone="paper" data-testid="open-map" onClick={() => goto('select')} sub={`已完成 ${done}/${LEVELS.length} 站`}>
-                配送地圖
+              <SecondaryGameButton icon="map" tone="paper" data-testid="open-map" onClick={() => goto('select')} sub={t('已完成 {done}/{total} 站', { done, total: LEVELS.length })}>
+                {t('配送地圖')}
               </SecondaryGameButton>
             </nav>
           </div>

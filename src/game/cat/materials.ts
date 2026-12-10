@@ -1,6 +1,7 @@
 import type { Color, ColorCount } from '../engine/types';
 import { LEVELS } from '../data/levels';
 import { CHAPTERS } from '../../shared/theme';
+import { localizeFields } from '../../shared/i18n';
 
 /**
  * Phase B economy (GAME_LOOP_REDESIGN §2, DECISIONS D83): building materials from cleared
@@ -19,6 +20,7 @@ export const MATERIAL_INFO: Record<Material, { name: string; color: Color; use: 
   wood: { name: '木材植栽', color: 'G', use: '地板、櫃子、庭院' },
   lamp: { name: '燈飾五金', color: 'Y', use: '燈、門把、裝飾' },
 };
+for (const info of Object.values(MATERIAL_INFO)) localizeFields(info, ['name', 'use']);
 
 export const BOXES_PER_MATERIAL = 5;
 export const MAX_MATERIAL_PER_COLOR = 6;

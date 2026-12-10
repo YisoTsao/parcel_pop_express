@@ -4,6 +4,7 @@ import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
 import { StarRow } from './Stars';
 import { PostalIconButton } from './kit';
+import { getLocale, useT } from '../../shared/i18n';
 
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
 const MONTHS_BACK = 2;
@@ -22,6 +23,7 @@ export function DailyCalendar() {
   const startDaily = useGame((s) => s.startDaily);
   const doneList = useGame((s) => s.save.dailyDone);
   const stars = useGame((s) => s.save.stars);
+  const t = useT();
   const today = localDateKey();
   const [ty, tm] = today.split('-').map(Number) as [number, number];
   const [view, setView] = useState({ y: ty, m: tm - 1 });
@@ -45,29 +47,29 @@ export function DailyCalendar() {
   return (
     <div className="screen calendar">
       <header className="topbar">
-        <PostalIconButton icon="back" label="返回首頁" onClick={() => goto('home')} />
-        <h1 className="page-title">每日挑戰日曆</h1>
+        <PostalIconButton icon="back" label={t('返回首頁')} onClick={() => goto('home')} />
+        <h1 className="page-title">{t('每日挑戰日曆')}</h1>
         <span className="spacer" style={{ width: 52 }} />
       </header>
       <div className="card cal-card">
         <div className="cal-head">
-          <button className="icon-btn small" aria-label="上個月" disabled={!canPrev} onClick={() => shift(-1)}>
+          <button className="icon-btn small" aria-label={t('上個月')} disabled={!canPrev} onClick={() => shift(-1)}>
             ‹
           </button>
           <h2>
-            {view.y} 年 {view.m + 1} 月
+            {getLocale() === 'en' ? new Intl.DateTimeFormat('en', { year: 'numeric', month: 'long' }).format(new Date(view.y, view.m, 1)) : `${view.y} 年 ${view.m + 1} 月`}
           </h2>
-          <button className="icon-btn small" aria-label="下個月" disabled={!canNext} onClick={() => shift(1)}>
+          <button className="icon-btn small" aria-label={t('下個月')} disabled={!canNext} onClick={() => shift(1)}>
             ›
           </button>
         </div>
         <p className="cal-sub">
-          本月送達 {monthDone} 天・連續 {streak} 天
+          {t('本月送達 {n} 天・連續 {streak} 天', { n: monthDone, streak })}
         </p>
-        <div className="cal-grid" role="grid" aria-label="每日挑戰日曆">
+        <div className="cal-grid" role="grid" aria-label={t('每日挑戰日曆')}>
           {WD.map((w) => (
             <span key={w} className="cal-wd" role="columnheader">
-              {w}
+              {t(w)}
             </span>
           ))}
           {Array.from({ length: lead }, (_, i) => (
@@ -84,7 +86,7 @@ export function DailyCalendar() {
                 className={`cal-day ${ok ? 'done' : ''} ${isToday ? 'today' : ''}`}
                 disabled={future}
                 data-testid={isToday ? 'cal-today' : undefined}
-                aria-label={`${k}${ok ? ' 已送達' : future ? ' 尚未開放' : ' 可挑戰'}`}
+                aria-label={k + (ok ? t(' 已送達') : future ? t(' 尚未開放') : t(' 可挑戰'))}
                 onClick={() => startDaily(k)}
               >
                 <span className="cal-num">{i + 1}</span>
@@ -94,9 +96,9 @@ export function DailyCalendar() {
             );
           })}
         </div>
-        <p className="cal-note">每天一張新訂單，同一天人人相同。錯過的日子也能補送（近 {MONTHS_BACK + 1} 個月）。</p>
+        <p className="cal-note">{t('每天一張新訂單，同一天人人相同。錯過的日子也能補送（近 {n} 個月）。', { n: MONTHS_BACK + 1 })}</p>
         <button className="kit-modal-btn primary cal-go" data-testid="cal-play-today" onClick={() => startDaily(today)}>
-          {done.has(today) ? '再送一次今天的訂單' : '出發：今天的訂單'}
+          {done.has(today) ? t('再送一次今天的訂單') : t('出發：今天的訂單')}
         </button>
       </div>
     </div>

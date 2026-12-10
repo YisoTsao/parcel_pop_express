@@ -5,13 +5,14 @@ import { hasWebGL } from '../game/render3d/webgl';
 import { useLayout } from '../game/render3d/layoutStore';
 import { Board2D } from '../game/board2d/Board2D';
 import { themeFor } from '../shared/theme';
-import { RowArrows } from '../game/ui/RowArrows';
 import { ComboToast } from '../game/ui/ComboToast';
+import { GoalFlyers } from '../game/ui/GoalFlyers';
 import { ResultModal } from '../game/ui/ResultModal';
 import { DispatchTools } from '../game/ui/DispatchTools';
 import { StationNote } from '../game/ui/StationNote';
 import { GameLogo, PostalIconButton } from '../game/ui/kit';
 import { unlockAudio } from '../shared/audio';
+import { t } from '../shared/i18n';
 
 // Three.js / R3F / drei live in their own chunk: menus never download them.
 const GameCanvas = lazy(() => import('../game/render3d/GameCanvas'));
@@ -35,7 +36,7 @@ function Stage() {
           fallback={
             <div className="stage-loading" role="status">
               <span className="spinner-box" aria-hidden />
-              正在把貨箱搬上棧板…
+              {t('正在把貨箱搬上棧板…')}
             </div>
           }
         >
@@ -43,7 +44,7 @@ function Stage() {
         </Suspense>
       )}
       <div className="stage-overlay">
-        <RowArrows />
+        <GoalFlyers />
         <ComboToast />
       </div>
     </div>
@@ -114,7 +115,7 @@ export function GameShell() {
       <Stage />
       <header className="play-top">
         <div className="play-top-left">
-          <PostalIconButton icon="back" label="返回" onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')} />
+          <PostalIconButton icon="back" label={t('返回')} onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')} />
           <LevelTitle />
         </div>
         <div className="hud-row">
@@ -123,11 +124,11 @@ export function GameShell() {
         </div>
         <div className="play-top-right">
           <GameLogo compact width={176} className="play-logo" />
-          <PostalIconButton icon="gear" label="設定" onClick={() => toggleSettings(true)} />
+          <PostalIconButton icon="gear" label={t('設定')} onClick={() => toggleSettings(true)} />
         </div>
       </header>
       <StationNote />
-      <main className="board-area" ref={boardRef} aria-label="棋盤" />
+      <main className="board-area" ref={boardRef} aria-label={t('棋盤')} />
       <div className="dock">
         <DispatchTools key={session + '-' + turn} />
       </div>
@@ -135,11 +136,11 @@ export function GameShell() {
       {engineError && (
         <div className="modal-backdrop" role="alertdialog">
           <div className="modal">
-            <h2>引擎錯誤（開發用）</h2>
+            <h2>{t('引擎錯誤（開發用）')}</h2>
             <pre className="err">{engineError}</pre>
             <div className="modal-actions">
               <button className="btn primary" onClick={() => restart()}>
-                重新開始
+                {t('重新開始')}
               </button>
             </div>
           </div>

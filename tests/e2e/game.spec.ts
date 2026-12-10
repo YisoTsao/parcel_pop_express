@@ -115,7 +115,7 @@ test('U01: horizontal swipe shifts exactly one row by one cell and costs one mov
   expect(after.board[m.index]).toBe(r1.slice(1) + r1[0]);
 });
 
-test('U02: tiny drags do not commit a move; level 1 already offers column arrows (D100)', async ({ page }) => {
+test('U02: tiny drags do not commit a move; level 1 already allows column moves (D100)', async ({ page }) => {
   const before = await snap(page);
   await swipeAt(page, 2, 2, 12, 0);
   await swipeAt(page, 2, 2, 0, 12);
@@ -123,13 +123,13 @@ test('U02: tiny drags do not commit a move; level 1 already offers column arrows
   const after = await snap(page);
   expect(after.moves).toBe(before.moves);
   expect(after.board).toEqual(before.board);
-  await expect(page.getByTestId('arrow-up')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__ppe.state().game.allowColumnMoves)).toBe(true);
 });
 
 test('U10: vertical swipe shifts exactly one column by one cell where columns are allowed', async ({ page }) => {
   await page.evaluate(() => (window as any).__ppe.unlockAll());
   await page.evaluate(() => (window as any).__ppe.state().startLevel(6));
-  await expect(page.getByTestId('arrow-up')).toBeVisible();
+  expect(await page.evaluate(() => (window as any).__ppe.state().game.allowColumnMoves)).toBe(true);
   const before = await snap(page);
   const m = quietMove(LV[5]!, 'col', 'down');
   const k = m.index;
@@ -166,7 +166,7 @@ test('win flow: level 1 witness -> result -> next level -> restart restores init
   expect(again.moves).toBe(lv2.moves);
 });
 
-test('U09: keyboard / arrow buttons use the same move path; input locked while resolving', async ({ page }) => {
+test('U09: keyboard uses the same move path as swipes; input locked while resolving', async ({ page }) => {
   const before = await snap(page);
   await page.keyboard.press('s');
   // Both presses are dispatched in the same task, so the second one is guaranteed to land while
@@ -182,7 +182,7 @@ test('U09: keyboard / arrow buttons use the same move path; input locked while r
   await waitIdle(page);
   const after = await snap(page);
   expect(after.moves).toBe(before.moves - 1);
-  await page.getByTestId('arrow-left').click();
+  await page.keyboard.press('ArrowLeft');
   await waitIdle(page);
   expect((await snap(page)).moves).toBe(before.moves - 2);
 });

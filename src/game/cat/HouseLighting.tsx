@@ -1,8 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { CanvasTexture, Object3D } from 'three';
+import { localizeRecord } from '../../shared/i18n';
 
 export type HouseLightPreset = 'day' | 'dusk' | 'night';
-export const HOUSE_LIGHT_LABELS: Record<HouseLightPreset, string> = { day: '白天', dusk: '黃昏', night: '夜晚' };
+export const HOUSE_LIGHT_LABELS: Record<HouseLightPreset, string> = localizeRecord({ day: '白天', dusk: '黃昏', night: '夜晚' });
 export const HOUSE_BACKDROPS: Record<HouseLightPreset, [string, string]> = {
   day: ['#e6eee0', '#a7bb9f'],
   dusk: ['#ead8bb', '#b69b8c'],

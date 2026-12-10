@@ -1,11 +1,12 @@
 import type { Color } from '../engine';
 import { PARCEL_HEX, PARCEL_INK, PARCEL_NAME, PARCEL_SYMBOL } from '../../shared/parcelStyle';
+import { t } from '../../shared/i18n';
 
 /** DOM version of a parcel: same colour + stamp symbol as the 3D texture. */
 export function ParcelIcon({ color, size = 36 }: { color: Color; size?: number }) {
   const sym = PARCEL_SYMBOL[color];
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={PARCEL_NAME[color]} className="parcel-icon">
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t(PARCEL_NAME[color])} className="parcel-icon">
       <rect x="6" y="14" width="88" height="80" rx="18" fill={PARCEL_INK[color]} />
       <rect x="6" y="6" width="88" height="80" rx="18" fill={PARCEL_HEX[color]} />
       <rect x="40" y="6" width="20" height="80" fill="#fff" opacity="0.35" />
@@ -20,7 +21,7 @@ export function ParcelIcon({ color, size = 36 }: { color: Color; size?: number }
 /** DOM icon for a taped crate obstacle (matches the 3D crate lid). */
 export function CrateIcon({ size = 36 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="木箱" className="parcel-icon">
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t('木箱')} className="parcel-icon">
       <rect x="6" y="14" width="88" height="80" rx="14" fill="#7A5230" />
       <rect x="6" y="6" width="88" height="80" rx="14" fill="#C89A63" />
       <path d="M14 14 L86 78 M86 14 L14 78" stroke="#F5E1AA" strokeWidth="14" strokeLinecap="round" />
@@ -32,7 +33,7 @@ export function CrateIcon({ size = 36 }: { size?: number }) {
 /** DOM icon for a frozen parcel. */
 export function IceIcon({ size = 36 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="冰凍箱" className="parcel-icon">
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t('冰凍箱')} className="parcel-icon">
       <rect x="6" y="14" width="88" height="80" rx="18" fill="#6FB6D3" />
       <rect x="6" y="6" width="88" height="80" rx="18" fill="#CDEFFC" />
       <path d="M50 18 V74 M26 32 L74 60 M74 32 L26 60" stroke="#fff" strokeWidth="8" strokeLinecap="round" />
@@ -44,7 +45,7 @@ export function IceIcon({ size = 36 }: { size?: number }) {
 /** DOM icon for a locked (chained) parcel. */
 export function LockIcon({ size = 36 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label="鎖鏈箱" className="parcel-icon">
+    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t('鎖鏈箱')} className="parcel-icon">
       <rect x="6" y="14" width="88" height="80" rx="16" fill="#3A2A22" />
       <rect x="6" y="6" width="88" height="80" rx="16" fill="#CFA772" stroke="#3A2A22" strokeWidth="5" />
       <path d="M6 46 H94 M50 6 V86" stroke="#3A2A22" strokeWidth="12" />
@@ -67,9 +68,9 @@ export function GoalIcon({ type, color, size = 36 }: { type: GoalType; color?: C
 }
 
 export function goalName(type: GoalType, color?: Color): string {
-  if (type === 'openLocks') return '打開鎖鏈箱';
-  if (type === 'clearCrates') return '拆除木箱';
-  if (type === 'breakIce') return '解凍冰凍箱';
-  return color ? PARCEL_NAME_FOR_GOAL[color] : '';
+  if (type === 'openLocks') return t('打開鎖鏈箱');
+  if (type === 'clearCrates') return t('拆除木箱');
+  if (type === 'breakIce') return t('解凍冰凍箱');
+  return color ? t(PARCEL_NAME_FOR_GOAL[color]) : '';
 }
 const PARCEL_NAME_FOR_GOAL = PARCEL_NAME;

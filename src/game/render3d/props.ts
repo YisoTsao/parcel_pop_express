@@ -1,6 +1,5 @@
 /**
- * Scene props built from primitives + canvas drawings (no model files): the delivery
- * truck that receives collected parcels. (The courier cat is a DOM poster: ui/CatPoster.)
+ * Scene props: the delivery truck (meow-express-truck-new.glb) that receives collected parcels. (The courier cat is a DOM poster: ui/CatPoster.)
  * Pure presentation: they react to presenter callbacks and never read or change rules.
  */
 import * as THREE from 'three';
@@ -10,7 +9,8 @@ import { boardDims } from './coords';
 import type { Color } from '../engine';
 import { ease, Tweener } from './tween';
 import { playSfx } from '../../shared/audio';
-import { INK, PAPER, inkRoundRect, makeCanvas, outlineMaterial, outlined, paperGrain, toTexture, toon, vrand, wobblyLine } from './handcraft';
+import { buildTruckModel, TRUCK_BED } from './truckModel';
+import { makeCanvas, outlineMaterial, outlined, toTexture } from './handcraft';
 
 export interface PropsLayout {
   truck: { x: number; z: number };
@@ -24,66 +24,26 @@ export function propsLayout(W: number, H: number, aspect: number): PropsLayout {
   // the truck stands on its loading dock just outside the decorative belt loop
   const truck = portrait ? { x: 0.2, z: H / 2 + 2.55 } : { x: W / 2 + 3.35, z: H / 2 - 0.6 };
   const bounds: THREE.Vector3[] = [];
-  for (const dx of [-1.55, 1.6]) for (const dz of [-0.55, 0.55]) for (const y of [0, 1.45]) bounds.push(new THREE.Vector3(truck.x + dx, y, truck.z + dz));
+  for (const dx of [-1.55, 1.6]) for (const dz of [-0.85, 0.85]) for (const y of [0, 1.55]) bounds.push(new THREE.Vector3(truck.x + dx, y, truck.z + dz));
   return { truck, bounds };
 }
 
 // ---------------------------------------------------------------- truck
 
-function truckSideTexture(): THREE.CanvasTexture {
-  const [cv, ctx] = makeCanvas(512, 256);
-  const rnd = vrand(2024);
-  paperGrain(ctx, 512, 256, PAPER, 71, 1.2);
-  // painted stripe
-  ctx.fillStyle = '#E2654B';
-  ctx.beginPath();
-  ctx.moveTo(0, 196);
-  for (let x = 0; x <= 512; x += 16) ctx.lineTo(x, 188 + rnd() * 5);
-  ctx.lineTo(512, 256);
-  ctx.lineTo(0, 256);
-  ctx.fill();
-  // hand-lettered logo
-  ctx.fillStyle = INK;
-  ctx.font = '900 64px "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif';
-  ctx.textBaseline = 'middle';
-  ctx.save();
-  ctx.translate(150, 102);
-  ctx.rotate(-0.04);
-  ctx.fillText('轉轉物流', 0, 0);
-  ctx.restore();
-  ctx.font = '700 24px "Noto Sans TC", "PingFang TC", sans-serif';
-  ctx.fillStyle = '#8E3424';
-  ctx.fillText('PARCEL · POP · EXPRESS', 156, 152);
-  // stamp badge
-  ctx.fillStyle = '#F0B83C';
-  ctx.beginPath();
-  ctx.arc(84, 110, 52, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 6;
-  ctx.stroke();
-  ctx.lineWidth = 7;
-  ctx.lineJoin = ctx.lineCap = 'round';
-  wobblyLine(ctx, [[58, 96], [84, 120], [110, 96]], rnd, 2);
-  ctx.stroke();
-  inkRoundRect(ctx, 54, 88, 60, 46, 8, rnd, 6);
-  inkRoundRect(ctx, 8, 8, 496, 240, 20, rnd, 7);
-  return toTexture(cv);
-}
+export { TRUCK_MODEL_URL } from './truckModel';
+const TRUCK_SCALE = 2.4;
+/** Cargo bed in truck space (cab-forward model, scaled): floor/rail heights and x span. */
+const BED_FLOOR = TRUCK_BED.floor * TRUCK_SCALE;
+const BED_RAIL = TRUCK_BED.rail * TRUCK_SCALE;
+const BED_X0 = TRUCK_BED.from * TRUCK_SCALE;
+const BED_X1 = TRUCK_BED.to * TRUCK_SCALE;
+const CARGO_ALONG = 3;
+const CARGO_CELLS = 6;
+const CARGO_LAYERS = 3;
 
-function windowTexture(): THREE.CanvasTexture {
-  const [cv, ctx] = makeCanvas(128);
-  const rnd = vrand(8);
-  ctx.fillStyle = '#BFE3F0';
-  ctx.fillRect(10, 10, 108, 108);
-  ctx.strokeStyle = 'rgba(255,255,255,0.9)';
-  ctx.lineWidth = 8;
-  ctx.beginPath();
-  ctx.moveTo(30, 90);
-  ctx.lineTo(70, 30);
-  ctx.stroke();
-  inkRoundRect(ctx, 10, 10, 108, 108, 14, rnd, 7);
-  return toTexture(cv);
+/** Where a parcel tips over the tailgate (side dock) or the near rail (front dock), board space. */
+export function truckLip(truck: { x: number; z: number }, side: boolean, out = new THREE.Vector3()): THREE.Vector3 {
+  return out.set(truck.x - (side ? 1.3 : .55), BED_RAIL + .1, truck.z - (side ? 0 : .78));
 }
 
 interface Flyer {
@@ -104,7 +64,6 @@ interface Delivery {
 export class Truck {
   readonly root = new THREE.Group();
   private readonly body = new THREE.Group();
-  private readonly wheels: THREE.Mesh[] = [];
   private readonly flyers: Flyer[] = [];
   private readonly cargo: THREE.Mesh[] = [];
   private readonly deliveries: Delivery[] = [];
@@ -118,73 +77,23 @@ export class Truck {
   private load = 0;
   private driving = false;
   private home = new THREE.Vector3();
-  private readonly dropTarget = new THREE.Vector3(-.70, .70, 0);
+  private readonly dropTarget = new THREE.Vector3((BED_X0 + BED_X1) / 2, BED_FLOOR + .2, 0);
   private reduced = false;
 
   /** Own tween runner: prop motion never blocks the board timeline or input. */
   private readonly tw = new Tweener();
 
-  constructor(parcelMats: Record<Color, THREE.Material>) {
+  constructor(parcelMats: Record<Color, THREE.Material>, model: THREE.Object3D) {
     this.root.name = 'DispatchTruck';
-    const ol = outlineMaterial(0.009);
     const olThin = outlineMaterial(0.007);
-    const cream = new THREE.MeshStandardMaterial({ color: '#F6E7C8', roughness: .62 });
-    // brand livery (ART_001/002): forest-green cab, cream body, no ink outlines
-    const mint = new THREE.MeshStandardMaterial({ color: '#2F5E50', roughness: .5 });
-    ol.visible = olThin.visible = false;
-    const dark = new THREE.MeshStandardMaterial({ color: '#3B3236', roughness: .8 });
-    const hub = toon('#E9DFC8');
-    const yellow = toon('#F0B83C');
-    const side = new THREE.MeshBasicMaterial({ map: truckSideTexture(), polygonOffset: true, polygonOffsetFactor: -2 });
-    const win = new THREE.MeshBasicMaterial({ map: windowTexture(), polygonOffset: true, polygonOffsetFactor: -2 });
-    this.disposables.push(ol, olThin, cream, mint, dark, hub, yellow, side, win, side.map!, win.map!);
+    olThin.visible = false;
+    this.disposables.push(olThin);
 
-    const cargoGeo = new RoundedBoxGeometry(2.0, .17, 1.0, 2, .06);
-    const railGeo = new RoundedBoxGeometry(2.0, .28, .12, 2, .04);
-    const cabGeo = new RoundedBoxGeometry(0.82, 0.86, 0.96, 3, 0.16);
-    const chassisGeo = new RoundedBoxGeometry(2.95, 0.2, 0.86, 2, 0.06);
-    const wheelGeo = new THREE.CylinderGeometry(0.25, 0.25, 0.2, 18);
-    wheelGeo.rotateX(Math.PI / 2);
-    const hubGeo = new THREE.CylinderGeometry(0.1, 0.1, 0.22, 10);
-    hubGeo.rotateX(Math.PI / 2);
-    const sideGeo = new THREE.PlaneGeometry(1.86, .25);
-    const winGeo = new THREE.PlaneGeometry(0.42, 0.36);
-    const lampGeo = new THREE.SphereGeometry(0.08, 10, 8);
-    this.disposables.push(cargoGeo, railGeo, cabGeo, chassisGeo, wheelGeo, hubGeo, sideGeo, winGeo, lampGeo);
-
-    const chassis = outlined(new THREE.Mesh(chassisGeo, dark), olThin);
-    chassis.position.set(0.05, 0.34, 0);
-    const cargo = outlined(new THREE.Mesh(cargoGeo, cream), ol);
-    cargo.position.set(-0.45, .51, 0);
-    for (const z of [-.46,.46]) {
-      const rail = new THREE.Mesh(railGeo, cream);
-      rail.position.set(-.45,.69,z);
-      this.body.add(rail);
-    }
-    const logo = new THREE.Mesh(sideGeo, side);
-    logo.position.set(-.45, .69, .523);
-    const cab = outlined(new THREE.Mesh(cabGeo, mint), ol);
-    cab.position.set(1.02, 0.86, 0);
-    const window1 = new THREE.Mesh(winGeo, win);
-    window1.position.set(1.1, 1.0, 0.482);
-    const lamp = outlined(new THREE.Mesh(lampGeo, yellow), olThin);
-    lamp.position.set(1.44, 0.62, 0.3);
-    this.body.add(chassis, cargo, logo, cab, window1, lamp);
-    for (const [x, z] of [
-      [-0.9, 0.42],
-      [0.95, 0.42],
-      [-0.9, -0.42],
-      [0.95, -0.42],
-    ] as const) {
-      const w = outlined(new THREE.Mesh(wheelGeo, dark), olThin);
-      w.position.set(x, 0.25, z);
-      const h = new THREE.Mesh(hubGeo, hub);
-      w.add(h);
-      this.wheels.push(w);
-      this.root.add(w);
-    }
+    // the GLB's geometry and materials stay owned by the loader cache: never disposed here
+    const truck = buildTruckModel(model);
+    truck.scale.setScalar(TRUCK_SCALE);
+    this.body.add(truck);
     this.root.add(this.body);
-    for (const m of [chassis, cargo, cab]) m.castShadow = true;
 
     // pooled flying parcels (small copies using the board's own parcel materials)
     const miniGeo = new RoundedBoxGeometry(0.34, 0.22, 0.34, 2, 0.05);
@@ -213,9 +122,15 @@ export class Truck {
       this.disposables.push(badgeMat,badgeTexture);
       this.flyers.push({ mesh:m, busy:false, trail, badge, badgeTexture });
     }
-    for (let i = 0; i < 8; i++) {
+    // the bed has 6 cells (3 along × 2 across); loads stack up to 3 layers as a hint of fullness
+    const step = (BED_X1 - BED_X0) / CARGO_ALONG;
+    const across = TRUCK_BED.halfWidth * TRUCK_SCALE / 2;
+    for (let i = 0; i < CARGO_CELLS * CARGO_LAYERS; i++) {
+      const cell = i % CARGO_CELLS;
+      const layer = Math.floor(i / CARGO_CELLS);
       const parcel = new THREE.Mesh(miniGeo, parcelMats.R);
-      parcel.position.set(-1.15 + (i % 4) * .43, .70, i < 4 ? -.21 : .21);
+      parcel.scale.setScalar(.9);
+      parcel.position.set(BED_X0 + step * ((cell % CARGO_ALONG) + .5), BED_FLOOR + .1 + layer * .2, cell < CARGO_ALONG ? -across : across);
       parcel.name = 'LoadedParcel';
       parcel.visible = false;
       this.cargo.push(parcel);
@@ -230,7 +145,7 @@ export class Truck {
 
   place(x: number, z: number): void {
     this.home.set(x, 0.16, z);
-    this.root.rotation.set(-.24,-.24,0);
+    this.root.rotation.set(-.12,-.24,0);
     this.root.position.copy(this.home);
     this.root.visible = true;
     for (const f of this.flyers) if (!f.mesh.parent) this.flyLayer.add(f.mesh);
@@ -282,7 +197,7 @@ export class Truck {
     const rideY = BELT_SURFACE + .15;
     landing.y = rideY;
     const target = this.root.localToWorld(this.dropTarget.clone());
-    const lip = new THREE.Vector3(this.home.x - (side ? 1.56 : .70), .69, this.home.z - (side ? 0 : .52));
+    const lip = truckLip(this.home, side);
     const canvas = badgeTexture.image as HTMLCanvasElement;
     const ctx = canvas.getContext('2d')!;
     ctx.clearRect(0,0,96,48);
@@ -339,11 +254,19 @@ export class Truck {
       batch.handoff(target, true);
       this.bounce = 1;
       this.load = Math.min(1, this.load + .08);
-      const parcel = this.cargo[this.loadedCount++ % this.cargo.length]!;
+      // fill layer by layer; once all 3 layers are full, keep refreshing the top layer
+      const n = this.loadedCount++;
+      const top = this.cargo.length - CARGO_CELLS;
+      const parcel = this.cargo[n < this.cargo.length ? n : top + ((n - this.cargo.length) % CARGO_CELLS)]!;
       parcel.material = this.parcelMats[batch.color];
       parcel.visible = true;
       playSfx('thud');
     });
+  }
+
+  /** D106 A7: the truck bounces on its springs when a big combo lands. */
+  hop(strength = 1): void {
+    this.bounce = Math.max(this.bounce, Math.min(1, strength));
   }
 
   /** The departure request is processed after the last batch has entered the bed. */
@@ -379,7 +302,6 @@ export class Truck {
     const b = Math.sin((1 - this.bounce) * Math.PI * 2.5) * this.bounce * 0.07;
     this.body.position.y = Math.sin(this.clock * 26) * 0.006 + (this.driving ? Math.sin(this.clock * 40) * 0.01 : 0) - Math.abs(b) - this.load * 0.09;
     this.body.rotation.z = this.driving ? 0.04 : b * 0.3;
-    if (this.driving) for (const w of this.wheels) w.rotation.z -= dt * 14;
   }
 
   dispose(): void {

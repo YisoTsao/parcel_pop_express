@@ -52,7 +52,8 @@ test('orders a stage at its map milestone, builds it by delivering, unveils it a
     await page.getByRole('button',{name:'完成編輯',exact:true}).click();
 
     // Order Lv.2: paid now, built by the next two deliveries.
-    await page.getByRole('button',{name:/客廳 · 住宅總覽/}).click();
+    await expect(page.locator('.cat-scene-label')).toContainText('客廳');
+    await page.getByTestId('house-overview').click();
     await photo('upgrade');
     await page.getByRole('button',{name:'確認擴建'}).click();
     await expect(page.getByRole('region',{name:'施工進度'})).toContainText('溫馨森林小屋施工中');
@@ -73,14 +74,15 @@ test('orders a stage at its map milestone, builds it by delivering, unveils it a
     }, KEY);
     await page.goto('/?e2e=1');
     await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
-    await page.getByRole('button',{name:/客廳 · 住宅總覽/}).click();
+    await expect(page.locator('.cat-scene-label')).toContainText('客廳');
+    await page.getByTestId('house-overview').click();
     await page.getByRole('button',{name:'完工揭幕'}).click();
     await expect(page.getByText('森林雙室住宅',{exact:true})).toBeVisible();
     await photo('overview');
     await page.getByRole('button',{name:'進入臥室',exact:true}).click();
-    await expect(page.getByRole('button',{name:/臥室 · 住宅總覽/})).toBeVisible();
+    await expect(page.locator('.cat-scene-label')).toContainText('臥室');
     await expect(page.getByRole('button',{name:'前往睡窩'})).toHaveCount(0);
-    await page.getByRole('button',{name:/臥室 · 住宅總覽/}).click();
+    await page.getByTestId('house-overview').click();
     await page.getByRole('button',{name:'進入客廳',exact:true}).click();
     await expect(canvas).toHaveAttribute('data-cat-look', /outfit/, {timeout:30000});
     await expect(page.getByRole('button',{name:'前往睡窩'})).toBeVisible();

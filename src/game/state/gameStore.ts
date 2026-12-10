@@ -38,6 +38,7 @@ import { generateDaily, localDateKey } from '../levelgen';
 import type { Loadout } from '../cat/catalog';
 import { commitLook, purchase, winReward, type WardrobeSave, type WinReward } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
+import { setLocale } from '../../shared/i18n';
 
 export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat' | 'shop';
 export type Phase = 'idle' | 'resolving' | 'result';
@@ -98,7 +99,7 @@ export interface GameStore {
   onHudProgress(turnId: number, progress: Progress): void;
   onCombo(turnId: number, n: number): void;
   finishTurn(turnId: number): void;
-  setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'musicEnabled' | 'reducedMotion' | 'graphicsQuality' | 'haptics' | 'parallax'>>): void;
+  setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'musicEnabled' | 'reducedMotion' | 'graphicsQuality' | 'haptics' | 'parallax' | 'locale'>>): void;
   /** Stars earned by the last win (display only). */
   lastStars: 1 | 2 | 3 | null;
   /** Coins credited by the last win (display only). */
@@ -141,6 +142,7 @@ const initialSave = loadSave();
 setSoundEnabled(initialSave.soundEnabled);
 music.setEnabled(initialSave.musicEnabled);
 setHapticsEnabled(initialSave.haptics);
+setLocale(initialSave.locale);
 
 export const useGame = create<GameStore>((set, get) => {
   const begin = (level: LevelDefinition, dailyDate: string | null, save: SaveData) => {
@@ -351,6 +353,7 @@ export const useGame = create<GameStore>((set, get) => {
     if (patch.soundEnabled !== undefined) setSoundEnabled(patch.soundEnabled);
     if (patch.musicEnabled !== undefined) music.setEnabled(patch.musicEnabled);
     if (patch.haptics !== undefined) setHapticsEnabled(patch.haptics);
+    if (patch.locale !== undefined) setLocale(patch.locale);
     writeSave(save);
     set({ save });
   },

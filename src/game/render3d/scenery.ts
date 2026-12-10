@@ -3,8 +3,8 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import type { ChapterTheme } from '../../shared/theme';
 import { INK, hash01, makeCanvas, outlineMaterial, paperGrain, toTexture, toon, vrand, wobblyLine } from './handcraft';
-import { propsLayout } from './props';
-import { LoopPath, BELT_W, BELT_CORNER, BELT_SURFACE, beltHalfExtent, deliveryEntry } from './beltPath';
+import { propsLayout, truckLip } from './props';
+import { LoopPath, BELT_W, BELT_CORNER, BELT_SURFACE, beltHalfExtent, deliveryEntry, loopRibbon, roundedSlab } from './beltPath';
 
 export const FLOOR_Y = -0.52;
 
@@ -147,52 +147,33 @@ export class SceneryView {
     const y = FLOOR_Y + 0.16;
     const g = new THREE.Group();
     const frameMat = this.track(toon('#A9A3A0'));
+    const railMat = this.track(toon('#8C868A'));
     const ol = this.track(outlineMaterial(0.018));
-    const tex = loopBeltTexture();
-    const straight = (len: number, x: number, z: number, rotY: number) => {
-      const t = this.track(tex.clone());
-      t.repeat.set(len / 0.9, 1);
-      t.needsUpdate = true;
-      this.beltTex.push(t);
-      const geo = this.track(new THREE.PlaneGeometry(len, BELT_W));
-      geo.rotateX(-Math.PI / 2);
-      const mat = this.track(new THREE.MeshBasicMaterial({ map: t }));
-      const m = new THREE.Mesh(geo, mat);
-      m.position.set(x, y + 0.13, z);
-      m.rotation.y = rotY;
-      const bed = this.track(new THREE.BoxGeometry(len, 0.26, BELT_W + 0.12));
-      const b = new THREE.Mesh(bed, frameMat);
-      b.add(new THREE.Mesh(bed, ol));
-      b.position.set(x, y, z);
-      b.rotation.y = rotY;
-      g.add(b, m);
-    };
-    tex.dispose();
-    const lx = 2 * (hx - r);
-    const lz = 2 * (hz - r);
-    // texture u runs along +x of each plane; rotations make the loop clockwise from above
-    straight(lx, 0, -hz, 0);
-    straight(lz, hx, 0, -Math.PI / 2);
-    straight(lx, 0, hz, Math.PI);
-    straight(lz, -hx, 0, Math.PI / 2);
-    // corner turntables
-    const discGeo = this.track(new THREE.CylinderGeometry(r + BELT_W / 2, r + BELT_W / 2, 0.26, 20, 1, false, 0, Math.PI / 2));
-    const discMat = this.track(toon('#77727A'));
-    for (const [cx, cz, a] of [
-      [hx - r, -hz + r, Math.PI / 2],
-      [hx - r, hz - r, 0],
-      [-hx + r, hz - r, -Math.PI / 2],
-      [-hx + r, -hz + r, Math.PI],
-    ] as const) {
-      const d = new THREE.Mesh(discGeo, discMat);
-      d.add(new THREE.Mesh(discGeo, ol));
-      d.position.set(cx, y, cz);
-      d.rotation.y = a;
-      g.add(d);
+    // one continuous belt (corners included) on a one-piece bed, so nothing has seams
+    const path = new LoopPath(hx, hz, r);
+    const bedHalf = BELT_W / 2 + 0.06;
+    const bedGeo = this.track(roundedSlab({ hx: hx + bedHalf, hz: hz + bedHalf, r: r + bedHalf }, { hx: hx - bedHalf, hz: hz - bedHalf, r: r - bedHalf }, 0.26, 0.02));
+    const bed = new THREE.Mesh(bedGeo, frameMat);
+    bed.add(new THREE.Mesh(bedGeo, ol));
+    bed.position.y = y - 0.13;
+    const tex = this.track(loopBeltTexture());
+    this.beltTex.push(tex);
+    const beltGeo = this.track(loopRibbon(path, BELT_W, 0.9));
+    const belt = new THREE.Mesh(beltGeo, this.track(new THREE.MeshBasicMaterial({ map: tex })));
+    belt.position.y = y + 0.135;
+    g.add(bed, belt);
+    // low guard rails on both edges of the belt
+    for (const edge of [-1, 1]) {
+      const o = edge * (BELT_W / 2 + 0.03);
+      const w = 0.03;
+      const railGeo = this.track(roundedSlab({ hx: hx + o + w, hz: hz + o + w, r: r + o + w }, { hx: hx + o - w, hz: hz + o - w, r: r + o - w }, 0.07, 0.012));
+      const rail = new THREE.Mesh(railGeo, railMat);
+      rail.position.y = y + 0.12;
+      g.add(rail);
     }
     this.mid.add(g);
     // riders
-    this.loop = new LoopPath(hx, hz, r);
+    this.loop = path;
     const n = this.o.beltParcels;
     if (n > 0) {
       const rg = this.track(new RoundedBoxGeometry(0.34, 0.24, 0.3, 2, 0.04));
@@ -219,7 +200,8 @@ export class SceneryView {
     const from = new THREE.Vector3();
     this.loop!.at(entry, from);
     from.y = BELT_SURFACE;
-    const to = new THREE.Vector3(truck.x - (side ? 1.56 : .70), .56, truck.z - (side ? 0 : .52));
+    const to = truckLip(truck, side);
+    to.y -= .14;
     const delta = to.clone().sub(from);
     const length = delta.length();
     const chute = new THREE.Group();

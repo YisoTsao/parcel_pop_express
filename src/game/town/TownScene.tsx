@@ -7,6 +7,7 @@ import { BUILDING_IDS, TOWN_BUILDINGS, type BuildingId } from './townProgression
 import { BUILDING_MODELS, TOWN_BOUNDS, TOWN_FACING, TOWN_LAYOUT, plotState, townModel } from './townModels';
 import { bakeStatic } from '../render3d/kitbash';
 import type { TownSave } from './townSave';
+import { localizeRecord, t } from '../../shared/i18n';
 
 /**
  * Town map scene (docs/TOWN_EXPANSION_SPEC.md §3, §7): fixed orthographic camera, demand frame
@@ -166,7 +167,7 @@ function TagProjector({ tags }: { tags: React.RefObject<HTMLElement | null> }) {
   return null;
 }
 
-const STATE_TEXT = { built: '', building: '施工中', open: '可預訂', locked: '預定建地' } as const;
+const STATE_TEXT = localizeRecord({ built: '', building: '施工中', open: '可預訂', locked: '預定建地' });
 
 export default function TownScene(props: TownSceneProps) {
   const quality = useGame(state => state.save.graphicsQuality);
@@ -195,9 +196,9 @@ export default function TownScene(props: TownSceneProps) {
       <Town {...props} />
       <TagProjector tags={tags} />
     </Canvas>
-    <nav ref={tags} className="town-tags" aria-label="小鎮建地">
-      <span className="town-tag town-tag-fixed" data-anchor={`${TOWN_LAYOUT.house.at[0]},3.6,${TOWN_LAYOUT.house.at[1]}`}><strong>我的小屋</strong></span>
-      <span className="town-tag town-tag-fixed" data-anchor={`${TOWN_LAYOUT.post.at[0]},3.0,${TOWN_LAYOUT.post.at[1]}`}><strong>森林郵局</strong></span>
+    <nav ref={tags} className="town-tags" aria-label={t('小鎮建地')}>
+      <span className="town-tag town-tag-fixed" data-anchor={`${TOWN_LAYOUT.house.at[0]},3.6,${TOWN_LAYOUT.house.at[1]}`}><strong>{t('我的小屋')}</strong></span>
+      <span className="town-tag town-tag-fixed" data-anchor={`${TOWN_LAYOUT.post.at[0]},3.0,${TOWN_LAYOUT.post.at[1]}`}><strong>{t('森林郵局')}</strong></span>
       {BUILDING_IDS.map(id => {
         const state = plotState(props.town, id, props.open.has(id));
         const level = props.town.levels[id] ?? 0;

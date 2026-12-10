@@ -40,6 +40,16 @@ function master(c: AudioContext): AudioNode {
   return bus;
 }
 
+// Sound effects share one AudioContext: suspend it while the page is hidden so nothing keeps
+// sounding (or holding the audio session) in the background, and resume on return.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!ctx) return;
+    if (document.hidden) void ctx.suspend().catch(() => undefined);
+    else void ctx.resume().catch(() => undefined);
+  });
+}
+
 export function unlockAudio(): void {
   try {
     if (!ctx) {
@@ -59,7 +69,7 @@ export function unlockAudio(): void {
         d[i] = ((seed >>> 0) / 4294967296) * 2 - 1;
       }
     }
-    if (ctx.state === 'suspended') void ctx.resume();
+    if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
   } catch {
     ctx = null;
   }

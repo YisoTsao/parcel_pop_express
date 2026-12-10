@@ -684,3 +684,16 @@
     position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
   }
 }
+
+/* House overview entry: a real button (filled forest pill + chevron), not a label */
+.cat-room .cat-scene-label .cat-overview-btn {
+  display: inline-flex; align-items: center; gap: 5px; margin-left: 6px; padding: 5px 10px 5px 9px; min-height: 34px;
+  border: 0; border-radius: 999px; cursor: pointer; font-weight: 800; font-size: 13px; letter-spacing: .5px;
+  color: var(--warm-cream); background: var(--postal-forest);
+  box-shadow: 0 3px 0 var(--postal-forest-dk), 0 6px 12px rgba(36, 77, 67, 0.28);
+  transition: transform .14s ease, box-shadow .14s ease, filter .14s ease;
+}
+.cat-room .cat-scene-label .cat-overview-btn .kit-icon { color: var(--warm-cream); }
+.cat-room .cat-scene-label .cat-overview-btn:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 5px 0 var(--postal-forest-dk), 0 9px 16px rgba(36, 77, 67, 0.3); }
+.cat-room .cat-scene-label .cat-overview-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--postal-forest-dk); }
+.cat-room .cat-scene-label .cat-overview-btn:focus-visible { outline: 3px solid var(--honey-gold); outline-offset: 2px; }

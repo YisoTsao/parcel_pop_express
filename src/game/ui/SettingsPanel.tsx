@@ -2,6 +2,7 @@ import { useGame } from '../state/gameStore';
 import { HAS_MUSIC } from '../../shared/music';
 import { RULE_VERSION } from '../engine';
 import type { Quality } from '../../shared/storage';
+import { LOCALES, useT } from '../../shared/i18n';
 
 const Q: { id: Quality; label: string; title: string }[] = [
   { id: '2d', label: '2D', title: '2D 省電版（不使用 WebGL）' },
@@ -24,25 +25,36 @@ export function SettingsPanel() {
   const open = useGame((s) => s.showSettings);
   const save = useGame((s) => s.save);
   const { setSettings, toggleSettings } = useGame.getState();
+  const t = useT();
   if (!open) return null;
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={() => toggleSettings(false)}>
       <div className="modal settings" onClick={(e) => e.stopPropagation()}>
-        <h2 id="settings-title">設定</h2>
+        <h2 id="settings-title">{t('設定')}</h2>
+        <div className="row-setting">
+          <span>{t('語言')}</span>
+          <div className="seg" role="radiogroup" aria-label={t('語言')} data-testid="language">
+            {LOCALES.map((l) => (
+              <button key={l.id} role="radio" lang={l.id} aria-checked={save.locale === l.id} className={save.locale === l.id ? 'on' : ''} onClick={() => setSettings({ locale: l.id })}>
+                {l.label}
+              </button>
+            ))}
+          </div>
+        </div>
         {HAS_MUSIC && <label className="row-setting">
-          <span>背景音樂</span>
+          <span>{t('背景音樂')}</span>
           <input type="checkbox" data-testid="music" checked={save.musicEnabled} onChange={(e) => setSettings({ musicEnabled: e.target.checked })} />
         </label>}
         <label className="row-setting">
-          <span>音效</span>
+          <span>{t('音效')}</span>
           <input type="checkbox" checked={save.soundEnabled} onChange={(e) => setSettings({ soundEnabled: e.target.checked })} />
         </label>
         <label className="row-setting">
-          <span>手機震動</span>
+          <span>{t('手機震動')}</span>
           <input type="checkbox" data-testid="haptics" checked={save.haptics} onChange={(e) => setSettings({ haptics: e.target.checked })} />
         </label>
         <label className="row-setting">
-          <span>背景視差（傾斜手機）</span>
+          <span>{t('背景視差（傾斜手機）')}</span>
           <input
             type="checkbox"
             checked={save.parallax}
@@ -53,28 +65,28 @@ export function SettingsPanel() {
           />
         </label>
         <label className="row-setting">
-          <span>減少動態效果</span>
+          <span>{t('減少動態效果')}</span>
           <input type="checkbox" checked={save.reducedMotion} onChange={(e) => setSettings({ reducedMotion: e.target.checked })} />
         </label>
         <div className="row-setting">
-          <span>畫質</span>
-          <div className="seg" role="radiogroup" aria-label="畫質">
+          <span>{t('畫質')}</span>
+          <div className="seg" role="radiogroup" aria-label={t('畫質')}>
             {Q.map((q) => (
               <button
                 key={q.id}
                 role="radio"
-                title={q.title}
+                title={t(q.title)}
                 aria-checked={save.graphicsQuality === q.id}
                 className={save.graphicsQuality === q.id ? 'on' : ''}
                 onClick={() => setSettings({ graphicsQuality: q.id })}
               >
-                {q.label}
+                {t(q.label)}
               </button>
             ))}
           </div>
         </div>
         <p className="version credits">
-          背景音樂："Space Jazz" Kevin MacLeod (incompetech.com)
+          {t('背景音樂：')}"Space Jazz" Kevin MacLeod (incompetech.com)
           <br />
           Licensed under Creative Commons: By Attribution 4.0 License
           <br />
@@ -82,10 +94,10 @@ export function SettingsPanel() {
             creativecommons.org/licenses/by/4.0
           </a>
         </p>
-        <p className="version">Web Demo v2.6 · 規則 {RULE_VERSION}</p>
+        <p className="version">{t('Web Demo v2.6 · 規則 {v}', { v: RULE_VERSION })}</p>
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>
-            完成
+            {t('完成')}
           </button>
         </div>
       </div>

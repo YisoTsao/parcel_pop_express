@@ -167,13 +167,9 @@
 
 /* Tool bar */
 .playing .dock { display: flex; justify-content: center; }
-.tool-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; width: min(100%, 860px); }
+.tool-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; width: min(100%, 460px); }
 .tool-bar .kit-tool { min-width: 0; }
 .tool-bar .kit-tool.active .kit-tool-label { font-size: 16px; letter-spacing: 0.5px; }
-
-/* Row/column arrows: cream wooden knobs */
-.playing .row-arrow { background: var(--paper-grain), radial-gradient(circle at 40% 35%, var(--cream-hi), var(--warm-cream) 60%, #ead3a8); color: var(--postal-forest); border: 0; box-shadow: inset 0 0 0 2.5px rgba(199, 165, 116, 0.9), 0 3px 0 #b98d55, 0 6px 12px rgba(60, 40, 25, 0.3); font-size: 15px; }
-.playing .row-arrow:disabled { opacity: 0.4; }
 
 /* 站長指示 note */
 .station-note { position: relative; z-index: 2; pointer-events: none; display: grid; grid-template-columns: auto 1fr; align-items: center; column-gap: 10px; align-self: center; width: min(100%, 520px); padding: 8px 14px; border-radius: 10px; color: var(--dark-cocoa); background: var(--paper-grain), linear-gradient(180deg, #fdf4e2, #f5e4c4); box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.7), 0 3px 0 #c9a979, 0 8px 14px rgba(60, 40, 25, 0.18); }
@@ -334,7 +330,7 @@
   .play-top, .dock { zoom: 0.68; }
   .station-note { display: none; }
   .play-logo { display: none; }
-  .tool-bar { width: min(100%, 720px); }
+  .tool-bar { width: min(100%, 420px); }
   .menu { padding-top: 10px; padding-bottom: 10px; align-items: center; }
   .signboard { zoom: 0.62; }
   .sign-rope { display: none; }
@@ -416,6 +412,9 @@
 }
 .home-place-icon img { width: 46px; height: 46px; object-fit: contain; filter: drop-shadow(0 2px 1px rgba(80, 50, 20, 0.25)); }
 .home-place-label {
+  /* stays above the icon: the icon's hover transform lifts it into its own layer */
+  position: relative;
+  z-index: 1;
   margin-top: -9px;
   padding: 3px 10px 4px;
   border-radius: 9px;
@@ -704,3 +703,79 @@
 .select .node-lock::before { content: ''; position: absolute; left: 7px; top: 9px; width: 8px; height: 7px; border-radius: 1.5px; background: var(--cream-hi); }
 .select .node-lock::after { content: ''; position: absolute; left: 8px; top: 4px; width: 4px; height: 5px; border: 2px solid var(--cream-hi); border-bottom: 0; border-radius: 4px 4px 0 0; }
 .select .node-label.locked { opacity: 0.6; }
+
+/* D106 A4: "+n" chips flying from the board to the order ticket */
+.goal-flyer {
+  position: fixed; z-index: 6; pointer-events: none; display: flex; align-items: center; gap: 3px;
+  padding: 3px 8px 3px 4px; border-radius: 999px; background: var(--warm-cream); color: var(--postal-forest);
+  box-shadow: inset 0 0 0 2px rgba(199, 165, 116, 0.9), 0 3px 8px rgba(60, 40, 25, 0.25);
+  font-weight: 900; font-size: 15px; transform: translate(-50%, -50%); opacity: 0; will-change: transform;
+}
+
+/* ------------------------------------------------------------ D108 delivery map: painted terrain */
+.select .chapter-warehouse .road {
+  background:
+    radial-gradient(ellipse 120px 70px at 18% 12%, rgba(120, 160, 90, 0.35), transparent 70%),
+    radial-gradient(ellipse 160px 90px at 82% 34%, rgba(255, 255, 240, 0.28), transparent 70%),
+    radial-gradient(ellipse 140px 80px at 70% 70%, rgba(110, 150, 80, 0.3), transparent 70%),
+    radial-gradient(ellipse 100px 60px at 28% 88%, rgba(255, 255, 240, 0.25), transparent 70%);
+  background-size: 100% 520px;
+}
+.select .chapter-dock .road {
+  background:
+    radial-gradient(ellipse 160px 80px at 80% 20%, rgba(255, 255, 255, 0.3), transparent 70%),
+    radial-gradient(ellipse 140px 90px at 60% 75%, rgba(90, 140, 160, 0.22), transparent 70%);
+  background-size: 100% 480px;
+}
+.select .chapter-freezer .road {
+  background:
+    radial-gradient(ellipse 150px 80px at 75% 25%, rgba(255, 255, 255, 0.6), transparent 70%),
+    radial-gradient(ellipse 130px 70px at 30% 70%, rgba(200, 225, 236, 0.5), transparent 70%);
+  background-size: 100% 500px;
+}
+.map-terrain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.terrain-bank { fill: none; stroke: rgba(122, 104, 70, 0.22); stroke-width: 46px; stroke-linecap: round; stroke-linejoin: round; }
+.terrain-water { fill: none; stroke-width: 34px; stroke-linecap: round; stroke-linejoin: round; }
+.terrain-shine { fill: none; stroke-width: 3px; stroke-dasharray: 18 26; stroke-linecap: round; opacity: 0.9; }
+.terrain-dock .terrain-water { stroke-width: 90px; }
+.terrain-dock .terrain-bank { stroke-width: 104px; stroke: rgba(240, 225, 190, 0.85); }
+.terrain-freezer .terrain-bank { stroke: rgba(255, 255, 255, 0.9); }
+
+/* road: outlined country lane with a white centre line; the travelled stretch carries gold footprints */
+.select .road-edge { fill: none; stroke: #9C8461; stroke-width: 34px; stroke-linecap: round; stroke-linejoin: round; opacity: 0.55; }
+.select .road-bed { stroke: #E6D4AE; stroke-width: 28px; }
+.select .road-dash { stroke: #FFF8EA; stroke-width: 3px; stroke-dasharray: 12 10; }
+.select .road-trail { fill: none; stroke: var(--honey-gold); stroke-width: 6px; stroke-dasharray: 1 13; stroke-linecap: round; stroke-linejoin: round; }
+
+/* nodes */
+.select .node { position: relative; }
+.select .node.next::after {
+  content: ''; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--honey-gold);
+  animation: node-ring 1.8s ease-out infinite; pointer-events: none;
+}
+@keyframes node-ring { from { transform: scale(1); opacity: 0.9; } to { transform: scale(1.7); opacity: 0; } }
+.select .node.exam { width: 70px; height: 70px; }
+.select .node.exam:not(.done):not(.next) { background: radial-gradient(circle at 40% 30%, #fff1c9, #f0c766 70%, #d9a443); box-shadow: inset 0 0 0 3px #f8dc8f, 0 4px 0 #a97a2a, 0 8px 12px rgba(40, 25, 15, 0.3); }
+.select .node.exam::before {
+  content: '★'; position: absolute; top: -13px; left: 50%; transform: translateX(-50%); font-size: 18px; color: var(--honey-gold);
+  text-shadow: 0 2px 0 #a97a2a;
+}
+.node-postmark {
+  position: absolute; right: -8px; bottom: -6px; width: 26px; height: 26px; border-radius: 50%;
+  border: 2.5px solid #C65D42; background: rgba(255, 248, 234, 0.92); transform: rotate(-12deg);
+}
+.node-postmark::after { content: ''; position: absolute; left: 7px; top: 4px; width: 6px; height: 11px; border: solid #C65D42; border-width: 0 3px 3px 0; transform: rotate(45deg); }
+.node-flag { position: absolute; left: 50%; top: -42px; transform: translateX(-120%); line-height: 0; filter: drop-shadow(0 2px 0 rgba(60, 40, 25, 0.25)); }
+
+/* level cards as luggage tags */
+.select .node-label {
+  transform: translateY(-50%) rotate(var(--tilt, 0deg)); padding: 5px 9px 6px 14px;
+  box-shadow: inset 0 0 0 1.5px rgba(199, 165, 116, 0.8), 0 3px 0 rgba(81, 63, 51, 0.25), 0 6px 10px rgba(40, 25, 15, 0.12);
+}
+.select .node-label::before {
+  content: ''; position: absolute; left: 5px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%;
+  background: rgba(199, 165, 116, 0.9); box-shadow: inset 0 0 0 1px rgba(81, 63, 51, 0.3);
+}
+.select .node-label.locked { opacity: 0.72; }
+.node-exam { align-self: flex-start; font-size: 10px; font-weight: 800; letter-spacing: 1px; padding: 0 6px; border-radius: 4px; color: #6b4b12; background: #f4d98d; }
+@media (prefers-reduced-motion: reduce) { .select .node.next::after { animation: none; opacity: 0.5; } }

@@ -1,3 +1,4 @@
+import { localizeFields } from '../../shared/i18n';
 /**
  * Forest town after house Lv.6 (docs/TOWN_EXPANSION_SPEC.md, DECISIONS D97). Pure TypeScript:
  * the building table only. Gates are total stars + daily orders delivered, because the
@@ -47,7 +48,8 @@ const upgrade = (open: BuildingStage, note: string): BuildingStage => ({
 const building = (id: BuildingId, name: string, requires: BuildingDefinition['requires'],
   open: Omit<BuildingStage, 'milestone'>, upgradeNote: string): BuildingDefinition => {
   const first = { ...open, milestone: 0 };
-  return { id, name, requires, stages: [first, upgrade(first, upgradeNote)], released: true };
+  const stages = [first, upgrade(first, upgradeNote)].map(stage => localizeFields(stage, ['note']));
+  return localizeFields({ id, name, requires, stages, released: true }, ['name']);
 };
 
 /** The house level that opens the town (the last house stage). */

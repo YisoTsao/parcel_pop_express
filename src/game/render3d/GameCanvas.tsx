@@ -13,6 +13,7 @@ import { InkPost } from './InkPost';
 import { themeFor, type ChapterTheme } from '../../shared/theme';
 import { buildFloor } from './floor';
 import { StationLayer } from './StationLayer';
+import { t } from '../../shared/i18n';
 
 function StageFloor({ theme, shadows }: { theme: ChapterTheme; shadows: boolean }) {
   const floor = useMemo(() => buildFloor(theme, shadows), [theme, shadows]);
@@ -103,13 +104,13 @@ export function GameCanvas({ onFallback }: { onFallback(): void }) {
       {!profile.inkPost && quality !== 'low' && <div className="paper-grain" aria-hidden />}
       {lost && (
         <div className="gl-fallback overlay" role="alert">
-          <p>顯示卡繪圖中斷（WebGL context lost）。</p>
+          <p>{t('顯示卡繪圖中斷（WebGL context lost）。')}</p>
           <div className="modal-actions">
             <button className="btn primary" onClick={() => setKey((k) => k + 1)}>
-              重新載入 3D
+              {t('重新載入 3D')}
             </button>
             <button className="btn secondary" onClick={onFallback}>
-              改用 2D 省電版
+              {t('改用 2D 省電版')}
             </button>
           </div>
         </div>

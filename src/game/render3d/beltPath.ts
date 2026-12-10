@@ -58,3 +58,75 @@ export class LoopPath {
     return 0;
   }
 }
+
+function roundedRectPath(path: THREE.Path, hx: number, hz: number, r: number): void {
+  const rr = Math.min(r, hx, hz);
+  path.moveTo(-hx + rr, -hz);
+  path.lineTo(hx - rr, -hz);
+  path.absarc(hx - rr, -hz + rr, rr, -Math.PI / 2, 0, false);
+  path.lineTo(hx, hz - rr);
+  path.absarc(hx - rr, hz - rr, rr, 0, Math.PI / 2, false);
+  path.lineTo(-hx + rr, hz);
+  path.absarc(-hx + rr, hz - rr, rr, Math.PI / 2, Math.PI, false);
+  path.lineTo(-hx, -hz + rr);
+  path.absarc(-hx + rr, -hz + rr, rr, Math.PI, Math.PI * 1.5, false);
+}
+
+/**
+ * One-piece rounded slab (inner = null) or ring lying on y in [0, height]: a single extrusion,
+ * so corners have no seams. `bevel` rounds the top and bottom edges.
+ */
+export function roundedSlab(
+  outer: { hx: number; hz: number; r: number },
+  inner: { hx: number; hz: number; r: number } | null,
+  height: number,
+  bevel = 0,
+): THREE.ExtrudeGeometry {
+  const shape = new THREE.Shape();
+  roundedRectPath(shape, outer.hx - bevel, outer.hz - bevel, outer.r - bevel);
+  if (inner) {
+    const hole = new THREE.Path();
+    roundedRectPath(hole, inner.hx + bevel, inner.hz + bevel, inner.r + bevel);
+    shape.holes.push(hole);
+  }
+  const geo = new THREE.ExtrudeGeometry(shape, {
+    depth: height - 2 * bevel,
+    bevelEnabled: bevel > 0,
+    bevelSize: bevel,
+    bevelThickness: bevel,
+    bevelSegments: 2,
+    curveSegments: 10,
+  });
+  // shape lies in xy, extruded along +z: stand it on the ground (xy -> xz, z -> y)
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(0, bevel, 0);
+  return geo;
+}
+
+/** Flat belt ribbon following the loop (u = arc length / tile, v across), corners included. */
+export function loopRibbon(path: LoopPath, width: number, tile: number, step = 0.05): THREE.BufferGeometry {
+  const n = Math.ceil(path.length / step);
+  const pos: number[] = [];
+  const uv: number[] = [];
+  const index: number[] = [];
+  const p = new THREE.Vector3();
+  for (let i = 0; i <= n; i++) {
+    const s = (i / n) * path.length;
+    const heading = path.at(i === n ? 0 : s, p);
+    // forward is (sin h, cos h); the across axis is perpendicular to it
+    const ax = Math.cos(heading) * (width / 2);
+    const az = -Math.sin(heading) * (width / 2);
+    pos.push(p.x - ax, 0, p.z - az, p.x + ax, 0, p.z + az);
+    uv.push(s / tile, 0, s / tile, 1);
+    if (i < n) {
+      const k = i * 2;
+      index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3);
+    }
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(index);
+  geo.computeVertexNormals();
+  return geo;
+}
