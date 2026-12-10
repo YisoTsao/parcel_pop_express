@@ -47,7 +47,7 @@ export function furnitureDefinition(id: string): FurnitureDefinition | undefined
     collisionBounds: room.size,
     interactionAnchors: options.map(offset => ({ offset, facing: Math.atan2(-offset[0], -offset[1]) })),
     animations: [id === 'reading-settee' ? 'sitting' : room.activity],
-    surfaceAnchors: product.slot === 'post' ? [{ height: 1.97, size: [1.32, .63] }] :
+    surfaceAnchors: product.slot === 'post' && !product.town ? [{ height: 1.97, size: [1.32, .63] }] :
       product.slot === 'wardrobe' ? [{ height: 2.18, size: [1.24, .69] }] : [],
   };
 }

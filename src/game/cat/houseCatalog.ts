@@ -1,5 +1,6 @@
 import manifest from '../../../docs/CAT_ASSET_MANIFEST.json';
 import type { CatActivity } from './catAnimation';
+import type { BuildingId } from '../town/townProgression';
 
 export type Point = [x: number, z: number];
 export type FurnitureSlot = 'bed' | 'meal' | 'play' | 'climb' | 'wardrobe' | 'post';
@@ -14,12 +15,14 @@ export const ROOMS: Record<FurnitureSlot, { label: string; position: Point; size
 export const FURNITURE_SLOTS = Object.keys(ROOMS) as FurnitureSlot[];
 export const SPAWN: Point = [.15, .7];
 
-export type ShopCategory = 'clothes' | 'headwear' | 'accessories' | 'furniture' | 'surfaces' | 'sets';
+export type ShopCategory = 'clothes' | 'headwear' | 'accessories' | 'furniture' | 'plants' | 'surfaces' | 'sets';
 export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
-  clothes: '服裝', headwear: '帽子', accessories: '配件', furniture: '家具', surfaces: '壁紙地板', sets: '套裝',
+  clothes: '服裝', headwear: '帽子', accessories: '配件', furniture: '家具', plants: '植栽', surfaces: '壁紙地板', sets: '套裝',
 };
 
-type HouseProduct = { id: string; name: string; description: string; price: number; houseLevel?: number; unlock?: number } & (
+type HouseProduct = { id: string; name: string; description: string; price: number; houseLevel?: number; unlock?: number;
+  /** D99: sold once this town building reaches the level (花店溫室 → 植栽系列). */
+  town?: { building: BuildingId; level: number } } & (
   | { kind: 'furniture'; slot: FurnitureSlot; placement?: 'Rug' | 'Wall' | 'Surface' | 'Hanging' }
   | { kind: 'surface'; slot: 'wall' | 'floor' }
   | { kind: 'supply'; stock: number }
@@ -42,6 +45,10 @@ export const HOUSE_PRODUCTS: readonly HouseProduct[] = [
   { id: 'postal-picture', name: '郵務貓掌掛畫', description: '可安裝在完整牆面的木框貓掌畫。', price: 45, kind: 'furniture', slot: 'post', placement: 'Wall' },
   { id: 'window-flowers', name: '郵局小花盆', description: '擺在收藏櫃或衣櫃頂面的花盆。', price: 30, kind: 'furniture', slot: 'post', placement: 'Surface' },
   { id: 'linen-pendant', name: '亞麻吊燈', description: '沿著房間上方格線掛放的奶油色燈罩。', price: 50, kind: 'furniture', slot: 'post', placement: 'Hanging' },
+  { id: 'herb-pots', name: '香草小盆栽', description: '迷迭香與薄荷三連盆，可放在櫃子頂面。', price: 40, town: { building: 'florist', level: 1 }, kind: 'furniture', slot: 'post', placement: 'Surface' },
+  { id: 'hanging-ivy', name: '垂吊常春藤', description: '麻繩吊籃裡垂下來的常春藤。', price: 55, town: { building: 'florist', level: 1 }, kind: 'furniture', slot: 'post', placement: 'Hanging' },
+  { id: 'flower-stand', name: '階梯花架', description: '三層木花架，擺滿花店溫室的盆花。', price: 120, town: { building: 'florist', level: 1 }, kind: 'furniture', slot: 'post' },
+  { id: 'flower-arch', name: '玫瑰花拱架', description: '爬滿玫瑰的大型木拱架，橘貓可以鑽過去。', price: 220, town: { building: 'florist', level: 2 }, kind: 'furniture', slot: 'climb' },
   { id: 'cream-wall', name: '奶油條紋', description: '下午陽光下的奶油條紋壁紙。', price: 0, kind: 'surface', slot: 'wall' },
   { id: 'sage-wall', name: '森林條紋', description: '柔和的鼠尾草綠條紋壁紙。', price: 65, unlock: 3, kind: 'surface', slot: 'wall' },
   { id: 'oak-floor', name: '蜂蜜橡木', description: '有自然色差的原木地板。', price: 0, kind: 'surface', slot: 'floor' },
@@ -58,6 +65,6 @@ export const houseCategory = (p: HouseProduct): ShopCategory | undefined => {
   if (p.kind === 'surface') return 'surfaces';
   if (p.kind === 'bundle') return 'sets';
   if (p.kind === 'supply' || (p.slot === 'play' && !p.placement)) return undefined;
-  return 'furniture';
+  return p.town ? 'plants' : 'furniture';
 };
 export const houseThumbnail = (id: string) => '/art/cat/house/' + id + '.png';

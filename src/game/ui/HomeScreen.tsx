@@ -1,4 +1,7 @@
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { CommissionBoard } from './CommissionBoard';
+import { BUILDING_IDS } from '../town/townProgression';
+import { buildingStatus, canClaimBakery, townUnlocked } from '../town/townSave';
 import { expansionStatus } from '../cat/houseSave';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { useGame } from '../state/gameStore';
@@ -6,6 +9,8 @@ import { LEVELS } from '../data/levels';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
 import { GameLogo, PostalIconButton, PrimaryGameButton, ProgressBar, SecondaryGameButton } from './kit';
+
+const TownMap = lazy(() => import('./TownMap').then(m => ({ default: m.TownMap })));
 
 /**
  * Main menu (ART_001): a hanging wooden signboard with the brand mark and postal-ticket
@@ -16,6 +21,14 @@ export function HomeScreen() {
     const build = s.save.house.construction;
     return build ? build.remaining === 0 : !!expansionStatus(s.save)?.ready;
   });
+  const town = useGame(s => townUnlocked(s.save.house.level));
+  const townReady = useGame(s => {
+    const build = s.save.town.construction;
+    return canClaimBakery(s.save.town, localDateKey()) || (build ? build.remaining === 0 : BUILDING_IDS.some(id => buildingStatus(s.save, id)?.ready));
+  });
+  const [townOpen, setTownOpen] = useState(false);
+  const townIntent = useGame(s => s.townIntent);
+  useEffect(() => { if (townIntent && useGame.getState().takeTownIntent()) setTownOpen(true); }, [townIntent]);
   const last = useGame((s) => s.save.lastLevelId);
   const done = useGame((s) => s.save.completedLevelIds.length);
   const dailyDone = useGame((s) => s.save.dailyDone);
@@ -38,9 +51,15 @@ export function HomeScreen() {
             <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/shop.webp" alt="" width="46" height="46" /></span>
             <span className="home-place-label">森林百貨</span>
           </button>
+          {town && <button type="button" className="home-place" data-testid="open-town" onClick={() => setTownOpen(true)}>
+            <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/postal-town.webp" alt="" width="46" height="46" /></span>
+            <span className="home-place-label">森林小鎮</span>
+            {townReady && <span className="home-place-badge" aria-hidden>!</span>}
+          </button>}
         </nav>
         <CommissionBoard today={today} />
       </div>
+      {townOpen && <Suspense fallback={null}><TownMap close={() => setTownOpen(false)} /></Suspense>}
       <section className="signboard" aria-label="轉轉物流局 主選單">
         <span className="sign-rope l" aria-hidden />
         <span className="sign-rope r" aria-hidden />

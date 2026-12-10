@@ -158,4 +158,41 @@ describe('game store flow', () => {
     expect(useGame.getState().finishConstruction()).toBe(true);
     expect(useGame.getState().save.house).toMatchObject({ level: 2, construction: null });
   });
+
+  it('D97 every delivered level also moves the town construction, and the slot blocks the house', () => {
+    const base = useGame.getState().save;
+    const town = { version: 1 as const, levels: {}, construction: { building: 'bakery' as const, level: 1, remaining: 2, total: 3 }, lastClaim: {} };
+    useGame.setState({ save: { ...base, house: { ...base.house, level: 1, construction: null }, town } });
+    expect(useGame.getState().expandHouse(1)).toBe(false);
+    useGame.getState().startLevel(1);
+    for (const m of witness) play(m);
+    expect(useGame.getState().save.town.construction?.remaining).toBe(1);
+    expect(useGame.getState().finishTownConstruction()).toBe(false);
+    useGame.getState().restart();
+    for (const m of witness) play(m);
+    expect(useGame.getState().finishTownConstruction()).toBe(true);
+    expect(useGame.getState().save.town).toMatchObject({ levels: { bakery: 1 }, construction: null });
+  });
+
+  it('D99 today\'s depot order pays its bonus once, inside the package', () => {
+    const base = useGame.getState().save;
+    const town = { version: 1 as const, levels: { bakery: 1, depot: 1 }, construction: null, lastClaim: {} };
+    useGame.setState({ save: { ...base, completedLevelIds: [1], town } });
+    useGame.getState().startLevel(1);
+    for (const m of witness) play(m);
+    const first = useGame.getState().lastLoot!;
+    expect(first.depot).toEqual({ rush: 1, materials: 0 });
+    expect(first.loot.rush).toBeGreaterThanOrEqual(1);
+    useGame.getState().restart();
+    for (const m of witness) play(m);
+    expect(useGame.getState().lastLoot!.depot).toBeUndefined();
+  });
+
+  it('D99 the bakery gives biscuits once a day', () => {
+    const base = useGame.getState().save;
+    useGame.setState({ save: { ...base, house: { ...base.house, supplies: 0, biscuitsGifted: 0 }, town: { version: 1, levels: { bakery: 2 }, construction: null, lastClaim: {} } } });
+    expect(useGame.getState().claimBakery('2026-12-10')).toBe(2);
+    expect(useGame.getState().claimBakery('2026-12-10')).toBe(0);
+    expect(useGame.getState().save.house.supplies).toBe(2);
+  });
 });

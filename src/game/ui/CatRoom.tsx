@@ -14,6 +14,7 @@ import { availableRoomInventory, isHouseOwned } from '../cat/houseSave';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { PostalIconButton } from './kit';
 import { Icon, type IconName } from './kit/Icons';
+import { productLock } from '../cat/productLock';
 import '../../styles/cat.css';
 
 const CatPreview = lazy(() => import('../cat/CatPreview'));
@@ -36,6 +37,7 @@ const CATEGORY_ART: Partial<Record<ShopCategory, string>> = {
   headwear: '/art/cat/courier-cap.png',
   accessories: '/art/cat/collection/cream-backpack.png',
   furniture: '/art/ui/icons/furniture.webp',
+  plants: '/art/cat/house/flower-stand.png',
   surfaces: '/art/ui/icons/wallpaper.webp',
   sets: houseThumbnail('sunny-delivery'),
 };
@@ -67,6 +69,12 @@ const ZONE_ACTIONS: Record<FurnitureSlot, [IconName, string, string]> = {
   climb: ['home', '跳台', '橘貓在跳台前玩耍。'],
   wardrobe: ['bookmark', '衣櫃', '橘貓在衣櫃前坐下。'],
   post: ['parcel', '收藏櫃', '橘貓在郵務收藏櫃前坐下。'],
+};
+
+/** Zone label and arrival line; plant-series furniture (D99) uses its own name instead of the slot's. */
+const zoneText = (productId: string, slot: FurnitureSlot): [string, string] => {
+  const product = HOUSE_BY_ID.get(productId);
+  return product?.town ? [product.name, `橘貓在${product.name}旁聞花香。`] : [ZONE_ACTIONS[slot][1], ZONE_ACTIONS[slot][2]];
 };
 
 function Portrait({ label }: { label: string }) {
@@ -124,7 +132,7 @@ const slotOf = (id: string): FurnitureSlot | undefined => {
 };
 
 export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }) {
-  const { wardrobe, house, graphicsQuality, completedLevelIds } = useGame(state => state.save);
+  const { wardrobe, house, graphicsQuality, completedLevelIds, town: { levels: townLevels } } = useGame(state => state.save);
   const { buyCatItem, buyHouseItem, placeHouseItem, saveHouseLayout, saveCatLook, deleteCatLook, feedBiscuit } = useGame.getState();
   const [mode, setMode] = useState<Mode>(initialMode);
   const [draft, setDraft] = useState<Loadout>(wardrobe.equipped);
@@ -208,7 +216,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const arrive = (result: HouseRequest, item: FurnitureInstance) => {
     const slot = slotOf(item.productId);
     if (!slot) return;
-    setNotice(result.biscuit && feedBiscuit() ? '橘貓正在享用貓掌餅乾。' : ZONE_ACTIONS[slot][2]);
+    setNotice(result.biscuit && feedBiscuit() ? '橘貓正在享用貓掌餅乾。' : zoneText(item.productId, slot)[1]);
   };
   const reportStatus = useCallback((status: HouseStatus) => {
     setMood(status);
@@ -359,9 +367,9 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
               const product = HOUSE_BY_ID.get(item.productId);
               if (!slot || !product) return [];
               return [<button type="button" key={item.id} disabled={!show3d} title={product.name}
-                aria-pressed={selected === item.id} aria-label={`前往${ZONE_ACTIONS[slot][1]}`} onClick={() => interact(item)}>
+                aria-pressed={selected === item.id} aria-label={`前往${zoneText(item.productId, slot)[0]}`} onClick={() => interact(item)}>
                 <img src={houseThumbnail(item.productId)} alt="" width="54" height="42" />
-                {ZONE_ACTIONS[slot][1]}
+                {zoneText(item.productId, slot)[0]}
               </button>];
             })}
           </div>
@@ -444,7 +452,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 return <Product key={product.id} name={product.name} description={product.description} thumbnail={houseThumbnail(product.id)}
                   price={mode === 'shop' ? product.price : undefined}
                   selected={active} highlight={mode === 'decorate' ? editor.candidate?.productId === product.id : active}
-                  owned={owned} tag={house.level < (product.houseLevel ?? 1) ? '住宅 Lv.' + product.houseLevel + ' 解鎖' : locked(product.unlock) ? `第 ${product.unlock} 關解鎖` :
+                  owned={owned} tag={productLock(product, house.level, completedLevelIds, townLevels) ??
                     furniture ? `倉庫 ${localStock - inRoom} · 房內 ${inRoom}` : owned && mode === 'shop' ? '已擁有' : undefined}
                   actionLabel={`${mode === 'decorate' ? '布置' : '預覽'}${product.name}`} actionText="布置"
                   onAction={() => {
@@ -458,7 +466,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                       setNotice(`已套用${product.name}`);
                     }
                   }}
-                  buy={!buyable ? undefined : { price: product.price, disabled: house.level < (product.houseLevel ?? 1) || locked(product.unlock) ||
+                  buy={!buyable ? undefined : { price: product.price, disabled: !!productLock(product, house.level, completedLevelIds, townLevels) ||
                     (furniture && total >= MAX_STOCK) || wardrobe.coins < product.price, run: () => {
                       if (buyHouseItem(product.id)) {
                         previewHouse(product);

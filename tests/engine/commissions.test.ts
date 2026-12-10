@@ -4,9 +4,10 @@ import { defaultHouse } from '../../src/game/cat/houseSave';
 import { defaultProgression } from '../../src/game/cat/materials';
 import { defaultWardrobe } from '../../src/game/cat/wardrobeSave';
 import { LEVELS } from '../../src/game/data/levels';
+import { defaultTown } from '../../src/game/town/townSave';
 
 const base = () => ({
-  house: defaultHouse(), wardrobe: { ...defaultWardrobe(), coins: 999 }, progression: defaultProgression(),
+  house: defaultHouse(), wardrobe: { ...defaultWardrobe(), coins: 999 }, progression: defaultProgression(), town: defaultTown(),
   stars: {} as Record<string, number>, completedLevelIds: [] as number[], lastLevelId: 4, dailyDone: [] as string[],
 });
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -42,5 +43,17 @@ describe('commission board', () => {
     const ready = { ...base(), completedLevelIds: range(10), stars: Object.fromEntries(range(2).map(id => [id, 3])),
       progression: { ...defaultProgression(), materials: { brick: 6, glass: 6, wood: 6, lamp: 6 } } };
     expect(commissions(ready, '2026-12-10')[1]).toMatchObject({ tag: '擴建', ready: true, action: { type: 'house' } });
+  });
+
+  it('D97 after house Lv.6 the house ticket follows the town', () => {
+    const finished = { ...base(), house: { ...defaultHouse(), level: 6 } };
+    expect(commissions(finished, '2026-12-10')[1]).toMatchObject({ tag: '小鎮', title: '準備興建麵包坊', action: { type: 'town' }, ready: false });
+    const rich = { ...finished, wardrobe: { ...defaultWardrobe(), coins: 5000 }, stars: Object.fromEntries(range(10).map(id => [id, 3])),
+      progression: { ...defaultProgression(), materials: { brick: 20, glass: 20, wood: 20, lamp: 20 } } };
+    expect(commissions(rich, '2026-12-10')[1]).toMatchObject({ title: '可以興建：麵包坊', ready: true, action: { type: 'town' } });
+    const depot = { ...rich, town: { ...defaultTown(), levels: { bakery: 1 } } };
+    expect(commissions(depot, '2026-12-10')[1]).toMatchObject({ title: '每日訂單 0/3', action: { type: 'daily' } });
+    const building = { ...finished, town: { ...defaultTown(), construction: { building: 'bakery' as const, level: 1, remaining: 0, total: 3 } } };
+    expect(commissions(building, '2026-12-10')[1]).toMatchObject({ tag: '完工', title: '麵包坊完工了！', ready: true, action: { type: 'town' } });
   });
 });

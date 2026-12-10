@@ -1,6 +1,7 @@
 import { defaultHouse, sanitizeHouse, type HouseSave } from '../game/cat/houseSave';
 import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/cat/wardrobeSave';
 import { defaultProgression, sanitizeProgression, type Progression } from '../game/cat/materials';
+import { defaultTown, sanitizeTown, type TownSave } from '../game/town/townSave';
 
 /** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
@@ -13,6 +14,8 @@ export interface SaveData {
   house: HouseSave;
   /** v2.6 (D83): materials, rush stamps and spent postage stamps. Missing in older saves → empty. */
   progression: Progression;
+  /** D97: forest town after house Lv.6. Missing in older saves → empty town. */
+  town: TownSave;
   completedLevelIds: number[];
   lastLevelId: number;
   soundEnabled: boolean;
@@ -60,6 +63,7 @@ export function defaultSave(): SaveData {
     wardrobe: defaultWardrobe(),
     house: defaultHouse(),
     progression: defaultProgression(),
+    town: defaultTown(),
     completedLevelIds: [],
     lastLevelId: 1,
     soundEnabled: true,
@@ -91,11 +95,13 @@ export function sanitize(raw: unknown): SaveData {
   const o = raw as Record<string, unknown>;
   if (o.schemaVersion !== 1) return d;
   const dailyDone = Array.isArray(o.dailyDone) ? o.dailyDone.filter((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-60) : [];
+  const house = sanitizeHouse(o.house);
   return {
     schemaVersion: 1,
     wardrobe: sanitizeWardrobe(o.wardrobe),
-    house: sanitizeHouse(o.house),
+    house,
     progression: sanitizeProgression(o.progression, dailyDone.length),
+    town: sanitizeTown(o.town, house.level),
     completedLevelIds: Array.isArray(o.completedLevelIds)
       ? [...new Set(o.completedLevelIds.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_LEVEL_ID).map(migrateId))]
       : d.completedLevelIds,

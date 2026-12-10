@@ -4,14 +4,16 @@ import { HOUSE_STAGES } from './houseProgression';
 import { expansionStatus, type HouseSave } from './houseSave';
 import { MATERIAL_INFO, MATERIALS, type Progression } from './materials';
 import type { WardrobeSave } from './wardrobeSave';
+import { TOWN_BUILDINGS } from '../town/townProgression';
+import { buildingStatus, depotDoneToday, depotLevelFor, depotReward, nextTownGoal, townUnlocked, type TownSave } from '../town/townSave';
 
 /**
  * Commission board (GAME_LOOP_REDESIGN §3): three tickets on the home screen — the main
  * route, what the house needs next, and today's order. Pure; it only reads the save.
  */
-export type CommissionAction = { type: 'level'; id: number } | { type: 'house' } | { type: 'daily' };
+export type CommissionAction = { type: 'level'; id: number } | { type: 'house' } | { type: 'daily' } | { type: 'town' };
 export interface Commission {
-  id: 'main' | 'house' | 'daily';
+  id: 'main' | 'house' | 'daily' | 'depot';
   tag: string;
   title: string;
   detail: string;
@@ -24,6 +26,7 @@ interface CommissionSource {
   house: HouseSave;
   wardrobe: WardrobeSave;
   progression: Progression;
+  town: TownSave;
   stars: Record<string, number>;
   completedLevelIds: readonly number[];
   lastLevelId: number;
@@ -44,6 +47,7 @@ function houseCommission(source: CommissionSource): Commission {
   const status = expansionStatus(source);
   const last = source.lastLevelId;
   const play = { type: 'level', id: last } as const;
+  if (!status && townUnlocked(source.house.level)) return townCommission(source);
   if (!status) return { id: 'house', tag: '小屋', title: '小屋已全部完工', detail: '去布置新房間，或替橘貓換套衣服', action: { type: 'house' }, ready: false };
   const build = status.construction;
   if (build && build.remaining > 0) {
@@ -69,6 +73,29 @@ function houseCommission(source: CommissionSource): Commission {
   return { id: 'house', tag: '金幣', title: `金幣還差 ${status.coins.need - status.coins.have}`, detail: '首次通關與剩餘步數都會換到金幣', action: play, ready: false };
 }
 
+/** D97: after house Lv.6 the house ticket follows the town's next building. */
+function townCommission(source: CommissionSource): Commission {
+  const play = { type: 'level', id: source.lastLevelId } as const;
+  const build = source.town.construction;
+  if (build) {
+    const name = TOWN_BUILDINGS[build.building].name;
+    return build.remaining > 0
+      ? { id: 'house', tag: '施工中', title: `${name}施工中`, detail: `再完成 ${build.remaining} 次配送就能完工（${build.total - build.remaining}/${build.total}）`, action: play, ready: false }
+      : { id: 'house', tag: '完工', title: `${name}完工了！`, detail: '回小鎮揭幕新建築', action: { type: 'town' }, ready: true };
+  }
+  const goal = nextTownGoal(source.town);
+  const status = goal && buildingStatus(source, goal);
+  if (!status) return { id: 'house', tag: '小鎮', title: '小鎮已全部完工', detail: '到燈塔看看收藏吧', action: { type: 'town' }, ready: false };
+  const label = status.level > 1 ? `${status.name} Lv.${status.level}` : status.name;
+  if (status.ready) return { id: 'house', tag: '小鎮', title: `可以興建：${label}`, detail: '條件都齊了，回小鎮發包施工', action: { type: 'town' }, ready: true };
+  if (!status.dailies.met) return { id: 'house', tag: '小鎮', title: `每日訂單 ${status.dailies.have}/${status.dailies.need}`, detail: `完成每日訂單才能興建${label}`, action: { type: 'daily' }, ready: false };
+  if (!status.stars.met) {
+    const retry = [...source.completedLevelIds].sort((a, b) => a - b).find(id => (source.stars[String(id)] ?? 0) < 3);
+    return { id: 'house', tag: '小鎮', title: `星星 ${status.stars.have}/${status.stars.need}`, detail: retry ? `把第 ${retry} 關打到 3★` : '重玩關卡補星星', action: { type: 'level', id: retry ?? source.lastLevelId }, ready: false };
+  }
+  return { id: 'house', tag: '小鎮', title: `準備興建${label}`, detail: '收集材料、郵票與金幣', action: { type: 'town' }, ready: false };
+}
+
 export function commissions(source: CommissionSource, today: string): Commission[] {
   const last = source.lastLevelId;
   const upcoming = HOUSE_STAGES.find(stage => stage.milestone > 0 && !source.completedLevelIds.includes(stage.milestone));
@@ -83,5 +110,16 @@ export function commissions(source: CommissionSource, today: string): Commission
     detail: doneToday ? '明天會有新的訂單' : '人人相同的每日挑戰・首次完成得 1 張郵票',
     action: { type: 'daily' }, ready: !doneToday,
   };
-  return [main, houseCommission(source), daily];
+  const board = [main, houseCommission(source), daily];
+  const depotLevel = depotLevelFor(source.town, source.completedLevelIds, today);
+  if (depotLevel !== null) {
+    const done = depotDoneToday(source.town, today);
+    const reward = depotReward(source.town);
+    board.push({
+      id: 'depot', tag: '驛站', title: done ? '今日驛站委託已完成' : `驛站委託・第 ${depotLevel} 關${levelName(depotLevel) ? `「${levelName(depotLevel)}」` : ''}`,
+      detail: done ? '明天包裹驛站會再派一件' : `重送一次可得加急章 ×${reward.rush}${reward.materials ? `・各材料 ×${reward.materials}` : ''}`,
+      action: { type: 'level', id: depotLevel }, ready: !done,
+    });
+  }
+  return board;
 }

@@ -2,6 +2,7 @@ import { HOUSE_STAGES, roomWidth, stageOf, type RoomId } from './houseProgressio
 import { DEFAULT_FURNITURE, HOUSE_BY_ID, type HouseProduct } from './houseCatalog';
 import { MAX_STOCK, migrateLayout, validateLayout, type FurnitureInstance } from './furniturePlacement';
 import type { WardrobeSave } from './wardrobeSave';
+import { productLock, type TownLevels } from './productLock';
 import { MATERIALS, payBuild, rushNeeded, stampBalance, type BuildCost, type Material, type Progression } from './materials';
 
 export interface RoomState {
@@ -25,7 +26,11 @@ export interface HouseSave extends RoomState {
   inventory: Record<string, number>;
   supplies: number;
   biscuitsSold: number;
+  /** D99: biscuits given by the town bakery (lets `supplies` exceed the shop's sold stock). */
+  biscuitsGifted: number;
 }
+
+const MAX_GIFTED = 99_999;
 
 const starterInventory = (owned: string[]) => ({
   ...Object.fromEntries(owned.filter(id => HOUSE_BY_ID.get(id)?.kind === 'furniture').map(id => [id, 1])),
@@ -38,7 +43,7 @@ const starterInventory = (owned: string[]) => ({
 export function defaultHouse(): HouseSave {
   const owned = Object.values(DEFAULT_FURNITURE);
   return { version: 5, level: 1, activeRoom: 'living', otherRooms: {}, construction: null, owned, placed: { ...DEFAULT_FURNITURE }, inventory: starterInventory(owned),
-    layout: migrateLayout(DEFAULT_FURNITURE), supplies: 0, biscuitsSold: 0 };
+    layout: migrateLayout(DEFAULT_FURNITURE), supplies: 0, biscuitsSold: 0, biscuitsGifted: 0 };
 }
 
 export function sanitizeHouse(input: unknown): HouseSave {
@@ -89,7 +94,8 @@ export function sanitizeHouse(input: unknown): HouseSave {
   const stock = HOUSE_BY_ID.get('cat-biscuits');
   if (stock?.kind !== 'supply') return house;
   house.biscuitsSold = Number.isSafeInteger(raw.biscuitsSold) ? Math.max(0, Math.min(stock.stock, raw.biscuitsSold!)) : 0;
-  house.supplies = Number.isSafeInteger(raw.supplies) ? Math.max(0, Math.min(house.biscuitsSold, raw.supplies!)) : 0;
+  house.biscuitsGifted = Number.isSafeInteger(raw.biscuitsGifted) ? Math.max(0, Math.min(MAX_GIFTED, raw.biscuitsGifted!)) : 0;
+  house.supplies = Number.isSafeInteger(raw.supplies) ? Math.max(0, Math.min(house.biscuitsSold + house.biscuitsGifted, raw.supplies!)) : 0;
   return house;
 }
 
@@ -98,8 +104,8 @@ export function isHouseOwned(product: HouseProduct, house: HouseSave, wardrobe: 
   return product.kind === 'bundle' ? product.contains.every(id => wardrobe.owned.includes(id)) : house.owned.includes(product.id);
 }
 
-export function purchaseHouse(house: HouseSave, wardrobe: WardrobeSave, product: HouseProduct, completed: readonly number[]) {
-  if (house.level < (product.houseLevel ?? 1) || wardrobe.coins < product.price || (product.unlock && !completed.includes(product.unlock))) return null;
+export function purchaseHouse(house: HouseSave, wardrobe: WardrobeSave, product: HouseProduct, completed: readonly number[], town: TownLevels = {}) {
+  if (productLock(product, house.level, completed, town) || wardrobe.coins < product.price) return null;
   const nextWardrobe = { ...wardrobe, coins: wardrobe.coins - product.price };
   if (product.kind === 'furniture') {
     const count = house.inventory[product.id] ?? 0;

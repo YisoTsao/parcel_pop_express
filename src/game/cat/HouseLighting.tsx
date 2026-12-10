@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from 'react';
-import { CanvasTexture } from 'three';
+import { CanvasTexture, Object3D } from 'three';
 
 export type HouseLightPreset = 'day' | 'dusk' | 'night';
 export const HOUSE_LIGHT_LABELS: Record<HouseLightPreset, string> = { day: '白天', dusk: '黃昏', night: '夜晚' };
@@ -37,20 +37,33 @@ function WindowLight({ opacity, color }: { opacity: number; color: string }) {
   </mesh>;
 }
 
-export function HouseLighting({ preset, studio, quality }: { preset: HouseLightPreset; studio: boolean; quality: string }) {
+/** Area the key light's shadow covers: one room by default, the whole house in the cutaway view. */
+export interface ShadowFrame { center: [x: number, z: number]; extent: number }
+const ROOM_FRAME: ShadowFrame = { center: [0, 0], extent: 7 };
+
+export function HouseLighting({ preset, studio, quality, frame = ROOM_FRAME, windowLight = true }: {
+  preset: HouseLightPreset; studio: boolean; quality: string; frame?: ShadowFrame; windowLight?: boolean;
+}) {
   const color = studio ? STUDIO : PRESETS[preset];
-  const shadowExtent = studio ? 1.8 : 7;
-  const shadowSize = quality === 'high' ? 1536 : quality === 'low' ? 256 : 768;
+  const shadowExtent = studio ? 1.8 : frame.extent;
+  const [cx, cz] = studio ? [0, 0] : frame.center;
+  // A wider frame spreads the same texels further; give it a bigger map so shadows stay soft, not blocky.
+  const base = quality === 'high' ? 1536 : quality === 'low' ? 256 : 768;
+  const shadowSize = Math.min(2048, Math.round(base * Math.max(1, shadowExtent / 7) / 256) * 256);
+  const target = useMemo(() => new Object3D(), []);
+  target.position.set(cx, 0, cz);
   return <>
+    <primitive object={target} />
     <hemisphereLight color={color.sky} groundColor={color.bounce} intensity={color.ambient} />
-    <directionalLight position={studio ? [-3.2, 5.4, 4.5] : [-4, 7, -1.8]} color={color.key} intensity={color.sun}
+    <directionalLight key={shadowSize} position={studio ? [-3.2, 5.4, 4.5] : [cx - 4, 7, cz - 1.8]} color={color.key} intensity={color.sun}
+      target={target}
       castShadow={quality !== 'low'} shadow-mapSize={[shadowSize, shadowSize]} shadow-radius={4}
       shadow-camera-top={shadowExtent} shadow-camera-bottom={-shadowExtent}
       shadow-camera-left={-shadowExtent} shadow-camera-right={shadowExtent}
       shadow-normalBias={studio ? .012 : .024} shadow-bias={-.0001} />
     <directionalLight position={[4, 3, 5]} color={color.fill} intensity={studio ? .67 : preset === 'night' ? 1.05 : .58} />
     {studio && <directionalLight position={[2.1, 3.1, -4]} color="#ffe2ba" intensity={.93} />}
-    {!studio && <WindowLight opacity={PRESETS[preset].window} color={color.key} />}
+    {!studio && windowLight && <WindowLight opacity={PRESETS[preset].window} color={color.key} />}
     {!studio && preset === 'night' && <pointLight position={[3.53, 1.35, .18]} color="#f9c78d" intensity={4.2} distance={4.1} decay={2} />}
   </>;
 }

@@ -3,12 +3,12 @@ import { useGame } from '../state/gameStore';
 import { commissions, type Commission } from '../cat/commissions';
 import { Icon, type IconName } from './kit/Icons';
 
-const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard' };
+const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard', depot: 'parcel' };
 
 /** Home commission board (GAME_LOOP_REDESIGN §3): main route, house need, today's order. */
 export function CommissionBoard({ today }: { today: string }) {
   const save = useGame(s => s.save);
-  const { startLevel, startDaily, openHouseOverview } = useGame.getState();
+  const { startLevel, startDaily, openHouseOverview, openTownMap } = useGame.getState();
   const [open, setOpen] = useState(() => {
     try { return matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches; } catch { return true; }
   });
@@ -17,6 +17,7 @@ export function CommissionBoard({ today }: { today: string }) {
   const run = (item: Commission) => {
     if (item.action.type === 'level') startLevel(item.action.id);
     else if (item.action.type === 'daily') startDaily(today);
+    else if (item.action.type === 'town') openTownMap();
     else openHouseOverview();
   };
   return (

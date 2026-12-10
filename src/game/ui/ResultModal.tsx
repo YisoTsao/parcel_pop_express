@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { TOWN_BUILDINGS } from '../town/townProgression';
 import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { objectiveProgress } from '../engine';
@@ -62,9 +63,10 @@ function missingText(status: ExpansionStatus) {
 }
 
 /** 包裹開箱 (GAME_LOOP_REDESIGN §3, §7.4): the delivered parcel opens and its contents are stamped in. */
-function ParcelLoot({ loot, stamps, reward, instant }: { loot: Loot; stamps: number; reward: WinReward | null; instant: boolean }) {
+function ParcelLoot({ loot, stamps, reward, instant, depot }: { loot: Loot; stamps: number; reward: WinReward | null; instant: boolean; depot?: { rush: number; materials: number } }) {
   const save = useGame((s) => s.save);
   const status = expansionStatus(save);
+  const townBuild = save.town.construction;
   const items = [
     ...MATERIALS.filter((id) => loot.materials[id] > 0).map((id) => ({
       key: id, icon: <GoalIcon type="collectColor" color={MATERIAL_INFO[id].color} size={30} />, label: MATERIAL_INFO[id].name, n: loot.materials[id],
@@ -87,6 +89,7 @@ function ParcelLoot({ loot, stamps, reward, instant }: { loot: Loot; stamps: num
         ))}
         {items.length === 0 && <li className="loot-empty">這次沒有材料：同色貨箱每清 5 個換 1 份</li>}
       </ul>
+      {depot && <p className="loot-depot" data-testid="depot-bonus"><Icon name="parcel" size={16} />驛站委託完成：已含加急章 ×{depot.rush}{depot.materials ? `、各材料 ×${depot.materials}` : ''}</p>}
       {reward && <MoveBonus reward={reward} instant={instant} />}
       {status?.construction && (
         <div className="loot-goal" data-ready={status.construction.remaining === 0}>
@@ -104,6 +107,24 @@ function ParcelLoot({ loot, stamps, reward, instant }: { loot: Loot; stamps: num
               <Icon name="sparkle" size={18} />回小屋揭幕
             </button>
           ) : <p className="loot-missing">這次配送讓工地前進了一步，再配送 {status.construction.remaining} 次就完工。</p>}
+        </div>
+      )}
+      {townBuild && (
+        <div className="loot-goal" data-ready={townBuild.remaining === 0} data-testid="town-construction">
+          <div className="loot-goal-head">
+            <Icon name="home" size={18} />
+            <span>{TOWN_BUILDINGS[townBuild.building].name}{townBuild.remaining > 0 ? '施工中' : '完工了！'}</span>
+            <small>施工 {townBuild.total - townBuild.remaining}/{townBuild.total}</small>
+          </div>
+          <div className="kit-progress loot-progress" role="progressbar" aria-label="小鎮施工進度" aria-valuemin={0}
+            aria-valuemax={townBuild.total} aria-valuenow={townBuild.total - townBuild.remaining}>
+            <span className="kit-progress-fill" style={{ width: `${(townBuild.total - townBuild.remaining) / townBuild.total * 100}%` }} />
+          </div>
+          {townBuild.remaining === 0 ? (
+            <button className="kit-modal-btn primary loot-build" onClick={() => useGame.getState().openTownMap()}>
+              <Icon name="sparkle" size={18} />回小鎮揭幕
+            </button>
+          ) : <p className="loot-missing">這次配送讓小鎮工地前進了一步，再配送 {townBuild.remaining} 次就完工。</p>}
         </div>
       )}
       {status && !status.construction && (
@@ -184,7 +205,7 @@ export function ResultModal() {
             </li>
           )}
         </ul>
-        {won && loot && <ParcelLoot loot={loot.loot} stamps={loot.stamps} reward={reward} instant={reduced} />}
+        {won && loot && <ParcelLoot loot={loot.loot} stamps={loot.stamps} reward={reward} instant={reduced} depot={loot.depot} />}
         {won && !loot && reward && <MoveBonus reward={reward} instant={reduced} />}
         {won ? (
           <p className="result-note">

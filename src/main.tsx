@@ -1,5 +1,6 @@
 import { writeSave } from './shared/storage';
 import { createRoot } from 'react-dom/client';
+import { lazy, Suspense } from 'react';
 import { App } from './app/App';
 import { useGame } from './game/state/gameStore';
 import { useLayout } from './game/render3d/layoutStore';
@@ -25,7 +26,14 @@ if (import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location
     history.replaceState(history.state, '', url);
   }
 }
-createRoot(document.getElementById('root')!).render(<App />);
+// DEV-only house test page (`/house-test`): starts with 1,000,000 coins and a floating control panel.
+const houseTest = import.meta.env.DEV && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && location.pathname === '/house-test';
+const HouseTestPanel = houseTest ? lazy(() => import('./game/dev/HouseTestPanel')) : null;
+if (houseTest) void import('./game/dev/houseTest').then(m => m.setTestCoins());
+createRoot(document.getElementById('root')!).render(<>
+  <App />
+  {HouseTestPanel && <Suspense fallback={null}><HouseTestPanel /></Suspense>}
+</>);
 
 // Read-only debug/E2E hook (dev server or ?e2e=1). Exposes store snapshots, never rules.
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) {

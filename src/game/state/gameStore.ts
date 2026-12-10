@@ -4,6 +4,9 @@ import { HOUSE_BY_ID } from '../cat/houseCatalog';
 import { roomWidth, stageOf, type RoomId } from "../cat/houseProgression";
 import { advanceConstruction, availableRoomInventory, finishConstruction, switchRoom, expandHouse, purchaseHouse, type Construction } from '../cat/houseSave';
 import { addLoot, earnedStamps, lootFor, stampBalance, type Loot } from '../cat/materials';
+import { advanceTownConstruction, claimBakery, deliverDepotOrder, finishTownConstruction, orderBuilding } from '../town/townSave';
+import { MATERIALS } from '../cat/materials';
+import type { BuildingId } from '../town/townProgression';
 /**
  * Game flow store. Holds the *committed* engine state and a separate HUD view that is
  * advanced by the presenter as it plays events, so goals never fill before the board
@@ -101,17 +104,27 @@ export interface GameStore {
   /** Coins credited by the last win (display only). */
   lastReward: WinReward | null;
   /** Package opened by the last win (D83): materials, rush stamp and newly earned postage stamps. */
-  lastLoot: { loot: Loot; stamps: number; construction: Construction | null } | null;
+  lastLoot: { loot: Loot; stamps: number; construction: Construction | null; depot?: { rush: number; materials: number } } | null;
   /** Set by the result screen's 回小屋擴建 so the cat room opens straight on the house overview. */
   houseIntent: 'overview' | null;
   openHouseOverview(): void;
   takeHouseIntent(): boolean;
+  /** D97: set by the result screen / commission board so the home screen opens the town map. */
+  townIntent: boolean;
+  openTownMap(): void;
+  takeTownIntent(): boolean;
   toggleSettings(open?: boolean): void;
   buyCatItem(id: string): boolean;
   enterRoom(id: RoomId): boolean;
   expandHouse(level: number): boolean;
   /** Unveil a stage whose construction is complete. */
   finishConstruction(): boolean;
+  /** D97: order a town building's next stage (shares the construction slot with the house). */
+  orderBuilding(id: BuildingId, level: number): boolean;
+  /** Unveil a town building whose construction is complete. */
+  finishTownConstruction(): boolean;
+  /** D99: today's bakery biscuits (once per local date). Returns the number given (0 = nothing). */
+  claimBakery(today?: string): number;
   buyHouseItem(id: string): boolean;
   placeHouseItem(id: string): boolean;
   saveHouseLayout(layout: FurnitureInstance[]): boolean;
@@ -182,6 +195,7 @@ export const useGame = create<GameStore>((set, get) => {
   lastReward: null,
   lastLoot: null,
   houseIntent: null,
+  townIntent: false,
   save: initialSave,
   showSettings: false,
 
@@ -269,7 +283,7 @@ export const useGame = create<GameStore>((set, get) => {
     const daily = get().dailyDate;
     let lastStars: 1 | 2 | 3 | null = null;
     let lastReward: WinReward | null = null;
-    let lastLoot: { loot: Loot; stamps: number; construction: Construction | null } | null = null;
+    let lastLoot: GameStore['lastLoot'] = null;
     if (game.status === 'won' && game.levelId !== visualTestLevel.id) {
       lastStars = starsFor(game.moveLimit, game.remainingMoves);
       const key = starKey(game.levelId, daily);
@@ -277,11 +291,20 @@ export const useGame = create<GameStore>((set, get) => {
       const firstClear = daily ? !save.dailyDone.includes(daily) : !save.completedLevelIds.includes(game.levelId);
       lastReward = winReward(firstClear, game.remainingMoves);
       // Materials come from the engine's committed totals (sum of MATCH_REMOVED colours), never recomputed here.
-      const loot = lootFor(game.progress.collected, game.maxCombo);
+      let loot = lootFor(game.progress.collected, game.maxCombo);
+      let town = advanceTownConstruction(save.town);
+      // D99 驛站委託: today's re-delivery of an already delivered level pays a bonus once a day.
+      const depot = daily ? null : deliverDepotOrder(town, save.completedLevelIds, game.levelId, localDateKey());
+      if (depot) {
+        town = depot.town;
+        const materials = { ...loot.materials };
+        for (const id of MATERIALS) materials[id] += depot.bonus.materials;
+        loot = { materials, rush: loot.rush + depot.bonus.rush };
+      }
       let progression = addLoot(save.progression, loot);
       if (daily && firstClear) progression = { ...progression, dailyStamps: progression.dailyStamps + 1 };
       const house = advanceConstruction(save.house);
-      nextSave = { ...save, house, progression, stars: { ...save.stars, [key]: best }, wardrobe: {
+      nextSave = { ...save, house, town, progression, stars: { ...save.stars, [key]: best }, wardrobe: {
         ...save.wardrobe, coins: Math.min(Number.MAX_SAFE_INTEGER, save.wardrobe.coins + lastReward.total),
       } };
       if (daily) {
@@ -289,7 +312,7 @@ export const useGame = create<GameStore>((set, get) => {
       } else if (!save.completedLevelIds.includes(game.levelId)) {
         nextSave.completedLevelIds = [...save.completedLevelIds, game.levelId].sort((a, b) => a - b);
       }
-      lastLoot = { loot, stamps: earnedStamps(nextSave) - earnedStamps(save), construction: house.construction };
+      lastLoot = { loot, stamps: earnedStamps(nextSave) - earnedStamps(save), construction: house.construction, ...(depot ? { depot: depot.bonus } : {}) };
       writeSave(nextSave);
     }
     set({
@@ -306,6 +329,15 @@ export const useGame = create<GameStore>((set, get) => {
   openHouseOverview() {
     get().goto('cat');
     set({ houseIntent: 'overview' });
+  },
+  openTownMap() {
+    get().goto('home');
+    set({ townIntent: true });
+  },
+  takeTownIntent() {
+    const open = get().townIntent;
+    if (open) set({ townIntent: false });
+    return open;
   },
   takeHouseIntent() {
     const open = get().houseIntent === 'overview';
@@ -340,6 +372,7 @@ export const useGame = create<GameStore>((set, get) => {
   },
   expandHouse(level) {
     const current = get().save;
+    if (current.town.construction) return false; // D97: one construction slot for house and town
     const changes = expandHouse(current.house, current.wardrobe, current.progression, stampBalance(current), current.completedLevelIds, level);
     if (!changes) return false;
     const save = { ...current, ...changes };
@@ -356,10 +389,37 @@ export const useGame = create<GameStore>((set, get) => {
     set({ save });
     return true;
   },
+  orderBuilding(id, level) {
+    const current = get().save;
+    const changes = orderBuilding(current, id, level);
+    if (!changes) return false;
+    const save = { ...current, ...changes };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+  finishTownConstruction() {
+    const current = get().save;
+    const town = finishTownConstruction(current.town);
+    if (!town) return false;
+    const save = { ...current, town };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+  claimBakery(today = localDateKey()) {
+    const current = get().save;
+    const claimed = claimBakery(current.town, current.house, today);
+    if (!claimed) return 0;
+    const save = { ...current, town: claimed.town, house: claimed.house };
+    writeSave(save);
+    set({ save });
+    return claimed.gift;
+  },
   buyHouseItem(id) {
     const current = get().save;
     const product = HOUSE_BY_ID.get(id);
-    const changes = product && purchaseHouse(current.house, current.wardrobe, product, current.completedLevelIds);
+    const changes = product && purchaseHouse(current.house, current.wardrobe, product, current.completedLevelIds, current.town.levels);
     if (!changes) return false;
     const save = { ...current, ...changes };
     writeSave(save);

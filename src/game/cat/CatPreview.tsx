@@ -2,19 +2,22 @@ import { HouseKit } from './houseMaterials';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { MathUtils, NeutralToneMapping, OrthographicCamera, Vector3 } from 'three';
+import { Group, MathUtils, NeutralToneMapping, OrthographicCamera, Vector3 } from 'three';
 import { useGame } from '../state/gameStore';
-import { Kit } from '../render3d/kitbash';
+import { Kit, bakeStatic } from '../render3d/kitbash';
 import { CatCharacter } from './CatCharacter';
 import type { CatActivity } from './catAnimation';
 import { CHARACTER, type Loadout } from './catalog';
-import { cabinShell, merchandiseModel, workbenchModel } from './houseModels';
+import { cabinShell, furnitureModel, houseBase, merchandiseModel, workbenchModel, type ShellOptions } from './houseModels';
 import { HOUSE_BY_ID, SPAWN, type Point } from './houseCatalog';
 import { houseNavigation } from './housePath';
 import type { FurnitureInstance } from './furniturePlacement';
 import { FurnitureScene, type FurnitureEditPreview } from './FurnitureScene';
 import { chooseHouseActivity } from './houseBehavior';
-import { HOUSE_BACKDROPS, HOUSE_LIGHT_LABELS, HouseLighting, type HouseLightPreset } from './HouseLighting';
+import { HOUSE_BACKDROPS, HOUSE_LIGHT_LABELS, HouseLighting, type HouseLightPreset, type ShadowFrame } from './HouseLighting';
+import { floorPlan, hasWholeHouse, sceneOffset, visibleOnCutWalls, type FloorPlan, type PlannedRoom } from './houseFloorPlan';
+import { ROOM_NAMES, type RoomId } from './houseProgression';
+import { renderPlacement } from './furniturePlacement';
 import type { HouseSave } from './houseSave';
 import { useCatLook } from './useCatLook';
 
@@ -41,13 +44,86 @@ interface PreviewProps {
   onAssetError: () => void;
 }
 
-function Architecture({ floor, wall, preset, width }: { width?: number; floor: string; wall: string; preset: HouseLightPreset }) {
+function Architecture({ floor, wall, preset, width, options }: { width?: number; floor: string; wall: string; preset: HouseLightPreset; options?: ShellOptions }) {
+  const { room, cutNorth, cutWest, border } = options ?? {};
   const model = useMemo(() => {
     const kit = new HouseKit();
-    return { kit, node: cabinShell(kit, wall, floor, preset, width) };
-  }, [wall, floor, preset, width]);
+    return { kit, node: cabinShell(kit, wall, floor, preset, width, { room, cutNorth, cutWest, border }) };
+  }, [wall, floor, preset, width, room, cutNorth, cutWest, border]);
   useEffect(() => () => model.kit.dispose(), [model]);
   return <primitive object={model.node} />;
+}
+
+/** Shared lawn, hallway and outer bushes of the whole-house view, shifted so the active room sits at the origin. */
+function HouseBase({ plan, offset, wall }: { plan: FloorPlan; offset: Point; wall: string }) {
+  const model = useMemo(() => {
+    const kit = new HouseKit();
+    return { kit, node: houseBase(kit, plan, wall) };
+  }, [plan, wall]);
+  useEffect(() => () => model.kit.dispose(), [model]);
+  return <primitive object={model.node} position={[offset[0], 0, offset[1]]} />;
+}
+
+/**
+ * Another unlocked room, drawn read-only beside the active one; clicking it moves there.
+ * Shell and furniture are baked together into one mesh per material, so a neighbour costs a
+ * handful of draw calls instead of one per furniture part.
+ */
+function NeighborRoom({ room, offset, preset, onEnter }: { room: PlannedRoom; offset: Point; preset: HouseLightPreset; onEnter: (id: RoomId) => void }) {
+  const state = useGame(s => s.save.house.otherRooms[room.id]);
+  const { id, width, cutNorth, cutWest } = room;
+  const model = useMemo(() => {
+    if (!state) return null;
+    const kit = new HouseKit();
+    const root = new Group();
+    root.name = `Room-${id}`;
+    root.add(cabinShell(kit, state.placed.wall, state.placed.floor, preset, width, { room: id, cutNorth, cutWest, border: false }));
+    const layout = visibleOnCutWalls(state.layout, cutNorth, cutWest);
+    for (const item of layout) {
+      const placed = renderPlacement(item, layout);
+      const piece = furnitureModel(kit, item.productId);
+      piece.position.set(placed.position[0], placed.height, placed.position[1]);
+      piece.rotation.y = item.turn * Math.PI / 2;
+      root.add(piece);
+    }
+    return { kit, node: bakeStatic(root, kit) };
+  }, [state, id, width, cutNorth, cutWest, preset]);
+  useEffect(() => () => model?.kit.dispose(), [model]);
+  if (!model) return null;
+  const enter = (event: { delta: number; stopPropagation: () => void }) => {
+    if (event.delta > 6) return;
+    event.stopPropagation();
+    onEnter(id);
+  };
+  return <group position={[offset[0], 0, offset[1]]} onClick={enter}>
+    <primitive object={model.node} />
+  </group>;
+}
+
+/**
+ * Where each room's name tag sits, in scene space: front rooms at the middle of their front edge,
+ * back rooms further in, so the tag does not land on the partition and the room in front of it.
+ */
+function tagAnchor(plan: FloorPlan, room: PlannedRoom, active: RoomId) {
+  const [x, z] = sceneOffset(plan, room.id, active);
+  return new Vector3(x + (room.width - 8) / 2, .05, z + (room.origin[1] < 0 ? -.8 : 3.25));
+}
+
+/**
+ * Projects the room tags (plain DOM buttons laid over the canvas) every frame. Writes the
+ * transform directly on the elements: no React state per frame.
+ */
+function RoomTagProjector({ anchors, tags }: { anchors: Vector3[]; tags: RefObject<(HTMLElement | null)[]> }) {
+  const point = useMemo(() => new Vector3(), []);
+  useFrame(({ camera, size }) => {
+    anchors.forEach((anchor, index) => {
+      const el = tags.current?.[index];
+      if (!el) return;
+      point.copy(anchor).project(camera);
+      el.style.transform = `translate(${(point.x + 1) * size.width / 2}px, ${(1 - point.y) * size.height / 2}px) translate(-50%, -50%)`;
+    });
+  });
+  return null;
 }
 
 function Workbench({ width }: { width?: number }) {
@@ -265,11 +341,21 @@ const VIEW_FORWARD = ROOM_VIEW.clone().negate().normalize();
 const VIEW_RIGHT = new Vector3().crossVectors(VIEW_FORWARD, new Vector3(0, 1, 0)).normalize();
 const VIEW_UP = new Vector3().crossVectors(VIEW_RIGHT, VIEW_FORWARD);
 
+type Inset = { top: number; bottom: number; left: number; right: number };
+/** Scene-space box to frame: [minX, maxX, minZ, maxZ]. */
+export type ViewBox = [number, number, number, number];
+export const roomBox = (width: number): ViewBox => [-4.62, width - 3.38, -4.05, 4.05];
+
 /** Fit the room's bounding box (garden border to wall tops) into the canvas minus the HUD insets. */
-export function fitRoom(width: number, w: number, h: number, inset: { top: number; bottom: number; left: number; right: number }) {
+export function fitRoom(width: number, w: number, h: number, inset: Inset) {
+  return fitBox(roomBox(width), w, h, inset);
+}
+
+/** Fit any floor box (from the ground to the wall tops) into the canvas minus the HUD insets. */
+export function fitBox([x0, x1, z0, z1]: ViewBox, w: number, h: number, inset: Inset) {
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   const corner = new Vector3();
-  for (const x of [-4.62, width - 3.38]) for (const y of [-.52, 3.74]) for (const z of [-4.05, 4.05]) {
+  for (const x of [x0, x1]) for (const y of [-.52, 3.74]) for (const z of [z0, z1]) {
     corner.set(x, y, z);
     const sx = corner.dot(VIEW_RIGHT), sy = corner.dot(VIEW_UP);
     minX = Math.min(minX, sx); maxX = Math.max(maxX, sx);
@@ -285,7 +371,7 @@ export function fitRoom(width: number, w: number, h: number, inset: { top: numbe
   return { zoom, center };
 }
 
-function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus, capture, preset, width = 8 }: { width?: number; life: boolean;
+function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus, capture, preset, box }: { box: ViewBox; life: boolean;
   studio: boolean; zoom: number; reduced: boolean; follow: boolean; reset: number; edit: boolean;
   layout: FurnitureInstance[]; focus: Vector3; capture: RefObject<(() => void) | null>; preset: HouseLightPreset;
 }) {
@@ -299,9 +385,9 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
   const wide = size.width >= 820 && size.width / Math.max(1, size.height) >= 1;
   // HUD over the canvas: scene label / camera tools on top; the life sheet (wide) at the bottom;
   // the edit tool rail on the left (wide) or as a tray at the bottom (narrow).
-  const fit = useMemo(() => fitRoom(width, size.width, size.height, {
+  const fit = useMemo(() => fitBox(box, size.width, size.height, {
     top: 52, right: 12, left: edit && wide ? 92 : 12, bottom: life && wide ? 104 : edit && !wide ? 58 : 12,
-  }), [width, size.width, size.height, life, wide, edit]);
+  }), [box, size.width, size.height, life, wide, edit]);
   const span = studio ? Math.min(size.width / 1.62, size.height / 1.59) :
     follow ? Math.min(size.width / 4.25, size.height / 3.4) : fit.zoom;
   useLayoutEffect(() => {
@@ -314,7 +400,7 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
     controls.current.update();
     delete camera.userData.buttonZoom;
     invalidate();
-  }, [camera, focal, size, studio, reset, invalidate, fit, width]);
+  }, [camera, focal, size, studio, reset, invalidate, fit]);
   useEffect(() => {
     capture.current = () => {
       gl.render(scene, camera);
@@ -395,9 +481,40 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
     minZoom={span * .57} maxZoom={span * 2.15} zoomSpeed={.65} rotateSpeed={.65} />;
 }
 
+/** Remembered across room switches (CatRoom remounts the preview per room). */
+let lastScope: 'house' | 'room' = 'house';
+
 export default function CatPreview(props: PreviewProps) {
   const reduced = useGame(state => state.save.reducedMotion);
   const quality = useGame(state => state.save.graphicsQuality);
+  const level = useGame(state => state.save.house.level);
+  const active = useGame(state => state.save.house.activeRoom);
+  const multi = hasWholeHouse(level);
+  const [scopeChoice, setScopeChoice] = useState(lastScope);
+  const chooseScope = (scope: 'house' | 'room') => { lastScope = scope; setScopeChoice(scope); };
+  // The whole house shows in life mode only; editing, fitting and shop previews stay on the active room.
+  const whole = multi && scopeChoice === 'house' && props.life && !props.studio && !props.edit;
+  const plan = useMemo(() => floorPlan(level), [level]);
+  const self = plan.rooms.find(room => room.id === active) ?? plan.rooms[0]!;
+  const width = props.width ?? 8;
+  const box = useMemo<ViewBox>(() => {
+    if (!whole) return roomBox(width);
+    const [ox, oz] = self.origin;
+    const [x0, x1, z0, z1] = plan.bounds;
+    return [x0 - ox, x1 - ox, z0 - oz, z1 - oz];
+  }, [whole, width, plan, self]);
+  const shadowFrame = useMemo<ShadowFrame | undefined>(() => {
+    if (!whole) return undefined;
+    const [x0, x1, z0, z1] = box;
+    return { center: [(x0 + x1) / 2, (z0 + z1) / 2], extent: Math.max(x1 - x0, z1 - z0) / 2 + 1.5 };
+  }, [whole, box]);
+  const enterRoom = (id: RoomId) => { useGame.getState().enterRoom(id); };
+  const cutNorth = whole && self.cutNorth;
+  const cutWest = whole && self.cutWest;
+  const activeLayout = useMemo(() => visibleOnCutWalls(props.layout, cutNorth, cutWest), [props.layout, cutNorth, cutWest]);
+  const showTags = whole && !props.photo;
+  const tagAnchors = useMemo(() => showTags ? plan.rooms.map(room => tagAnchor(plan, room, active)) : [], [showTags, plan, active]);
+  const tags = useRef<(HTMLElement | null)[]>([]);
   const [zoom, setZoom] = useState(1);
   const [reset, setReset] = useState(0);
   const [follow, setFollow] = useState(false);
@@ -413,13 +530,20 @@ export default function CatPreview(props: PreviewProps) {
       <Canvas orthographic camera={{ position: [6.2, 6.65, 10.7], near: .05, far: 65 }}
         frameloop={reduced || props.edit ? 'demand' : 'always'} shadows={quality !== 'low' ? 'percentage' : false}
         gl={{ antialias: quality !== 'low', toneMapping: NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : quality === 'low' ? 1 : 1.25]}>
-        <HouseLighting studio={props.studio} preset={preset} quality={quality} />
-        <View width={props.width} key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
+        <HouseLighting studio={props.studio} preset={preset} quality={quality} frame={shadowFrame} windowLight={active !== 'garden' && !cutNorth} />
+        <View box={box} key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
           reset={reset} edit={!!props.edit} life={props.life} layout={props.layout} focus={focus} preset={preset} capture={capture} />
         {props.studio ? <FittingStage /> : <>
-          <Architecture width={props.width} floor={props.furniture.floor} wall={props.furniture.wall} preset={preset} />
+          <Architecture width={props.width} floor={props.furniture.floor} wall={props.furniture.wall} preset={preset}
+            options={{ room: active, cutNorth, cutWest, border: !multi }} />
+          {multi && !props.studio && <HouseBase plan={plan} offset={[-self.origin[0], -self.origin[1]]} wall={props.furniture.wall} />}
+          {multi && !props.edit && plan.rooms.filter(room => room.id !== active).map(room =>
+            // Neighbours always stay walls-down: a full wall in front of the active room would hide it.
+            <NeighborRoom key={room.id} room={room} offset={sceneOffset(plan, room.id, active)}
+              preset={preset} onEnter={enterRoom} />)}
+          {showTags && <RoomTagProjector anchors={tagAnchors} tags={tags} />}
           {props.edit && <Workbench width={props.width} />}
-          <FurnitureScene width={props.width} layout={props.layout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
+          <FurnitureScene width={props.width} layout={activeLayout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
         </>}
         {props.merchandise && <Merchandise id={props.merchandise} />}
         {props.edit ? <>
@@ -427,6 +551,12 @@ export default function CatPreview(props: PreviewProps) {
           <SceneReady />
         </> : <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} reset={reset} />}
       </Canvas>
+      {showTags && <nav className="house-room-tags" aria-label="切換房間">
+        {plan.rooms.map((room, index) => <button key={room.id} type="button" className="house-room-tag" ref={el => { tags.current[index] = el; }}
+          aria-current={room.id === active ? 'true' : undefined} onClick={() => room.id !== active && enterRoom(room.id)}>
+          {ROOM_NAMES[room.id]}{room.id === active ? '・橘貓在這裡' : ''}
+        </button>)}
+      </nav>}
       {props.studio && <>
         <div className="cat-studio-effects" aria-hidden="true" />
         <img className="cat-studio-foreground" src="/art/ui/corner-sprig.webp" alt="" />
@@ -438,7 +568,10 @@ export default function CatPreview(props: PreviewProps) {
         <button type="button" onClick={props.onPhoto}>退出拍照</button>
       </> : <>
         {props.life && <>
-          <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>全景</button>
+          {multi ? <>
+            <button type="button" aria-pressed={!follow && scopeChoice === 'house'} onClick={() => { setFollow(false); chooseScope('house'); }}>全屋</button>
+            <button type="button" aria-pressed={!follow && scopeChoice === 'room'} onClick={() => { setFollow(false); chooseScope('room'); }}>{ROOM_NAMES[active]}</button>
+          </> : <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>全景</button>}
           <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>跟隨橘貓</button>
           <select aria-label="光影時段" value={preset} onChange={event => setPreset(event.target.value as HouseLightPreset)}>
             {Object.entries(HOUSE_LIGHT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}

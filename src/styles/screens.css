@@ -566,3 +566,133 @@
   .result-panel .parcel-loot { grid-column: 2; grid-row: 2 / span 2; margin-top: 0; }
   .result-panel .result-stamp { display: none; }
 }
+
+/* DEV-only house test panel (/house-test). Floats over the app without blocking the board. */
+.dev-house-test {
+  position: fixed; left: 8px; bottom: 8px; z-index: 9999; width: 248px; max-height: 70vh; overflow: auto;
+  display: grid; gap: 6px; padding: 10px; border-radius: 10px; background: rgba(28, 34, 26, .92); color: #f6efe0;
+  font: 12px/1.4 system-ui, sans-serif; box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.dev-house-test strong { color: #ffd98a; }
+.dev-house-test dl { display: grid; gap: 3px; margin: 0; }
+.dev-house-test dl div { display: flex; gap: 6px; }
+.dev-house-test dt { min-width: 36px; opacity: .7; }
+.dev-house-test dd { margin: 0; }
+.dev-house-test button { font: inherit; padding: 5px 8px; border: 0; border-radius: 6px; background: #f0d28a; color: #2b2415; cursor: pointer; text-align: left; }
+.dev-house-test button:disabled { opacity: .4; cursor: default; }
+.dev-house-test-nav { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; }
+
+/* Whole-house cutaway (D96): room name tags floating over each room. */
+.house-room-tag {
+  padding: 4px 10px; border: 2px solid #d9c08f; border-radius: 999px; background: rgba(255, 249, 234, .92);
+  color: #5b4a33; font: 700 13px/1.2 var(--font-ui, system-ui, sans-serif); white-space: nowrap; cursor: pointer;
+  box-shadow: 0 2px 6px rgba(60, 45, 25, .18);
+}
+.house-room-tag[aria-current] { border-color: #c98f3c; background: #f6d58a; color: #3e2f1a; cursor: default; }
+.house-room-tag:focus-visible { outline: 3px solid #3f6750; outline-offset: 2px; }
+.house-room-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.house-room-tags .house-room-tag { position: absolute; left: 0; top: 0; pointer-events: auto; will-change: transform; }
+@media (max-width: 600px) {
+  .house-room-tag { padding: 2px 7px; border-width: 1.5px; font-size: 11px; }
+}
+
+/* D97 森林郵務小鎮：住宅總覽同一套紙卡對話框，左邊小島地圖、右邊建築卡。 */
+.town-map { width: min(1120px, 96vw); max-height: 94dvh; overflow: auto; padding: 0; border: 3px solid #b88d61; border-radius: 22px; color: var(--dark-cocoa);
+  background: var(--paper-grain), linear-gradient(155deg, #fff8e8, #f6e6c6); box-shadow: 0 14px 44px #30271766; }
+.town-map::backdrop { background: #263d39a1; }
+.town-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 18px 10px;
+  background: var(--airmail) left bottom / 100% 6px no-repeat; }
+.town-head small { font-weight: 800; color: #6b5a44; }
+.town-head h2 { margin: 0; color: #345a42; font-family: var(--kit-display); }
+.town-head button { width: 40px; height: 40px; border: 2px solid #c9a87a; border-radius: 50%; background: var(--warm-cream); color: var(--dark-cocoa); font-size: 24px; line-height: 1; cursor: pointer; }
+.town-body { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(290px, 1fr); gap: 16px; padding: 14px 18px 18px; }
+.town-scene { position: relative; min-height: 420px; aspect-ratio: 4 / 3.2; overflow: hidden; border: 2px solid #dcc59b; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 45%, #f7f9f0, transparent 70%), linear-gradient(#cfe5ee, #eaeedb 72%, #dfe5c6); box-shadow: inset 0 0 0 3px #fff8e6; }
+.town-scene[role=status] { display: grid; place-items: center; font-weight: 700; color: #6b5a44; }
+.town-tags { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.town-tag { position: absolute; left: 0; top: 0; display: grid; justify-items: center; padding: 3px 10px; pointer-events: auto; will-change: transform;
+  border: 2px solid #d9c08f; border-radius: 12px; background: rgba(255, 249, 234, .94); color: #5b4a33; cursor: pointer;
+  font: 700 13px/1.2 var(--kit-han, system-ui, sans-serif); white-space: nowrap; box-shadow: 0 2px 6px rgba(60, 45, 25, .18); }
+.town-tag small { font-size: 11px; font-weight: 700; color: #7d6a52; }
+.town-tag[data-state=locked] { opacity: .78; border-style: dashed; }
+.town-tag[data-state=open] small { color: var(--postal-red); }
+.town-tag[data-state=building] { border-color: #e0a943; }
+.town-tag[aria-pressed=true] { border-color: #c98f3c; background: #f6d58a; color: #3e2f1a; }
+.town-tag-fixed { pointer-events: none; cursor: default; border-color: #b9cfa9; background: rgba(240, 247, 232, .9); color: #345a42; }
+.town-tag:focus-visible { outline: 3px solid #3f6750; outline-offset: 2px; }
+.town-list { display: grid; align-content: start; gap: 8px; padding: 12px; aspect-ratio: auto; min-height: 0; }
+.town-list button { display: flex; justify-content: space-between; padding: 10px 12px; border: 2px solid #d9c08f; border-radius: 12px; background: #fff9ea; font-weight: 700; }
+.town-list button[aria-pressed=true] { background: #f6d58a; }
+.town-panel { display: flex; flex-direction: column; gap: 10px; min-width: 0; padding: 14px; border: 2px solid #dcc59b; border-radius: 18px; background: #fffaf0cc; }
+.town-panel header small { font-weight: 800; color: #7d6a52; }
+.town-panel h3, .town-panel h4 { margin: 0; color: #345a42; }
+.town-panel h3 { font-family: var(--kit-display); font-size: 22px; }
+.town-stages { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; }
+.town-stages li { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 10px; background: #f3e6cc; font-size: 14px; }
+.town-stages li b { color: #8a5c37; }
+.town-stages li[data-done=true] { background: #e3ecd6; }
+.town-stages li .kit-icon { margin-left: auto; color: #4d7a52; }
+.town-build { display: flex; flex-direction: column; gap: 8px; }
+.town-build p { margin: 0; font-size: 14px; }
+.town-gates { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; margin: 0; }
+.town-gates div { padding: 5px 8px; border-radius: 10px; background: #f6ead2; }
+.town-gates div[data-met=false] { background: #f8ddd3; }
+.town-gates div[data-met=true] { background: #e3ecd6; }
+.town-gates dt { font-size: 12px; color: #7d6a52; }
+.town-gates dd { margin: 0; font-weight: 800; }
+.town-materials { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 0; padding: 0; list-style: none; font-size: 13px; }
+.town-materials li { display: flex; align-items: center; gap: 4px; }
+.town-materials li b { margin-left: auto; }
+.town-materials li[data-met=false] b { color: var(--postal-red); }
+.town-note { color: #8a5c37; font-weight: 700; }
+.town-done { margin: 0; font-weight: 700; color: #4d7a52; }
+.town-action { align-self: stretch; justify-content: center; }
+.town-action:disabled { filter: grayscale(.6); opacity: .65; cursor: not-allowed; }
+@media (max-width: 820px), (orientation: portrait) {
+  .town-body { grid-template-columns: 1fr; padding: 10px; }
+  .town-scene { min-height: 0; aspect-ratio: 1 / .8; }
+  .town-tag { padding: 2px 7px; font-size: 11px; border-width: 1.5px; }
+  .town-tag small { font-size: 10px; }
+}
+.loot-depot { display: flex; align-items: center; gap: 6px; margin: 4px 0 0; padding: 4px 8px; border-radius: 8px; background: #e6eef3; color: #34586b; font-size: 13px; font-weight: 700; }
+/* D99 小鎮建築功能：放大、夜晚、功能卡、公園拍照與相簿 */
+.town-stage { position: relative; min-width: 0; }
+.town-zoom { position: absolute; right: 10px; bottom: 10px; padding: 6px 12px; border: 2px solid #c9a87a; border-radius: 999px; background: #fff9ea; color: var(--dark-cocoa); font-weight: 800; cursor: pointer; box-shadow: 0 2px 6px #3c2d192e; }
+.town-zoom[aria-pressed=true] { background: #f6d58a; }
+.town-scene[data-night=true] { background: radial-gradient(ellipse at 50% 30%, #3c4a7a, transparent 70%), linear-gradient(#1f2747, #2e3a5e 70%, #3b4566); }
+.town-feature { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; border-top: 2px dashed #e2cfa8; }
+.town-feature p { margin: 0; font-size: 14px; }
+.town-plants { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.town-plants li { display: flex; justify-content: space-between; padding: 4px 8px; border-radius: 8px; background: #e3ecd6; }
+.town-plants li[data-open=false] { background: #f3e6cc; color: #8a7a64; }
+.town-collection { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }
+.town-collection div { padding: 5px 8px; border-radius: 10px; background: #f6ead2; }
+.town-collection dt { font-size: 12px; color: #7d6a52; }
+.town-collection dd { margin: 0; font-weight: 800; }
+.town-night { display: flex; align-items: center; gap: 8px; font-weight: 700; }
+.town-night input { width: 20px; height: 20px; accent-color: #345a42; }
+.town-body-photo { grid-template-columns: 1fr; }
+.park-photo { display: grid; grid-template-columns: minmax(0, 1.4fr) minmax(260px, 1fr); gap: 12px; align-items: start; }
+.park-photo header { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; }
+.park-photo h3, .park-photo h4 { margin: 0; color: #345a42; }
+.park-photo h4 { grid-column: 1 / -1; }
+.park-back { display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border: 2px solid #c9a87a; border-radius: 999px; background: #fff9ea; font-weight: 800; cursor: pointer; }
+.park-view { position: relative; aspect-ratio: 4 / 3; overflow: hidden; border: 6px solid #fffaf0; border-radius: 6px; box-shadow: 0 4px 14px #3c2d1940; }
+.park-view::after { content: ''; position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; transition: opacity .2s; }
+.park-view[data-flash=true]::after { opacity: .8; transition: none; }
+.park-controls { display: flex; flex-direction: column; gap: 10px; }
+.park-controls [role=group] { display: flex; flex-wrap: wrap; gap: 6px; }
+.park-controls [role=group] button { padding: 6px 10px; border: 2px solid #d9c08f; border-radius: 999px; background: #fff9ea; font-weight: 700; cursor: pointer; }
+.park-controls [role=group] button[aria-pressed=true] { background: #f6d58a; border-color: #c98f3c; }
+.park-notice { min-height: 1.3em; margin: 0; font-weight: 700; color: #4d7a52; }
+.park-album { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.park-album li { position: relative; display: grid; gap: 2px; padding: 6px 6px 4px; background: #fffaf0; box-shadow: 0 2px 8px #3c2d1930; transform: rotate(-1deg); }
+.park-album li:nth-child(even) { transform: rotate(1.2deg); }
+.park-album img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.park-album small { font-size: 11px; color: #7d6a52; }
+.park-album button { position: absolute; top: -8px; right: -8px; width: 26px; height: 26px; border: 2px solid #c9a87a; border-radius: 50%; background: #fff9ea; cursor: pointer; }
+.park-empty { grid-column: 1 / -1; margin: 0; color: #7d6a52; }
+@media (max-width: 820px), (orientation: portrait) {
+  .park-photo { grid-template-columns: 1fr; }
+  .park-album { grid-template-columns: repeat(2, 1fr); }
+}
