@@ -39,7 +39,8 @@ const BED_X0 = TRUCK_BED.from * TRUCK_SCALE;
 const BED_X1 = TRUCK_BED.to * TRUCK_SCALE;
 const CARGO_ALONG = 3;
 const CARGO_CELLS = 6;
-const CARGO_LAYERS = 3;
+/** One layer in the bed: enough to show the load without piling up (D109). */
+const CARGO_LAYERS = 1;
 
 /** Where a parcel tips over the tailgate (side dock) or the near rail (front dock), board space. */
 export function truckLip(truck: { x: number; z: number }, side: boolean, out = new THREE.Vector3()): THREE.Vector3 {
@@ -122,7 +123,7 @@ export class Truck {
       this.disposables.push(badgeMat,badgeTexture);
       this.flyers.push({ mesh:m, busy:false, trail, badge, badgeTexture });
     }
-    // the bed has 6 cells (3 along × 2 across); loads stack up to 3 layers as a hint of fullness
+    // the bed has 6 cells (3 along × 2 across), one parcel each
     const step = (BED_X1 - BED_X0) / CARGO_ALONG;
     const across = TRUCK_BED.halfWidth * TRUCK_SCALE / 2;
     for (let i = 0; i < CARGO_CELLS * CARGO_LAYERS; i++) {
@@ -254,7 +255,7 @@ export class Truck {
       batch.handoff(target, true);
       this.bounce = 1;
       this.load = Math.min(1, this.load + .08);
-      // fill layer by layer; once all 3 layers are full, keep refreshing the top layer
+      // fill the cells; once full, keep refreshing the top layer
       const n = this.loadedCount++;
       const top = this.cargo.length - CARGO_CELLS;
       const parcel = this.cargo[n < this.cargo.length ? n : top + ((n - this.cargo.length) % CARGO_CELLS)]!;

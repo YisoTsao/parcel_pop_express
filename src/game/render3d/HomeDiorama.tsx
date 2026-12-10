@@ -202,7 +202,7 @@ function PostOffice() {
     root.add(bakeStatic(statics, kit));
 
     // characters (existing GLBs, procedural idle — see CHARACTER_ANIMATION_SPEC)
-    const girl = new CharacterController<GirlState>(girlGltf.scene, { name: 'StationMaster', height: GIRL_HEIGHT * 0.78, pose: GIRL_POSE });
+    const girl = new CharacterController<GirlState>(girlGltf.scene, { name: 'StationMaster', height: GIRL_HEIGHT * 0.78, pose: GIRL_POSE, greetingHop: false });
     girl.facing = girl.lookAt = 0.35;
     add(girl.root, -0.75, 0.1, 3.65, 0, root);
     const cat = new CatCharacter(catGltf, CAT_HEIGHT * 0.8);

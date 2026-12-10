@@ -51,7 +51,8 @@ export function GameLogo({ compact = false, width = 320, className = '' }: { com
       </g>
       <text
         x="180"
-        y={en ? 142 : 146}
+        // optical centre of the banner (between its curved edges) sits at y ≈ 121
+        y={en ? 135 : 136}
         textAnchor="middle"
         fontFamily={en ? LATIN : HAN}
         fontSize={en ? 38 : 40}

@@ -239,18 +239,20 @@ export function brandSignTexture(): THREE.CanvasTexture {
   ctx.roundRect(44, 44, 936, 296, 30);
   ctx.stroke();
   ctx.setLineDash([]);
+  // D109: paws flank the name so the lettering sits dead centre on the panel
   ctx.fillStyle = '#E4AD48';
-  pawPath(ctx, 512, 92, 52);
+  pawPath(ctx, 120, 196, 40);
+  pawPath(ctx, 904, 196, 40);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   // D105: one language per sign, following the UI language
   ctx.fillStyle = '#F6E7C8';
   if (getLocale() === 'en') {
-    ctx.font = `900 120px ${LATIN}`;
-    ctx.fillText('MEOW EXPRESS', 512, 236, 860);
+    ctx.font = `900 116px ${LATIN}`;
+    ctx.fillText('MEOW EXPRESS', 512, 200, 680);
   } else {
-    ctx.font = `900 132px ${HAN}`;
-    ctx.fillText('轉轉物流局', 512, 240, 860);
+    ctx.font = `900 128px ${HAN}`;
+    ctx.fillText('轉轉物流局', 512, 198, 680);
   }
   return toTexture(cv, { aniso: 8 });
 }

@@ -53,6 +53,8 @@ export interface CharacterOptions {
   /** Tail wag region in raw GLB space (cat only): vertices behind z < tail.z and below tail.top. */
   tail?: { z: number; top: number; amp: number };
   castShadow?: boolean;
+  /** D109: false = greet by waving in place (no hop), e.g. the menu diorama. Default true. */
+  greetingHop?: boolean;
 }
 
 /**
@@ -73,10 +75,14 @@ export class CharacterController<S extends AnyState = AnyState> {
   private yaw = 0;
   private yawTarget = 0;
   private readonly tailUniform: { value: number } | null = null;
+  private readonly greetingHop: boolean;
   private readonly pose: ArmPose | null;
   /** Arm angles about the shoulders (rad): pose.radians = resting, 0 = T-pose, < 0 = raised. */
   private readonly armL = { value: 0 };
   private readonly armR = { value: 0 };
+  /** Forward pitch of each arm about the shoulder (rad): 0 = none, π/2 = straight ahead, π = up. */
+  private readonly armFL = { value: 0 };
+  private readonly armFR = { value: 0 };
   private readonly shaded: THREE.Material[] = [];
   /** Facing (radians around Y) the character returns to; pointing turns toward `lookAt`. */
   facing = 0;
@@ -89,6 +95,7 @@ export class CharacterController<S extends AnyState = AnyState> {
     this.model = groundedModel(source, null);
     this.ownsGeometry = false;
     this.pose = opts.pose ?? null;
+    this.greetingHop = opts.greetingHop ?? true;
     if (this.pose) this.armL.value = this.armR.value = this.pose.radians;
     this.model.scale.multiplyScalar(opts.height);
     this.model.traverse((o) => {
@@ -121,14 +128,20 @@ export class CharacterController<S extends AnyState = AnyState> {
            bool isArm = aReach > 0.0 && position.y > ${f(p.minY)} && position.y < ${f(p.maxY)} && position.z >= ${f(p.minZ)};
            float aDir = sign(position.x);
            float aAng = (aDir > 0.0 ? uArmR : uArmL) * smoothstep(0.0, 0.08, max(aReach, 0.0));
-           float aC = cos(aAng); float aS = sin(aAng);`
+           float aC = cos(aAng); float aS = sin(aAng);
+           float aF = (aDir > 0.0 ? uArmFR : uArmFL) * smoothstep(0.0, 0.08, max(aReach, 0.0));
+           float aFC = cos(aF); float aFS = sin(aF);`
         : '';
       const armPos = p
         ? `if (isArm) { float dy = position.y - ${f(p.shoulderY)};
              transformed.x = aDir * (${f(p.shoulderX)} + aReach * aC + dy * aS);
-             transformed.y = ${f(p.shoulderY)} + dy * aC - aReach * aS; }`
+             transformed.y = ${f(p.shoulderY)} + dy * aC - aReach * aS;
+             float fy = transformed.y - ${f(p.shoulderY)}; float fz = transformed.z;
+             transformed.y = ${f(p.shoulderY)} + fy * aFC + fz * aFS;
+             transformed.z = fz * aFC - fy * aFS; }`
         : '';
-      const armNormal = p ? `if (isArm) { vec3 n0 = objectNormal; objectNormal.x = n0.x * aC + aDir * n0.y * aS; objectNormal.y = n0.y * aC - aDir * n0.x * aS; }` : '';
+      const armNormal = p ? `if (isArm) { vec3 n0 = objectNormal; objectNormal.x = n0.x * aC + aDir * n0.y * aS; objectNormal.y = n0.y * aC - aDir * n0.x * aS;
+             vec3 n1 = objectNormal; objectNormal.y = n1.y * aFC + n1.z * aFS; objectNormal.z = n1.z * aFC - n1.y * aFS; }` : '';
       const tail = opts.tail
         ? `{ float tz = ${f(opts.tail.z)};
              float span = max(0.0001, tz - (${f(minZ)}));
@@ -142,8 +155,10 @@ export class CharacterController<S extends AnyState = AnyState> {
           sh.uniforms.uTail = u;
           sh.uniforms.uArmL = this.armL;
           sh.uniforms.uArmR = this.armR;
+          sh.uniforms.uArmFL = this.armFL;
+          sh.uniforms.uArmFR = this.armFR;
           sh.vertexShader = sh.vertexShader
-            .replace('#include <common>', '#include <common>\nuniform float uTail;\nuniform float uArmL;\nuniform float uArmR;')
+            .replace('#include <common>', '#include <common>\nuniform float uTail;\nuniform float uArmL;\nuniform float uArmR;\nuniform float uArmFL;\nuniform float uArmFR;')
             .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>\n${armHead}\n${armNormal}`)
             .replace('#include <begin_vertex>', `#include <begin_vertex>\n${armPos}\n${tail}`);
         };
@@ -211,6 +226,8 @@ export class CharacterController<S extends AnyState = AnyState> {
     const rest = this.pose?.radians ?? 0;
     let armL = rest;
     let armR = rest;
+    const armFL = 0;
+    let armFR = 0;
 
     // breathing on every state
     const breathe = Math.sin(t * 2.1) * 0.012 * calm;
@@ -237,12 +254,22 @@ export class CharacterController<S extends AnyState = AnyState> {
       case 'greeting': {
         // happy hop-hop while waving one raised arm (arm via the GPU shoulder rotation)
         const fade = Math.max(0, 1 - Math.max(0, s - 2.1) / 0.5);
-        const hop = Math.abs(Math.sin(s * 5.6));
-        y = hop * 0.18 * calm * fade;
-        sy += (hop < 0.25 ? -0.06 : 0.02) * calm * fade;
-        rz = Math.sin(s * 5.6) * 0.04 * calm * fade;
-        armR = rest + (-1.15 - rest) * Math.min(1, s * 5) * fade + Math.sin(s * 13) * 0.42 * calm * fade;
-        armL = rest - 0.35 * fade;
+        if (this.greetingHop) {
+          const hop = Math.abs(Math.sin(s * 5.6));
+          y = hop * 0.18 * calm * fade;
+          sy += (hop < 0.25 ? -0.06 : 0.02) * calm * fade;
+        }
+        rz = Math.sin(s * (this.greetingHop ? 5.6 : 2.8)) * (this.greetingHop ? 0.04 : 0.03) * calm * fade;
+        if (this.greetingHop) {
+          armR = rest + (-1.15 - rest) * Math.min(1, s * 5) * fade + Math.sin(s * 13) * 0.42 * calm * fade;
+          armL = rest - 0.35 * fade;
+        } else {
+          // calm wave: the arm swings down to the side, then up in front of her (forward-high),
+          // and the raised hand sways left-right
+          const lift = ease(Math.min(1, s * 2.6)) * fade;
+          armR = rest + (1.2 - rest) * lift + Math.sin(s * 9) * 0.3 * calm * lift;
+          armFR = 2.35 * lift;
+        }
         wag = 6;
         break;
       }
@@ -301,6 +328,8 @@ export class CharacterController<S extends AnyState = AnyState> {
     const ka = Math.min(1, dt * 14);
     this.armL.value += (armL - this.armL.value) * ka;
     this.armR.value += (armR - this.armR.value) * ka;
+    this.armFL.value += (armFL - this.armFL.value) * ka;
+    this.armFR.value += (armFR - this.armFR.value) * ka;
     this.pivot.position.y = y;
     this.pivot.rotation.set(rx, this.yaw, rz);
     this.pivot.scale.set(sxz, sy, sxz);

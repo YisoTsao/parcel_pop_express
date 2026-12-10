@@ -158,8 +158,9 @@ for (px, py, r) in ((0, 0.618, 0.016), (-0.022, 0.64, 0.008), (-0.008, 0.646, 0.
 
 # ---------------------------------------------------------------- cargo bed (-z): 3 × 2 cells
 BED = dict(x=0.24, floor=0.22, rail=0.33, z0=-0.45, z1=0.08)
-box('BedBase', 'Cream', -0.25, 0.25, 0.15, BED['floor'], -0.48, 0.1, 0.015)
-box('BedFloor', 'Wood', -0.235, 0.235, BED['floor'] - 0.01, BED['floor'], BED['z0'], BED['z1'])
+# base stops below the wooden floor so the two tops never z-fight (dark streaks in the bed)
+box('BedBase', 'Cream', -0.25, 0.25, 0.15, BED['floor'] - 0.012, -0.48, 0.1, 0.015)
+box('BedFloor', 'Wood', -0.235, 0.235, BED['floor'] - 0.02, BED['floor'], BED['z0'], BED['z1'])
 for sx in (-1, 1):
     box('BedSide', 'Cream', sx * 0.25 - 0.015, sx * 0.25 + 0.015, 0.15, BED['rail'], -0.48, 0.1, 0.01)
     box('Stripe', 'Stripe', sx * 0.266 - 0.003, sx * 0.266 + 0.003, 0.25, 0.27, -0.46, 0.44)
