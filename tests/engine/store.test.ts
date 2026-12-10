@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { visualTestLevel } from '../../src/game/data/visualTest';
 import { useGame } from '../../src/game/state/gameStore';
-import { getLevel, LEVELS } from '../../src/game/data/levels';
+import { getLevel, isLevelUnlocked, LEVELS, setTestUnlockAll } from '../../src/game/data/levels';
 import { applyMove, createGameState, type Move } from '../../src/game/engine';
 import { winReward } from '../../src/game/cat/wardrobeSave';
 import { defaultProgression, lootFor } from '../../src/game/cat/materials';
@@ -16,7 +16,10 @@ function play(move: Move) {
 }
 
 describe('game store flow', () => {
-  beforeEach(() => useGame.getState().startLevel(1));
+  beforeEach(() => {
+    setTestUnlockAll(false);
+    useGame.getState().startLevel(1);
+  });
 
   it('U03 locks input while resolving: a second submit is ignored', () => {
     const s = useGame.getState();
@@ -26,13 +29,38 @@ describe('game store flow', () => {
     expect(useGame.getState().game!.remainingMoves).toBe(L1.moveLimit - 1);
   });
 
-  it('rejects column moves on a rows-only level without spending a move', () => {
-    expect(L1.allowColumnMoves).toBe(false);
-    expect(useGame.getState().submitMove({ line: 'col', index: 0, direction: 'up' })).toBe(false);
-    expect(useGame.getState().game!.remainingMoves).toBe(L1.moveLimit);
+  it('D100: level 1 already accepts column moves', () => {
+    expect(L1.allowColumnMoves).toBe(true);
+    expect(useGame.getState().submitMove({ line: 'col', index: 0, direction: 'up' })).toBe(true);
+    expect(useGame.getState().game!.remainingMoves).toBe(L1.moveLimit - 1);
+  });
+
+  it('D100: levels open in order; a locked level cannot be started', () => {
+    const save = useGame.getState().save;
+    useGame.setState({ save: { ...save, completedLevelIds: [] } });
+    useGame.getState().startLevel(6);
+    expect(useGame.getState().levelId).toBe(1);
+    useGame.setState({ save: { ...save, completedLevelIds: [1, 2, 3, 4, 5] } });
+    useGame.getState().startLevel(6);
+    expect(useGame.getState().levelId).toBe(6);
+    useGame.getState().startLevel(LEVELS[LEVELS.length - 1]!.id);
+    expect(useGame.getState().levelId).toBe(6);
+    useGame.setState({ save });
+  });
+
+  it('D100 unlock rule: first level, next after a clear, replays, and anything below an old save\'s furthest clear', () => {
+    expect(isLevelUnlocked(1, [])).toBe(true);
+    expect(isLevelUnlocked(2, [])).toBe(false);
+    expect(isLevelUnlocked(2, [1])).toBe(true);
+    expect(isLevelUnlocked(3, [1])).toBe(false);
+    expect(isLevelUnlocked(50, [100])).toBe(true);
+    expect(isLevelUnlocked(101, [100])).toBe(true);
+    expect(isLevelUnlocked(102, [100])).toBe(false);
+    expect(isLevelUnlocked(999, [])).toBe(false);
   });
 
   it('accepts column moves where the level allows them and selects that column', () => {
+    setTestUnlockAll(true);
     useGame.getState().startLevel(6);
     expect(useGame.getState().submitMove({ line: 'col', index: 4, direction: 'down' })).toBe(true);
     expect(useGame.getState().selected.c).toBe(4);
@@ -94,6 +122,7 @@ describe('game store flow', () => {
   });
 
   it('nextLevel advances and wraps to select after the last level', () => {
+    setTestUnlockAll(true);
     useGame.getState().nextLevel();
     expect(useGame.getState().levelId).toBe(2);
     useGame.getState().startLevel(LEVELS[LEVELS.length - 1]!.id);

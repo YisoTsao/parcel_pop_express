@@ -1,7 +1,7 @@
 /**
  * Chapters change the scenery (presentation only). Bands follow Yiso's difficulty table:
- * 1–50 warehouse (basics, crates), 51–75 dock (conveyor belts), 76+ freezer (ice + locks,
- * then the 8×8 / irregular bands). The daily order rotates by weekday.
+ * 1–50 warehouse (basics, crates), 51–75 dock (conveyor belts), 76–100 freezer (ice + locks,
+ * irregular finale); D100 adds chapters 4–7 (101–300) reusing the three sceneries. The daily order rotates by weekday.
  */
 export type ChapterTheme = 'warehouse' | 'dock' | 'freezer';
 
@@ -16,7 +16,11 @@ export interface Chapter {
 export const CHAPTERS: Chapter[] = [
   { theme: 'warehouse', title: '第一章・總倉', subtitle: '牛皮紙與木棧板的老倉庫', from: 1, to: 50 },
   { theme: 'dock', title: '第二章・碼頭', subtitle: '輸送帶把貨送上船', from: 51, to: 75 },
-  { theme: 'freezer', title: '第三章・冷凍庫', subtitle: '結冰、上鎖與不規則貨架', from: 76, to: 998 },
+  { theme: 'freezer', title: '第三章・冷凍庫', subtitle: '結冰、上鎖與不規則貨架', from: 76, to: 100 },
+  { theme: 'dock', title: '第四章・大港口', subtitle: '8×8 大倉，多目標與橫向輸送帶', from: 101, to: 150 },
+  { theme: 'freezer', title: '第五章・極光冷鏈', subtitle: '大量冰凍箱、鎖鏈與冷庫輸送帶', from: 151, to: 200 },
+  { theme: 'warehouse', title: '第六章・迷宮倉庫', subtitle: '破洞貨架、厚木箱與雙軸輸送', from: 201, to: 250 },
+  { theme: 'dock', title: '第七章・郵務總局', subtitle: '所有規則一次到齊的傳說之路', from: 251, to: 998 },
 ];
 
 export function chapterFor(levelId: number): Chapter {

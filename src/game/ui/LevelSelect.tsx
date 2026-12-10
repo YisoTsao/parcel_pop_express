@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useGame } from '../state/gameStore';
-import { LEVELS } from '../data/levels';
+import { LEVELS, frontierLevelId, isLevelUnlocked } from '../data/levels';
 import { GoalIcon } from './ParcelIcon';
 import { StarRow } from './Stars';
 import { PostalIconButton, ProgressBar } from './kit';
@@ -55,6 +55,7 @@ function ChapterMap({ chapter, levels, nextId }: { chapter: Chapter; levels: Lev
         {levels.map((l, i) => {
           const isDone = done.includes(l.id);
           const isNext = l.id === nextId;
+          const locked = !isLevelUnlocked(l.id, done);
           const mech = mechanics(l);
           return (
             <div key={l.id} className="node-wrap" style={{ left: `${pos[i]!.x}%`, top: pos[i]!.y }}>
@@ -64,15 +65,18 @@ function ChapterMap({ chapter, levels, nextId }: { chapter: Chapter; levels: Lev
                 </span>
               )}
               <button
-                className={`node ${isDone ? 'done' : ''} ${isNext ? 'next' : ''}`}
+                className={`node ${isDone ? 'done' : ''} ${isNext ? 'next' : ''} ${locked ? 'locked' : ''}`}
                 data-testid={`level-${l.id}`}
                 data-next={isNext || undefined}
+                data-locked={locked || undefined}
+                disabled={locked}
                 onClick={() => startLevel(l.id)}
-                aria-label={`第 ${l.id} 關 ${l.name}${isDone ? '，已通關' : ''}`}
+                aria-label={`第 ${l.id} 關 ${l.name}${isDone ? '，已通關' : locked ? '，尚未解鎖' : ''}`}
               >
                 <span className="node-num">{l.id}</span>
+                {locked && <span className="node-lock" aria-hidden />}
               </button>
-              <span className={`node-label ${pos[i]!.x > 50 ? 'left' : 'right'}`}>
+              <span className={`node-label ${pos[i]!.x > 50 ? 'left' : 'right'} ${locked ? 'locked' : ''}`}>
                 <span className="node-name">{l.name}</span>
                 <span className="node-meta">
                   {l.objectives.map((o) => (
@@ -99,7 +103,7 @@ export function LevelSelect() {
   const done = useGame((s) => s.save.completedLevelIds);
   const goto = useGame((s) => s.goto);
   const totalStars = useGame((s) => Object.entries(s.save.stars).filter(([k]) => !k.startsWith('d')).reduce((n, [, v]) => n + v, 0));
-  const nextId = LEVELS.find((l) => !done.includes(l.id))?.id ?? LEVELS[LEVELS.length - 1]!.id;
+  const nextId = frontierLevelId(done);
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const sc = scroller.current;
@@ -120,7 +124,7 @@ export function LevelSelect() {
       <div className="map-scroll" ref={scroller}>
         {CHAPTERS.map((ch) => {
           const levels = LEVELS.filter((l) => l.id >= ch.from && l.id <= ch.to);
-          return levels.length ? <ChapterMap key={ch.theme} chapter={ch} levels={levels} nextId={nextId} /> : null;
+          return levels.length ? <ChapterMap key={ch.title} chapter={ch} levels={levels} nextId={nextId} /> : null;
         })}
       </div>
     </div>

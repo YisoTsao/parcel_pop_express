@@ -115,18 +115,19 @@ test('U01: horizontal swipe shifts exactly one row by one cell and costs one mov
   expect(after.board[m.index]).toBe(r1.slice(1) + r1[0]);
 });
 
-test('U02: on a rows-only level, vertical drags and tiny drags do not commit a move', async ({ page }) => {
+test('U02: tiny drags do not commit a move; level 1 already offers column arrows (D100)', async ({ page }) => {
   const before = await snap(page);
-  await swipeAt(page, 2, 2, 10, 120);
   await swipeAt(page, 2, 2, 12, 0);
+  await swipeAt(page, 2, 2, 0, 12);
   await page.waitForTimeout(300);
   const after = await snap(page);
   expect(after.moves).toBe(before.moves);
   expect(after.board).toEqual(before.board);
-  await expect(page.getByTestId('arrow-up')).toHaveCount(0);
+  await expect(page.getByTestId('arrow-up')).toBeVisible();
 });
 
 test('U10: vertical swipe shifts exactly one column by one cell where columns are allowed', async ({ page }) => {
+  await page.evaluate(() => (window as any).__ppe.unlockAll());
   await page.evaluate(() => (window as any).__ppe.state().startLevel(6));
   await expect(page.getByTestId('arrow-up')).toBeVisible();
   const before = await snap(page);
@@ -199,7 +200,7 @@ test('lose flow: run out of moves -> lost screen -> retry', async ({ page }) => 
   expect((await snap(page)).moves).toBe(LV[0]!.moveLimit);
 });
 
-test('all 100 levels (incl. v2.2 belts / locks / holes): witness played with the keyboard reaches the win screen', async ({ page }, info) => {
+test('levels 1–100 in order, then every 5th of 101–300: witness played with the keyboard reaches the win screen', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop-mouse', 'keyboard replay runs once, on desktop');
   test.setTimeout(2_700_000); // software-GL full-screen stage: ~25 min for 70 levels in the cloud container
   const presenterErrors: string[] = [];
@@ -210,9 +211,14 @@ test('all 100 levels (incl. v2.2 belts / locks / holes): witness played with the
   // animation/quality never change results (CLAUDE.md §8), which this replay also checks.
   await page.evaluate(() => (window as any).__ppe.state().setSettings({ reducedMotion: true, graphicsQuality: 'low' }));
   const levels: { id: number; witnessMoves: Move[] }[] = await page.evaluate(() => (window as any).__ppe.levels());
-  expect(levels).toHaveLength(100);
-  for (const lv of levels) {
+  expect(levels).toHaveLength(300);
+  // D100: 1–100 are played in order, so each win must unlock the next one; the later bands are
+  // sampled (every level's witness is also replayed by Vitest) with the test-only unlock.
+  const played = levels.filter((lv) => lv.id <= 100 || lv.id % 5 === 1);
+  for (const lv of played) {
+    if (lv.id === 101) await page.evaluate(() => (window as any).__ppe.unlockAll());
     await page.evaluate((id) => (window as any).__ppe.state().startLevel(id), lv.id);
+    await expect.poll(() => page.evaluate(() => (window as any).__ppe.state().levelId)).toBe(lv.id);
     for (const m of lv.witnessMoves) {
       await keyMove(page, m);
       await waitIdle(page);

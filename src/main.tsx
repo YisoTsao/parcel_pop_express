@@ -4,7 +4,7 @@ import { lazy, Suspense } from 'react';
 import { App } from './app/App';
 import { useGame } from './game/state/gameStore';
 import { useLayout } from './game/render3d/layoutStore';
-import { LEVELS } from './game/data/levels';
+import { LEVELS, setTestUnlockAll } from './game/data/levels';
 import { boardToRows } from './game/engine';
 import './styles/tokens.css';
 import './styles/game.css';
@@ -46,5 +46,7 @@ if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) {
       return g ? boardToRows(g.board) : null;
     },
     levels: () => LEVELS,
+    /** Opens every level for this page session (D100 progression is sequential). */
+    unlockAll: () => setTestUnlockAll(true),
   };
 }

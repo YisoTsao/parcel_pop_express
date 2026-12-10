@@ -22,7 +22,7 @@
 - `Move = {line:'row', index, direction:'left'|'right'} | {line:'col', index, direction:'up'|'down'}`。
 - 橫排：`left [A,B,C,D,E,F] -> [B,C,D,E,F,A]`；`right -> [F,A,B,C,D,E]`。
 - 直欄（由上到下讀）：`up [A..F] -> [B,C,D,E,F,A]`；`down -> [F,A,B,C,D,E]`。
-- 直欄移動僅在關卡 `allowColumnMoves: true` 時合法；否則 `ENGINE_INVALID_MOVE`，不扣步。（第 1–5 關只開放橫排，第 6 關起開放直欄。）
+- 直欄移動僅在關卡 `allowColumnMoves: true` 時合法；否則 `ENGINE_INVALID_MOVE`，不扣步。（D100 起所有出貨關卡都開放直欄；引擎仍保留此開關，供日後特殊關卡使用。）
 - 膠帶箱、冰凍箱、特殊箱都**跟著整排/整欄一起移動**。
 - 一次有效操作恰好移動 1 格，必扣 1 步（即使沒有消除）。不依拖曳距離移動多格。剩餘 0 步、`status !== ready`、取消手勢都不能提交。
 - 每回合只處理一次輸入；動畫播放中禁止再提交。

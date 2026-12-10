@@ -18,6 +18,7 @@ import {
   generateDaily,
   generateLevel,
   levelProfile,
+  irregularProfile,
   objectiveSupply,
 } from '../../src/game/levelgen';
 import { level } from './helpers';
@@ -67,7 +68,7 @@ describe('rules v2.1: board size and palette', () => {
 describe('difficulty ramp', () => {
   it('matches the producer plan per band', () => {
     const at = (n: number) => levelProfile(n);
-    expect([at(1).width, at(1).colors, at(1).allowColumnMoves]).toEqual([5, 3, false]);
+    expect([at(1).width, at(1).colors, at(1).allowColumnMoves]).toEqual([5, 3, true]); // D100
     expect([at(6).width, at(6).colors, at(6).allowColumnMoves]).toEqual([6, 4, true]);
     expect(at(20).specialsFocus).toBe(true);
     expect(at(31).crates).not.toBeNull();
@@ -76,8 +77,16 @@ describe('difficulty ramp', () => {
     expect(at(70).conveyors).toHaveLength(2);
     expect([at(80).width, at(80).ice !== null, (at(80).locks?.n ?? 0) > 0]).toEqual([7, true, true]);
     expect([at(120).width, at(120).collectGoals >= 2, at(120).conveyors, at(120).holes]).toEqual([8, true, [], null]);
-    expect(at(151).holes).toHaveLength(8);
-    expect(at(151).pendingMechanics).toEqual(['sixthColor']);
+    // D100 bands 101–300
+    expect(at(130).conveyors.every((m) => m.line === 'row')).toBe(true);
+    expect([at(160).ice !== null, at(160).holes]).toEqual([true, null]);
+    expect([at(210).holes?.length, at(210).colors, at(210).crates?.hp]).toEqual([8, 4, 2]);
+    expect([at(240).holes?.length, at(240).conveyors.map((m) => m.line)]).toEqual([8, ['row', 'col']]);
+    expect([at(290).holes?.length, at(290).crates !== null, at(290).ice !== null, at(290).locks !== null]).toEqual([8, true, true, true]);
+    // 301+ cycles the old irregular profile; shipped 96–100 still come from irregularProfile(151..155)
+    expect(at(301).holes).toHaveLength(8);
+    expect(at(301).pendingMechanics).toEqual(['sixthColor']);
+    expect(irregularProfile(151).band).toBe('151+');
   });
   it('win-rate bar falls inside each band (harder later)', () => {
     expect(levelProfile(6).targetWinRate).toBeGreaterThan(levelProfile(15).targetWinRate);

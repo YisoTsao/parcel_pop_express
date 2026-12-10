@@ -14,7 +14,7 @@ import type { BuildingId } from '../town/townProgression';
  * decides matches itself.
  */
 import { create } from 'zustand';
-import { LEVELS, getLevel } from '../data/levels';
+import { LEVELS, getLevel, isLevelUnlocked } from '../data/levels';
 import {
   applyMove,
   createGameState,
@@ -205,7 +205,8 @@ export const useGame = create<GameStore>((set, get) => {
 
   startLevel(id) {
     const level = getLevel(id);
-    if (!level) return;
+    // D100: levels open in order; a locked id is ignored (the map shows it as locked).
+    if (!level || !isLevelUnlocked(id, get().save.completedLevelIds)) return;
     const save = { ...get().save, lastLevelId: id };
     writeSave(save);
     begin(level, null, save);

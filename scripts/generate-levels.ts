@@ -11,16 +11,17 @@
  */
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { RULE_VERSION, solve, type LevelDefinition } from '../src/game/engine';
-import { generateLevel, levelProfile } from '../src/game/levelgen';
+import { generateLevel, irregularProfile, levelProfile } from '../src/game/levelgen';
+import { NAMES_101_300 } from './level-names-101-300';
 
 /** Display names + teaching hints for the shipped 50 levels (data, not rules). */
 const NAMES: Record<number, [string, string?]> = {
-  1: ['新手配送', '左右滑動整排貨箱，湊 3 個同色！'],
+  1: ['新手配送', '左右滑動整排、上下滑動整欄，湊 3 個同色！'],
   2: ['左右開弓', '最左邊的貨箱會從右邊轉回來。'],
   3: ['補貨來了', '消除後上方會補進新貨箱，可能接著連鎖。'],
   4: ['火箭出動', '一次連 4 個會做出火箭，消除時清掉整排！'],
   5: ['炸彈包裹', '連 5 個或 L/T 形會做出炸彈，清掉 3×3。'],
-  6: ['直欄開放', '棋盤變大了，現在也能上下滑動整欄！'],
+  6: ['大一號倉庫', '棋盤變成 6×6，連鎖的機會也變多了！'],
   7: ['四色快遞', '第 4 種顏色登場，留意綠色葉片箱。'],
   8: ['縱橫交錯', '橫滑、直滑交替使用，找出更多連線。'],
   9: ['連鎖反應', '從底部消除最容易引發連鎖。'],
@@ -116,6 +117,7 @@ const NAMES: Record<number, [string, string?]> = {
   98: ['柱子迷宮', '破洞會切斷連線，換個方向湊。'],
   99: ['八角倉庫', '角落的排比較短，滑起來節奏不同。'],
   100: ['大結局', '破洞、木箱、冰塊一次到齊！'],
+  ...NAMES_101_300,
 };
 
 const args = process.argv.slice(2);
@@ -137,7 +139,7 @@ const byId = new Map(existing.map((l) => [l.id, l]));
 for (const n of ids) {
   const t0 = Date.now();
   const pn = PROFILE_OF[n] ?? n;
-  const p = levelProfile(pn);
+  const p = PROFILE_OF[n] ? irregularProfile(pn) : levelProfile(pn);
   const [name, hint] = NAMES[n] ?? [`${p.chapter} ${n}`];
   let g = null;
   for (let attempt = 0; attempt < 6 && !g; attempt++) {

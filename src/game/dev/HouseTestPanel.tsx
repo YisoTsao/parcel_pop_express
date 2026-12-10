@@ -2,6 +2,7 @@ import { useGame } from '../state/gameStore';
 import { HOUSE_STAGES } from '../cat/houseProgression';
 import { stampBalance } from '../cat/materials';
 import { finishedTownSite, instantNextBuilding, instantNextStage, resetHouseLevel, resetTown, resetTownDaily, setTestCoins, topUpMaterials, unlockGearPrerequisites } from './houseTest';
+import { setTestUnlockAll } from '../data/levels';
 import { BUILDING_IDS, TOWN_BUILDINGS } from '../town/townProgression';
 import { nextTownGoal, townUnlocked } from '../town/townSave';
 
@@ -39,6 +40,7 @@ export default function HouseTestPanel() {
     <button type="button" disabled={!townOpen || !goal || !!town.construction} onClick={finishedTownSite}>小鎮：下一棟完工待揭幕</button>
     <button type="button" onClick={resetTownDaily}>小鎮：重置今日領取</button>
     <button type="button" onClick={resetTown}>小鎮：全部重置</button>
+    <button type="button" onClick={() => setTestUnlockAll(true)}>關卡：本次全部開放（不存檔）</button>
     <div className="dev-house-test-nav">
       <button type="button" onClick={() => goto('cat')} disabled={screen === 'cat'}>貓咪小屋</button>
       <button type="button" onClick={() => goto('shop')} disabled={screen === 'shop'}>森林百貨</button>

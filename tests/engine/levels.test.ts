@@ -5,22 +5,38 @@ import { loadLevelFile, replay, solve, validateLevel, validateLevelFile, type Le
 import { level, STABLE } from './helpers';
 
 const MAIN = LEVELS.filter((l) => l.id <= 50);
-const PREVIEW_IDS = [...Array.from({ length: 25 }, (_, i) => 51 + i), ...Array.from({ length: 25 }, (_, i) => 76 + i)];
+const get = (id: number) => LEVELS.find((l) => l.id === id)!;
+const range = (a: number, b: number) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
+const hasHoles = (id: number) => get(id).board.join('').includes('#');
+const hasIce = (id: number) => /[rbgyp]/.test(get(id).board.join(''));
+const hasCrates = (id: number) => /[12]/.test(get(id).board.join(''));
 
 describe('E17 bundled generated levels (1–50 main ramp + v2.2 band previews)', () => {
   it('file passes schema, stable-board and witness validation', () => {
     expect(validateLevelFile(raw)).toEqual([]);
   });
-  it('has levels 1–50 plus the v2.2 previews, unique and in order; columns unlock from level 6', () => {
-    expect(LEVELS.map((l) => l.id)).toEqual([...Array.from({ length: 50 }, (_, i) => i + 1), ...PREVIEW_IDS]);
-    expect(LEVELS.filter((l) => !l.allowColumnMoves).map((l) => l.id)).toEqual([1, 2, 3, 4, 5]);
+  it('has levels 1–300, unique and in order; every level allows column slides (D100)', () => {
+    expect(LEVELS.map((l) => l.id)).toEqual(range(1, 300));
+    expect(LEVELS.filter((l) => !l.allowColumnMoves).map((l) => l.id)).toEqual([]);
+  });
+  it('D100 bands 101–300 use their mechanics on 8×8 boards', () => {
+    for (const id of range(101, 300)) expect([get(id).width, get(id).height]).toEqual([8, 8]);
+    for (const id of range(101, 300)) expect(get(id).objectives.some((o) => o.type === 'collectColor')).toBe(true);
+    for (const id of range(101, 125)) expect(get(id).objectives.filter((o) => o.type === 'collectColor').length).toBeGreaterThanOrEqual(2);
+    for (const id of range(126, 150)) expect(get(id).conveyors?.length && get(id).conveyors!.every((m) => m.line === 'row')).toBeTruthy();
+    for (const id of range(151, 175)) expect(hasIce(id)).toBe(true);
+    for (const id of range(176, 200)) expect(get(id).locks?.length && hasIce(id) && get(id).conveyors?.length).toBeTruthy();
+    for (const id of range(201, 225)) expect(hasHoles(id) && hasCrates(id) && (get(id).colors ?? 4) === 4).toBe(true);
+    for (const id of range(226, 250)) expect(hasHoles(id) && !!get(id).locks?.length && (get(id).conveyors?.length ?? 0) >= (id >= 231 ? 2 : 1)).toBe(true);
+    for (const id of range(251, 275)) expect(hasCrates(id) && hasIce(id) && !!get(id).locks?.length).toBe(true);
+    for (const id of range(276, 300)) expect(hasHoles(id) && hasCrates(id) && hasIce(id) && !!get(id).locks?.length).toBe(true);
+    for (const id of range(101, 300)) expect(get(id).name).not.toMatch(/\d$/); // every level has a written name
   });
   it('later bands use their mechanics: belts 51–75, locks 76–95, holes 96–100', () => {
-    const get = (id: number) => LEVELS.find((l) => l.id === id)!;
     for (let id = 51; id <= 75; id++) expect(get(id).conveyors?.every((m) => m.line === 'col')).toBe(true);
     for (let id = 76; id <= 95; id++) expect(get(id).locks?.length).toBeGreaterThan(0);
     for (const id of [96, 97, 98, 99, 100]) expect(get(id).board.join('')).toContain('#');
-    for (const id of PREVIEW_IDS) expect(get(id).objectives.some((o) => o.type === 'collectColor')).toBe(true);
+    for (const id of range(51, 100)) expect(get(id).objectives.some((o) => o.type === 'collectColor')).toBe(true);
   });
   it('follows the ramp: 1–5 are 5×5 with 3 colours, 6–50 are 6×6 with 4 colours', () => {
     for (const l of MAIN) {
