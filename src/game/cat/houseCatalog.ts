@@ -46,7 +46,7 @@ export const HOUSE_PRODUCTS: readonly HouseProduct[] = [
   { id: 'sage-wall', name: '森林條紋', description: '柔和的鼠尾草綠條紋壁紙。', price: 65, unlock: 3, kind: 'surface', slot: 'wall' },
   { id: 'oak-floor', name: '蜂蜜橡木', description: '有自然色差的原木地板。', price: 0, kind: 'surface', slot: 'floor' },
   { id: 'walnut-floor', name: '暖色胡桃木', description: '深一些的暖棕木條地板。', price: 65, kind: 'surface', slot: 'floor' },
-  { id: 'cat-biscuits', name: '貓掌餅乾', description: '從生活模式的餐區餵食一份小點心。', price: 15, kind: 'supply', stock: 5 },
+  { id: 'cat-biscuits', name: '貓掌餅乾', description: '從小屋的餐區餵食一份小點心。', price: 15, kind: 'supply', stock: 5 },
   ...manifest.outfitSets.map(set => ({ ...set, kind: 'bundle' as const })),
 ];
 

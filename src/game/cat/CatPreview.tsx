@@ -8,7 +8,7 @@ import { Kit } from '../render3d/kitbash';
 import { CatCharacter } from './CatCharacter';
 import type { CatActivity } from './catAnimation';
 import { CHARACTER, type Loadout } from './catalog';
-import { cabinShell, merchandiseModel } from './houseModels';
+import { cabinShell, merchandiseModel, workbenchModel } from './houseModels';
 import { HOUSE_BY_ID, SPAWN, type Point } from './houseCatalog';
 import { houseNavigation } from './housePath';
 import type { FurnitureInstance } from './furniturePlacement';
@@ -46,6 +46,15 @@ function Architecture({ floor, wall, preset, width }: { width?: number; floor: s
     const kit = new HouseKit();
     return { kit, node: cabinShell(kit, wall, floor, preset, width) };
   }, [wall, floor, preset, width]);
+  useEffect(() => () => model.kit.dispose(), [model]);
+  return <primitive object={model.node} />;
+}
+
+function Workbench({ width }: { width?: number }) {
+  const model = useMemo(() => {
+    const kit = new HouseKit();
+    return { kit, node: workbenchModel(kit, width) };
+  }, [width]);
   useEffect(() => () => model.kit.dispose(), [model]);
   return <primitive object={model.node} />;
 }
@@ -251,7 +260,32 @@ function Actor({ props, reduced, focus, roomPosition, reset }: {
   } : undefined} />;
 }
 
-function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, capture, preset, width = 8 }: { width?: number;
+const ROOM_VIEW = new Vector3(6.2, 6.65, 10.7);
+const VIEW_FORWARD = ROOM_VIEW.clone().negate().normalize();
+const VIEW_RIGHT = new Vector3().crossVectors(VIEW_FORWARD, new Vector3(0, 1, 0)).normalize();
+const VIEW_UP = new Vector3().crossVectors(VIEW_RIGHT, VIEW_FORWARD);
+
+/** Fit the room's bounding box (garden border to wall tops) into the canvas minus the HUD insets. */
+export function fitRoom(width: number, w: number, h: number, inset: { top: number; bottom: number; left: number; right: number }) {
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  const corner = new Vector3();
+  for (const x of [-4.62, width - 3.38]) for (const y of [-.52, 3.74]) for (const z of [-4.05, 4.05]) {
+    corner.set(x, y, z);
+    const sx = corner.dot(VIEW_RIGHT), sy = corner.dot(VIEW_UP);
+    minX = Math.min(minX, sx); maxX = Math.max(maxX, sx);
+    minY = Math.min(minY, sy); maxY = Math.max(maxY, sy);
+  }
+  const usableW = Math.max(80, w - inset.left - inset.right), usableH = Math.max(80, h - inset.top - inset.bottom);
+  const zoom = Math.min(usableW / (maxX - minX), usableH / (maxY - minY)) * .94;
+  // Shift the look-at point so the box sits in the middle of the usable area, not the whole canvas.
+  const shift = (inset.bottom - inset.top) / 2 / zoom;
+  const sideShift = (inset.left - inset.right) / 2 / zoom;
+  const center = VIEW_RIGHT.clone().multiplyScalar((minX + maxX) / 2 - sideShift)
+    .addScaledVector(VIEW_UP, (minY + maxY) / 2 - shift);
+  return { zoom, center };
+}
+
+function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus, capture, preset, width = 8 }: { width?: number; life: boolean;
   studio: boolean; zoom: number; reduced: boolean; follow: boolean; reset: number; edit: boolean;
   layout: FurnitureInstance[]; focus: Vector3; capture: RefObject<(() => void) | null>; preset: HouseLightPreset;
 }) {
@@ -262,20 +296,25 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
   const focal = useMemo(() => new Vector3(), []);
   const target = useMemo(() => new Vector3(), []);
   const delta = useMemo(() => new Vector3(), []);
-  const narrow = size.height === 0 || size.width / size.height < .88;
+  const wide = size.width >= 820 && size.width / Math.max(1, size.height) >= 1;
+  // HUD over the canvas: scene label / camera tools on top; the life sheet (wide) at the bottom;
+  // the edit tool rail on the left (wide) or as a tray at the bottom (narrow).
+  const fit = useMemo(() => fitRoom(width, size.width, size.height, {
+    top: 52, right: 12, left: edit && wide ? 92 : 12, bottom: life && wide ? 104 : edit && !wide ? 58 : 12,
+  }), [width, size.width, size.height, life, wide, edit]);
   const span = studio ? Math.min(size.width / 1.62, size.height / 1.59) :
-    follow ? Math.min(size.width / 4.25, size.height / 3.4) :
-    Math.min(size.width / (width + 2.6), size.height / 9.1);
+    follow ? Math.min(size.width / 4.25, size.height / 3.4) : fit.zoom;
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera) || !controls.current) return;
-    focal.set(studio ? 0 : (width - 8) / 2, studio ? .69 : narrow ? .98 : 1.48, studio ? 0 : -.18);
+    if (studio) focal.set(0, .69, 0);
+    else focal.copy(fit.center);
     controls.current.target.copy(focal);
-    camera.position.copy(focal).add(studio ? new Vector3(.55, .94, 4.2) : new Vector3(6.2, 6.65, 10.7));
+    camera.position.copy(focal).add(studio ? new Vector3(.55, .94, 4.2) : ROOM_VIEW);
     camera.lookAt(focal);
     controls.current.update();
     delete camera.userData.buttonZoom;
     invalidate();
-  }, [camera, focal, size, studio, reset, invalidate, narrow, width]);
+  }, [camera, focal, size, studio, reset, invalidate, fit, width]);
   useEffect(() => {
     capture.current = () => {
       gl.render(scene, camera);
@@ -327,7 +366,8 @@ function View({ studio, zoom, reduced, follow, reset, edit, layout, focus, captu
       gl.domElement.dataset.houseTriangles = String(gl.info.render.triangles);
       gl.domElement.dataset.cameraZoom = String(camera.zoom);
       const container = gl.domElement.closest<HTMLElement>('.cat-view');
-      const resized = container && Math.abs(size.height - container.clientHeight) < 2;
+      // The edit panel can resize the canvas in either direction (bottom sheet or right-hand storage panel).
+      const resized = container && Math.abs(size.height - container.clientHeight) < 2 && Math.abs(size.width - container.clientWidth) < 2;
       gl.domElement.dataset.editorReady = String(edit && !!resized);
       if (!studio) {
         for (const [id, x, z] of [['move', -1.25, -1.50], ['entry', SPAWN[0], SPAWN[1]]] as const) {
@@ -375,9 +415,10 @@ export default function CatPreview(props: PreviewProps) {
         gl={{ antialias: quality !== 'low', toneMapping: NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : quality === 'low' ? 1 : 1.25]}>
         <HouseLighting studio={props.studio} preset={preset} quality={quality} />
         <View width={props.width} key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
-          reset={reset} edit={!!props.edit} layout={props.layout} focus={focus} preset={preset} capture={capture} />
+          reset={reset} edit={!!props.edit} life={props.life} layout={props.layout} focus={focus} preset={preset} capture={capture} />
         {props.studio ? <FittingStage /> : <>
           <Architecture width={props.width} floor={props.furniture.floor} wall={props.furniture.wall} preset={preset} />
+          {props.edit && <Workbench width={props.width} />}
           <FurnitureScene width={props.width} layout={props.layout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
         </>}
         {props.merchandise && <Merchandise id={props.merchandise} />}

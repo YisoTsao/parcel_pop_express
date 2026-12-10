@@ -338,6 +338,20 @@ export function cottageModel(k: Kit, level = 1) {
     }
     place(g, k.box(1.04, .11, .22, wood, 'wood'), 0, 2.6, 1.44);
   }
+  if (level >= 4) {
+    // Lv.4 playroom tower on the west side: round window, pyramid roof, pennant.
+    place(g, k.box(1.2, 2.7, 1.3, '#F0D9AE', 'wood', .07), -1.98, 1.42, -.05);
+    const window = k.cyl(.27, .27, .07, '#B6D8CE', 'paint', 24);
+    window.rotation.x = Math.PI / 2;
+    place(g, window, -1.98, 2.05, .62);
+    const rim = k.cyl(.32, .32, .05, '#946D46', 'wood', 24);
+    rim.rotation.x = Math.PI / 2;
+    place(g, rim, -1.98, 2.05, .6);
+    place(g, k.box(.66, .9, .1, '#547954', 'wood', .05), -1.98, .62, .62);
+    place(g, k.cyl(0, 1.0, 1.05, '#C26F45', 'paint', 4), -1.98, 3.3, -.05, Math.PI / 4);
+    place(g, k.cyl(.025, .025, .7, '#6D493C', 'wood', 6), -1.98, 4.1, -.05);
+    place(g, k.box(.42, .24, .03, '#C65D42', 'fabric', .01), -1.76, 4.3, -.05);
+  }
   return bakeStatic(g, k);
 }
 
@@ -373,4 +387,97 @@ export function merchandiseModel(k: Kit, id: string) {
     return furnitureModel(k, id);
   }
   return g;
+}
+
+function cuttingMatTexture() {
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = 256;
+  const context = canvas.getContext('2d')!;
+  context.fillStyle = '#5F8595';
+  context.fillRect(0, 0, 256, 256);
+  for (let i = 0; i <= 256; i += 16) {
+    const major = i % 64 === 0;
+    context.fillStyle = major ? 'rgba(255,248,234,.46)' : 'rgba(255,248,234,.17)';
+    const w = major ? 2 : 1;
+    context.fillRect(i - w / 2, 0, w, 256);
+    context.fillRect(0, i - w / 2, 256, w);
+  }
+  const texture = new T.CanvasTexture(canvas);
+  texture.colorSpace = T.SRGBColorSpace;
+  texture.wrapS = texture.wrapT = T.RepeatWrapping;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+function pencil(k: Kit) {
+  const g = new T.Group();
+  const along = (mesh: T.Mesh, x: number) => { mesh.rotation.z = -Math.PI / 2; mesh.position.x = x; g.add(mesh); };
+  along(k.cyl(.11, .11, 2.4, '#E4AD48', 'paint', 6), 0);
+  along(k.cyl(0, .11, .42, '#EBCF95', 'wood', 6), 1.41);
+  along(k.cyl(0, .036, .12, '#3D3A36', 'paint', 6), 1.61);
+  along(k.cyl(.116, .116, .16, '#BDB8AC', 'metal', 12), -1.28);
+  along(k.cyl(.11, .11, .22, '#C65D42', 'paint', 12), -1.47);
+  return g;
+}
+
+function ruler(k: Kit) {
+  const g = new T.Group();
+  place(g, k.box(4.4, .05, .5, '#EBCF95', 'wood', .02), 0, 0, 0);
+  for (let i = 0; i <= 21; i++) {
+    const long = i % 5 === 0;
+    place(g, k.box(.026, .012, long ? .22 : .12, '#6B4E32', 'paint', .001), -2.1 + i * .2, .03, -.25 + (long ? .11 : .06));
+  }
+  return g;
+}
+
+function paintCan(k: Kit, color: string) {
+  const g = new T.Group();
+  place(g, k.cyl(.36, .36, .62, '#BDB8AC', 'metal', 20), 0, .31, 0);
+  place(g, k.cyl(.365, .365, .3, color, 'paint', 20), 0, .3, 0);
+  place(g, k.cyl(.37, .37, .05, color, 'paint', 20), 0, .645, 0);
+  place(g, k.ball(.07, color, 'paint', 1, 1.6, 1), .3, .5, .17);
+  return g;
+}
+
+/**
+ * Edit mode (GAME_LOOP_REDESIGN §7.6): the cabin sits on a model maker's workbench —
+ * wood tabletop, vintage-blue cutting mat, pencil, ruler, tape and paint pots around it.
+ */
+export function workbenchModel(k: Kit, width = 8) {
+  const g = new T.Group();
+  g.name = 'Workbench';
+  const castBefore = k.castShadow;
+  const cx = (width - 8) / 2;
+  const top = -.515;
+  k.castShadow = false;
+  const matW = width + 3.6, matD = 10.8;
+  // A finite tabletop (edges in frame) so the cabin reads as a model on a bench, not on an endless floor.
+  const planks = ['#B98552', '#AE7B4A'];
+  const tableW = matW + 5.2;
+  for (let i = 0; i < 12; i++) place(g, k.box(tableW, .34, 1.26, planks[i % 2]!, 'wood', 0), cx, top - .22, -7.2 + i * 1.3);
+  place(g, k.box(tableW + .2, .5, .3, '#8A5C37', 'wood', .06), cx, top - .3, 8.2);
+  place(g, k.box(.3, .5, 15.6, '#8A5C37', 'wood', .06), cx + tableW / 2 + .05, top - .3, .55);
+  place(g, k.box(matW, .05, matD, '#4D7383', 'paint', .02), cx, top - .025, .3);
+  const texture = cuttingMatTexture();
+  texture.repeat.set(matW / 2.4, matD / 2.4);
+  const sheet = k.decal(matW - .28, matD - .28, texture, { roughness: .92 });
+  sheet.rotation.x = -Math.PI / 2;
+  place(g, sheet, cx, top + .002, .3);
+  place(g, k.box(.74, .02, .74, '#F3D57A', 'card', .01), width - 2.55, top + .01, -.9, .32);
+  place(g, k.box(.74, .02, .74, '#F3D57A', 'card', .01), width - 2.3, top + .03, -.55, -.12);
+  k.castShadow = true;
+  place(g, pencil(k), width - 2.15, top + .11, 1.6, .62);
+  place(g, ruler(k), cx - 1.6, top + .025, 5.25, .06);
+  place(g, k.cyl(.62, .62, .34, '#E8DCC0', 'paint', 28), width - 2.2, top + .17, -3.5);
+  place(g, k.cyl(.36, .36, .35, '#A77C4A', 'card', 20), width - 2.2, top + .175, -3.5);
+  const square = new T.Group();
+  place(square, k.box(.2, .07, 2.3, '#8A5C37', 'wood', .02), 0, 0, 0);
+  place(square, k.box(1.5, .04, .17, '#BDB8AC', 'metal', .01), .85, .02, -1.06);
+  place(g, square, width - 1.75, top + .035, 3.2, -.35);
+  for (const [x, z, color] of [[-5.7, 4.5, '#91A783'], [-5.05, 5.35, '#C65D42'], [-6.25, 5.5, '#E4AD48']] as const) {
+    place(g, paintCan(k, color), x, top, z);
+  }
+  place(g, parcel(k, .55), width - 1.25, top, 5.0, .4);
+  k.castShadow = castBefore;
+  return bakeStatic(g, k);
 }

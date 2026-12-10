@@ -2,7 +2,8 @@ import { unreachableFurniture } from '../cat/housePath';
 import { availablePosition, countPlaced, preferredPosition, validateLayout, type FurnitureInstance } from '../cat/furniturePlacement';
 import { HOUSE_BY_ID } from '../cat/houseCatalog';
 import { roomWidth, stageOf, type RoomId } from "../cat/houseProgression";
-import { availableRoomInventory, switchRoom, expandHouse, purchaseHouse } from '../cat/houseSave';
+import { advanceConstruction, availableRoomInventory, finishConstruction, switchRoom, expandHouse, purchaseHouse, type Construction } from '../cat/houseSave';
+import { addLoot, earnedStamps, lootFor, stampBalance, type Loot } from '../cat/materials';
 /**
  * Game flow store. Holds the *committed* engine state and a separate HUD view that is
  * advanced by the presenter as it plays events, so goals never fill before the board
@@ -32,7 +33,7 @@ import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
 
 import type { Loadout } from '../cat/catalog';
-import { COINS_PER_MOVE, commitLook, purchase, type WardrobeSave } from '../cat/wardrobeSave';
+import { commitLook, purchase, winReward, type WardrobeSave, type WinReward } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
 
 export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat' | 'shop';
@@ -97,10 +98,20 @@ export interface GameStore {
   setSettings(patch: Partial<Pick<SaveData, 'soundEnabled' | 'musicEnabled' | 'reducedMotion' | 'graphicsQuality' | 'haptics' | 'parallax'>>): void;
   /** Stars earned by the last win (display only). */
   lastStars: 1 | 2 | 3 | null;
+  /** Coins credited by the last win (display only). */
+  lastReward: WinReward | null;
+  /** Package opened by the last win (D83): materials, rush stamp and newly earned postage stamps. */
+  lastLoot: { loot: Loot; stamps: number; construction: Construction | null } | null;
+  /** Set by the result screen's 回小屋擴建 so the cat room opens straight on the house overview. */
+  houseIntent: 'overview' | null;
+  openHouseOverview(): void;
+  takeHouseIntent(): boolean;
   toggleSettings(open?: boolean): void;
   buyCatItem(id: string): boolean;
   enterRoom(id: RoomId): boolean;
   expandHouse(level: number): boolean;
+  /** Unveil a stage whose construction is complete. */
+  finishConstruction(): boolean;
   buyHouseItem(id: string): boolean;
   placeHouseItem(id: string): boolean;
   saveHouseLayout(layout: FurnitureInstance[]): boolean;
@@ -135,6 +146,8 @@ export const useGame = create<GameStore>((set, get) => {
       combo: null,
       engineError: null,
       lastStars: null,
+      lastReward: null,
+      lastLoot: null,
       save,
       showSettings: false,
       selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
@@ -166,6 +179,9 @@ export const useGame = create<GameStore>((set, get) => {
   selected: { r: 3, c: 2 },
   engineError: null,
   lastStars: null,
+  lastReward: null,
+  lastLoot: null,
+  houseIntent: null,
   save: initialSave,
   showSettings: false,
 
@@ -252,18 +268,28 @@ export const useGame = create<GameStore>((set, get) => {
     let nextSave = save;
     const daily = get().dailyDate;
     let lastStars: 1 | 2 | 3 | null = null;
+    let lastReward: WinReward | null = null;
+    let lastLoot: { loot: Loot; stamps: number; construction: Construction | null } | null = null;
     if (game.status === 'won' && game.levelId !== visualTestLevel.id) {
       lastStars = starsFor(game.moveLimit, game.remainingMoves);
       const key = starKey(game.levelId, daily);
       const best = Math.max(save.stars[key] ?? 0, lastStars) as 1 | 2 | 3;
-      nextSave = { ...save, stars: { ...save.stars, [key]: best }, wardrobe: {
-        ...save.wardrobe, coins: Math.min(Number.MAX_SAFE_INTEGER, save.wardrobe.coins + game.remainingMoves * COINS_PER_MOVE),
+      const firstClear = daily ? !save.dailyDone.includes(daily) : !save.completedLevelIds.includes(game.levelId);
+      lastReward = winReward(firstClear, game.remainingMoves);
+      // Materials come from the engine's committed totals (sum of MATCH_REMOVED colours), never recomputed here.
+      const loot = lootFor(game.progress.collected, game.maxCombo);
+      let progression = addLoot(save.progression, loot);
+      if (daily && firstClear) progression = { ...progression, dailyStamps: progression.dailyStamps + 1 };
+      const house = advanceConstruction(save.house);
+      nextSave = { ...save, house, progression, stars: { ...save.stars, [key]: best }, wardrobe: {
+        ...save.wardrobe, coins: Math.min(Number.MAX_SAFE_INTEGER, save.wardrobe.coins + lastReward.total),
       } };
       if (daily) {
         if (!save.dailyDone.includes(daily)) nextSave.dailyDone = [...save.dailyDone, daily].slice(-60);
       } else if (!save.completedLevelIds.includes(game.levelId)) {
         nextSave.completedLevelIds = [...save.completedLevelIds, game.levelId].sort((a, b) => a - b);
       }
+      lastLoot = { loot, stamps: earnedStamps(nextSave) - earnedStamps(save), construction: house.construction };
       writeSave(nextSave);
     }
     set({
@@ -272,7 +298,19 @@ export const useGame = create<GameStore>((set, get) => {
       phase: game.status === 'won' || game.status === 'lost' ? 'result' : 'idle',
       save: nextSave,
       lastStars,
+      lastReward,
+      lastLoot,
     });
+  },
+
+  openHouseOverview() {
+    get().goto('cat');
+    set({ houseIntent: 'overview' });
+  },
+  takeHouseIntent() {
+    const open = get().houseIntent === 'overview';
+    if (open) set({ houseIntent: null });
+    return open;
   },
 
   setSettings(patch) {
@@ -302,9 +340,18 @@ export const useGame = create<GameStore>((set, get) => {
   },
   expandHouse(level) {
     const current = get().save;
-    const changes = expandHouse(current.house, current.wardrobe, current.completedLevelIds, level);
+    const changes = expandHouse(current.house, current.wardrobe, current.progression, stampBalance(current), current.completedLevelIds, level);
     if (!changes) return false;
     const save = { ...current, ...changes };
+    writeSave(save);
+    set({ save });
+    return true;
+  },
+  finishConstruction() {
+    const current = get().save;
+    const house = finishConstruction(current.house);
+    if (!house) return false;
+    const save = { ...current, house };
     writeSave(save);
     set({ save });
     return true;

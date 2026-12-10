@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { hasWebGL } from '../render3d/webgl';
 import { useGame } from '../state/gameStore';
 import { CHARACTER, cleanLook, DEFAULT_LOOK, ITEMS, ITEMS_BY_ID, SLOT_LABELS, type Item, type Slot, type Loadout } from '../cat/catalog';
@@ -18,13 +18,19 @@ import '../../styles/cat.css';
 
 const CatPreview = lazy(() => import('../cat/CatPreview'));
 type Mode = 'life' | 'decorate' | 'wardrobe' | 'shop';
-const MODES: { id: Mode; name: string; icon: IconName }[] = [
-  { id: 'shop', name: '森林百貨', icon: 'parcel' },
-  { id: 'life', name: '生活模式', icon: 'paw' },
-  { id: 'decorate', name: '布置模式', icon: 'home' },
-  { id: 'wardrobe', name: '換裝模式', icon: 'bookmark' },
+/** GAME_LOOP_REDESIGN §6: two places instead of four sibling modes. Editing and the wardrobe live inside them. */
+type Place = 'house' | 'shop';
+const placeOf = (mode: Mode): Place => mode === 'life' || mode === 'decorate' ? 'house' : 'shop';
+const PLACES: { id: Place; mode: Mode; name: string; art: string }[] = [
+  { id: 'house', mode: 'life', name: '貓咪小屋', art: 'cat-house' },
+  { id: 'shop', mode: 'shop', name: '森林百貨', art: 'shop' },
 ];
-const MODE_ART: Partial<Record<Mode, string>> = { shop: 'shop', decorate: 'decorate', wardrobe: 'wardrobe' };
+const SHOP_TABS: { mode: Mode; name: string; icon: IconName }[] = [
+  { mode: 'shop', name: '購買', icon: 'parcel' },
+  { mode: 'wardrobe', name: '衣櫃', icon: 'bookmark' },
+];
+const TITLES: Record<Mode, string> = { life: '貓咪小屋', decorate: '編輯小屋', shop: '森林百貨商店', wardrobe: '我的衣櫃' };
+const PANEL_NAMES: Record<Mode, string> = { life: '', decorate: '家具倉庫', shop: '商品目錄', wardrobe: '我的衣櫃' };
 const CATEGORY_ART: Partial<Record<ShopCategory, string>> = {
   clothes: '/art/cat/collection/navy-sailor.png',
   headwear: '/art/cat/courier-cap.png',
@@ -137,7 +143,9 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const [previewError, setPreviewError] = useState(false);
   const [sheet, setSheet] = useState(true);
   const [showGrid, setShowGrid] = useState(true);
-  const [overview, setOverview] = useState(false);
+  // The result screen's 回小屋擴建 lands here with the overview already open (read, then cleared once mounted).
+  const [overview, setOverview] = useState(() => useGame.getState().houseIntent === 'overview');
+  useEffect(() => { useGame.getState().takeHouseIntent(); }, []);
   const toolbar = useRef<HTMLDivElement>(null);
   const width = roomWidth(house.level, house.activeRoom);
   const inventory = availableRoomInventory(house);
@@ -269,19 +277,21 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const panelStatus = previewError ? '裝備預覽載入失敗，請重新試穿。' :
     notice || (showProductDetail ? '' : detail) || (fitting && unowned ? '購入試穿中的商品後即可儲存。' : '');
 
-  return <main className="screen cat-room" data-mode={mode} data-sheet={sheet} data-photo={photo}>
+  const place = placeOf(mode);
+
+  return <main className="screen cat-room" data-mode={mode} data-place={place} data-sheet={sheet} data-photo={photo}>
     <header className="cat-top">
       <PostalIconButton icon="back" label="返回首頁" onClick={() => { if (leaveAllowed()) goThroughCabinDoor('home'); }} />
       <div className="cat-heading">
-        <RoomArt name={mode === 'shop' ? 'shop' : 'cat-house'} size={56} />
+        <RoomArt name={place === 'shop' ? 'shop' : mode === 'decorate' ? 'decorate' : 'cat-house'} size={44} />
         <div>
           <span>MEOW EXPRESS 轉轉物流局</span>
-          <h1>{mode === 'shop' ? '森林百貨商店' : mode === 'decorate' ? '自由布置模式' : '貓咪小屋'}</h1>
+          <h1>{TITLES[mode]}</h1>
         </div>
       </div>
-      <nav className="cat-tabs" aria-label="小屋模式">
-        {MODES.map(tab => <button type="button" key={tab.id} aria-pressed={mode === tab.id} onClick={() => changeMode(tab.id)}>
-          {MODE_ART[tab.id] ? <RoomArt name={MODE_ART[tab.id]!} /> : <Icon name={tab.icon} size={19} />}{tab.name}
+      <nav className="cat-tabs" aria-label="地點">
+        {PLACES.map(tab => <button type="button" key={tab.id} data-place={tab.id} aria-pressed={place === tab.id} onClick={() => changeMode(tab.mode)}>
+          <RoomArt name={tab.art} />{tab.name}
         </button>)}
       </nav>
       <div className="cat-wallet" aria-label={`${wardrobe.coins} 金幣`}><Price value={wardrobe.coins} /></div>
@@ -331,12 +341,13 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
               <button onClick={editor.cancel} aria-label="取消擺放">×</button>
               <button onClick={editor.confirm} disabled={!!editor.invalid} aria-label="確認擺放" className="cat-primary"><Icon name="check"/></button>
             </div>}
-            <div className="house-history">
-              <button aria-pressed={showGrid} onClick={() => setShowGrid(!showGrid)}>格線</button>
-              <button disabled={!editor.canUndo} onClick={editor.undo}>復原</button>
-              <button disabled={!editor.canRedo} onClick={editor.redo}>重做</button>
-              {editor.dirty && <button onClick={editor.reset}>捨棄變更</button>}
-              <button disabled={!editor.dirty || !!editor.candidate} className="cat-primary" onClick={editor.save}>儲存配置</button>
+            <div className="house-history" role="toolbar" aria-label="編輯工具">
+              <button aria-pressed={showGrid} onClick={() => setShowGrid(!showGrid)}><Icon name="map" size={18} /><span>格線</span></button>
+              <button disabled={!editor.canUndo} onClick={editor.undo}><Icon name="undo" size={18} /><span>復原</span></button>
+              <button disabled={!editor.canRedo} onClick={editor.redo}><Icon name="undo" size={18} className="kit-icon cat-redo" /><span>重做</span></button>
+              {editor.dirty && <button onClick={editor.reset}><Icon name="retry" size={18} /><span>捨棄變更</span></button>}
+              <button disabled={!editor.dirty || !!editor.candidate} className="cat-primary" onClick={editor.save}><Icon name="bookmark" size={18} /><span>儲存配置</span></button>
+              <button className="house-done" onClick={() => changeMode('life')}><Icon name="check" size={18} /><span>完成編輯</span></button>
             </div>
           </>}
         </div>
@@ -355,19 +366,33 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             })}
           </div>
           {dining && house.supplies > 0 && <button type="button" className="cat-biscuit" disabled={!show3d} onClick={() => interact(dining, true)}>餵食餅乾 · {house.supplies}</button>}
+          <div className="cat-life-actions">
+            <button type="button" onClick={() => changeMode('decorate')}><RoomArt name="decorate" size={24} />編輯小屋</button>
+            <button type="button" onClick={() => changeMode('wardrobe')}><RoomArt name="wardrobe" size={24} />換裝</button>
+          </div>
         </div>}
         {debugEnabled && mode === 'life' && <details className="cat-debug"><summary>Developer Debug Panel</summary>
           {ACTIVITIES.map(([kind, title]) => <button type="button" key={kind} onClick={() => setRequest({ debug: kind })}>{title}</button>)}
         </details>}
       </div>
 
-      {mode !== 'life' && <section className="cat-panel" aria-label={MODES.find(tab => tab.id === mode)?.name}>
+      {mode !== 'life' && <section className="cat-panel" aria-label={PANEL_NAMES[mode]}>
         <button type="button" className="cat-sheet-handle" aria-expanded={sheet} aria-controls="cat-panel-inner" onClick={() => setSheet(value => !value)}>
-          {mode === 'shop' ? '商品目錄' : mode === 'wardrobe' ? '我的衣櫃' : '家具目錄'}
+          {PANEL_NAMES[mode]}
         </button>
         <div className="cat-panel-inner" id="cat-panel-inner">
           <div className="cat-catalog-heading">
-            <h2><Icon name={mode === 'shop' ? 'parcel' : mode === 'decorate' ? 'home' : 'bookmark'} />{mode === 'shop' ? '商品目錄' : mode === 'wardrobe' ? '我的衣櫃' : '家具目錄'}</h2>
+            <div className="cat-catalog-title">
+              <h2><Icon name={mode === 'shop' ? 'parcel' : mode === 'decorate' ? 'home' : 'bookmark'} />{PANEL_NAMES[mode]}</h2>
+              {place === 'shop' && <>
+                <span className="cat-airmail" aria-hidden />
+                <nav className="cat-shop-tabs" aria-label="百貨分頁">
+                  {SHOP_TABS.map(tab => <button type="button" key={tab.mode} aria-pressed={mode === tab.mode} onClick={() => changeMode(tab.mode)}>
+                    <Icon name={tab.icon} size={17} />{tab.name}
+                  </button>)}
+                </nav>
+              </>}
+            </div>
             {mode === 'shop' && <nav className="cat-filters" aria-label="商品分類">
               <button type="button" aria-pressed={category === 'all'} onClick={() => setCategory('all')}><Icon name="paw" size={22} />全部</button>
               {(Object.entries(SHOP_CATEGORIES) as [ShopCategory, string][]).map(([id, label]) =>
@@ -479,13 +504,13 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             }}>立即裝備{purchased.name}</button>}
             {mode === 'shop' && furnishing && 'slot' in furnishing && isHouseOwned(furnishing, house, wardrobe) && <div className="cat-actions">
               {furnishing.kind === 'furniture' && <button type="button" onClick={() => {
-                setNotice('家具已在倉庫，可在布置模式取出。');
+                setNotice('家具已在倉庫，可在小屋的編輯中取出。');
               }}>收進倉庫</button>}
               <button type="button" className="cat-primary"
                 disabled={furnishing.kind === 'furniture' && countPlaced(house.layout, furnishing.id) >= (inventory[furnishing.id] ?? 0)}
                 onClick={() => {
                   if (placeHouseItem(furnishing.id)) setNotice(`已布置${furnishing.name}`);
-                  else setNotice('目前沒有合適位置，可到布置模式調整。');
+                  else setNotice('目前沒有合適位置，可到小屋的編輯中調整。');
                 }}>布置{furnishing.name}</button>
             </div>}
           </footer>}

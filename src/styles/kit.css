@@ -1,3 +1,11 @@
+/* jf open huninn 2.1 subset, renamed per the OFL reserved-name clause (scripts/fonts/subset_font.py). */
+@font-face {
+  font-family: 'Meow Round';
+  src: url('/fonts/meow-round.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+}
 /* =====================================================================
    MEOW EXPRESS UI kit — docs/UI_DESIGN_SYSTEM.md
    Handcrafted Retro Postal: stitched wood, perforated stamps, cream paper.
@@ -22,6 +30,8 @@
   --wood-edge: #7a5534;
 
   --kit-han: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
+  /* Display face for titles, buttons and the home board: jf open huninn subset (SIL OFL 1.1, public/fonts/OFL.txt). */
+  --kit-display: 'Meow Round', 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', system-ui, sans-serif;
   --kit-latin: 'Arial Rounded MT Bold', 'Nunito', 'Varela Round', 'Trebuchet MS', system-ui, sans-serif;
   --kit-num: 'Arial Rounded MT Bold', 'Nunito', 'SF Pro Rounded', system-ui, sans-serif;
 
@@ -235,4 +245,10 @@ html { font-synthesis-weight: none; font-synthesis: none; }
 @media (prefers-reduced-motion: reduce) {
   .kit-modal { animation: none; }
   .kit-progress-fill { transition: none; }
+}
+
+/* Display face (v2.7): rounded titles and buttons; body text stays on --kit-han. */
+.kit-primary-label, .kit-secondary-label, .kit-ribbon h2, .kit-modal-btn, .menu-tagline, .menu-progress-text b,
+.cat-top h1, .cat-tabs button, .house-overview h2, .home-place-label, .commission-board h2, .commission-title {
+  font-family: var(--kit-display);
 }

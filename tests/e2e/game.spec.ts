@@ -276,3 +276,26 @@ async function swipeAt2d(page: Page, r: number, dx: number) {
     { p, dx },
   );
 }
+
+test('D83 package opening: a win stamps materials in and can send the player to expand the house', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('parcel-pop-express.save', JSON.stringify({
+    schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true, lastLevelId: 1, completedLevelIds: [2, 3, 4, 5, 6, 7, 8, 9, 10],
+    stars: { 2: 3, 3: 3 }, wardrobe: { coins: 400 }, progression: { materials: { brick: 4, glass: 4, wood: 4, lamp: 6 } },
+  })));
+  await page.goto('/?e2e=1');
+  await page.getByTestId('continue').click();
+  await expect.poll(() => page.evaluate(() => !!(window as any).__ppe?.rows())).toBe(true);
+  const lv1 = await page.evaluate(() => (window as any).__ppe.levels()[0]);
+  for (const m of lv1.witnessMoves as Move[]) {
+    await keyMove(page, m);
+    await waitIdle(page);
+  }
+  await expect(page.getByTestId('result-won')).toBeVisible({ timeout: 15_000 });
+  const loot = page.getByTestId('parcel-loot');
+  await expect(loot).toBeVisible();
+  await expect(loot.getByRole('list', { name: '包裹內容' }).getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByTestId('move-bonus')).toBeVisible();
+  await page.getByRole('button', { name: '回小屋擴建' }).click();
+  await expect(page.getByRole('dialog', { name: /溫馨|森林郵差的小窩/ })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole('button', { name: '確認擴建' })).toBeEnabled();
+});

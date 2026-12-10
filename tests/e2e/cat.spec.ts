@@ -41,7 +41,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await page.getByRole('button', { name: '預覽蜂蜜睡窩', exact: true }).click();
   await page.getByRole('button', { name: '購買蜂蜜睡窩，55 金幣' }).click();
   await page.getByRole('button', { name: '布置蜂蜜睡窩', exact: true }).click();
-  await page.getByRole('button', { name: '換裝模式', exact: true }).click();
+  await page.getByRole('button', { name: '衣櫃', exact: true }).click();
   await page.getByText('套裝收藏').click();
   await page.getByRole('textbox', { name: '套裝名稱' }).fill('出門配送');
   await page.getByRole('button', { name: '收藏目前造型' }).click();
@@ -49,9 +49,10 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
 
   await page.reload();
   await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
-  await page.getByRole('button', { name: '布置模式', exact: true }).click();
+  await page.getByRole('button', { name: '編輯小屋', exact: true }).click();
   await expect(page.getByRole('button', { name: '布置蜂蜜睡窩', exact: true })).toHaveAttribute('aria-pressed', 'true');
-  await page.getByRole('button', { name: '換裝模式', exact: true }).click();
+  await page.getByRole('button', { name: '完成編輯', exact: true }).click();
+  await page.getByRole('button', { name: '換裝', exact: true }).click();
   await expect(page.getByRole('button', { name: '卸下蜂蜜工作圍裙' })).toBeVisible();
   await page.getByText('套裝收藏').click();
   await expect(page.getByRole('button', { name: '出門配送', exact: true })).toBeVisible();
@@ -105,7 +106,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   await page.getByRole('button', { name: '全部', exact: true }).click();
   await capture(page, `${key}-shop`);
 
-  await page.getByRole('button', { name: '換裝模式', exact: true }).click();
+  await page.getByRole('button', { name: '衣櫃', exact: true }).click();
   await capture(page, `${key}-wardrobe`);
   if (isMobile) {
     const sheet = page.getByRole('button', { name: '我的衣櫃', exact: true });
@@ -125,7 +126,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
     await expect.poll(async () => Number(await canvas.getAttribute('data-camera-zoom'))).toBe(before);
     await cdp.detach();
     await page.setViewportSize({ width: 851, height: 393 });
-    await page.getByRole('button', { name: '生活模式' }).click();
+    await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
     await capture(page, 'mobile-landscape-cabin');
   }
   await page.getByRole('button', { name: '返回首頁' }).click();
@@ -175,7 +176,7 @@ test('the collection fits all eight items and saves a raincoat and backpack toge
   await page.getByRole('button', { name: '儲存裝備' }).click();
   const equipped = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).wardrobe.equipped, saveKey);
   await expect.poll(equipped).toEqual({ head: 'courier-cap', outfit: 'honey-raincoat', back: 'moss-backpack' });
-  await page.getByRole('button', { name: '換裝模式', exact: true }).click();
+  await page.getByRole('button', { name: '衣櫃', exact: true }).click();
   await page.getByRole('button', { name: '卸下蜂蜜雨衣', exact: true }).click();
   await page.getByRole('button', { name: '儲存裝備' }).click();
   await expect.poll(equipped).toEqual({ head: 'courier-cap', back: 'moss-backpack' });
@@ -224,7 +225,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
-  await page.getByRole('button', { name: '布置模式', exact: true }).click();
+  await page.getByRole('button', { name: '編輯小屋', exact: true }).click();
   const canvas = page.locator('.cat-view canvas');
   await expect(canvas).toHaveAttribute('data-editor-ready', 'true', { timeout: 15000 });
   const projectedBed = 'data-target-starter-bed';
@@ -244,14 +245,14 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
     position: [-1.25, -1.5], turn: 1,
   });
 
-  await page.getByRole('button', { name: '生活模式', exact: true }).click();
+  await page.getByRole('button', { name: '完成編輯', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-editor-ready', 'false');
   await page.getByRole('button', { name: '前往睡窩', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-cat-clip', 'SleepLoop', { timeout: 18_000 });
   const [catX, catZ] = (await canvas.getAttribute('data-cat-position'))!.split(',').map(Number);
   expect(catX).toBeCloseTo(-.05, 2);
   expect(catZ).toBeCloseTo(-1.5, 2);
-  await page.getByRole('button', { name: '布置模式', exact: true }).click();
+  await page.getByRole('button', { name: '編輯小屋', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-editor-ready', 'true');
   const moved = await canvasPoint(canvas, projectedBed);
   const entry = await canvasPoint(canvas, 'data-grid-entry');
@@ -293,7 +294,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
     expect((await photo).suggestedFilename()).toBe('meow-express-cat-house.png');
   }
   await page.getByRole('button', { name: '退出拍照' }).click();
-  await expect(page.getByRole('button', { name: '生活模式', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: '貓咪小屋', exact: true })).toBeVisible();
   expect(errors).toEqual([]);
 });
 

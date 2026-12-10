@@ -3,6 +3,8 @@ import { visualTestLevel } from '../../src/game/data/visualTest';
 import { useGame } from '../../src/game/state/gameStore';
 import { getLevel, LEVELS } from '../../src/game/data/levels';
 import { applyMove, createGameState, type Move } from '../../src/game/engine';
+import { winReward } from '../../src/game/cat/wardrobeSave';
+import { defaultProgression, lootFor } from '../../src/game/cat/materials';
 
 const L1 = getLevel(1)!;
 const witness = L1.witnessMoves as Move[];
@@ -97,5 +99,63 @@ describe('game store flow', () => {
     useGame.getState().startLevel(LEVELS[LEVELS.length - 1]!.id);
     useGame.getState().nextLevel();
     expect(useGame.getState().screen).toBe('select');
+  });
+
+  it('D84 pays a first-clear bonus once, then the lower replay rate', () => {
+    const base = useGame.getState().save;
+    useGame.setState({ save: { ...base, completedLevelIds: base.completedLevelIds.filter((id) => id !== 1), wardrobe: { ...base.wardrobe, coins: 0 } } });
+    useGame.getState().startLevel(1);
+    for (const m of witness) play(m);
+    const first = useGame.getState();
+    const left = first.game!.remainingMoves;
+    expect(first.lastReward).toEqual(winReward(true, left));
+    expect(first.lastReward!.total).toBe(30 + left * 10);
+    expect(first.save.wardrobe.coins).toBe(30 + left * 10);
+
+    useGame.getState().restart();
+    for (const m of witness) play(m);
+    const replay = useGame.getState();
+    expect(replay.lastReward).toEqual(winReward(false, left));
+    expect(replay.save.wardrobe.coins).toBe(30 + left * 10 + left * 5);
+  });
+
+  it('D83 a win opens a package: materials every time, stamps only for new stars', () => {
+    const base = useGame.getState().save;
+    const stars = { ...base.stars };
+    delete stars['1'];
+    useGame.setState({ save: { ...base, stars, completedLevelIds: base.completedLevelIds.filter((id) => id !== 1), progression: defaultProgression() } });
+    useGame.getState().startLevel(1);
+    for (const m of witness) play(m);
+    const first = useGame.getState();
+    const expected = lootFor(first.game!.progress.collected, first.game!.maxCombo);
+    expect(first.lastLoot).toEqual({ loot: expected, stamps: first.lastStars, construction: null });
+    expect(first.save.progression.materials).toEqual(expected.materials);
+
+    useGame.getState().restart();
+    for (const m of witness) play(m);
+    const replay = useGame.getState();
+    expect(replay.lastLoot).toEqual({ loot: expected, stamps: 0, construction: null });
+    expect(replay.save.progression.materials.brick).toBe(expected.materials.brick * 2);
+  });
+
+  it('the result screen can send the player straight to the house overview', () => {
+    useGame.getState().openHouseOverview();
+    expect(useGame.getState().screen).toBe('cat');
+    expect(useGame.getState().takeHouseIntent()).toBe(true);
+    expect(useGame.getState().takeHouseIntent()).toBe(false);
+  });
+
+  it('D86 every delivered level moves the house construction one step', () => {
+    const base = useGame.getState().save;
+    useGame.setState({ save: { ...base, house: { ...base.house, level: 1, construction: { level: 2, remaining: 2, total: 2 } } } });
+    useGame.getState().startLevel(1);
+    for (const m of witness) play(m);
+    expect(useGame.getState().save.house.construction).toEqual({ level: 2, remaining: 1, total: 2 });
+    expect(useGame.getState().lastLoot?.construction).toEqual({ level: 2, remaining: 1, total: 2 });
+    expect(useGame.getState().finishConstruction()).toBe(false);
+    useGame.getState().restart();
+    for (const m of witness) play(m);
+    expect(useGame.getState().finishConstruction()).toBe(true);
+    expect(useGame.getState().save.house).toMatchObject({ level: 2, construction: null });
   });
 });

@@ -1,5 +1,6 @@
 import { defaultHouse, sanitizeHouse, type HouseSave } from '../game/cat/houseSave';
 import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/cat/wardrobeSave';
+import { defaultProgression, sanitizeProgression, type Progression } from '../game/cat/materials';
 
 /** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
@@ -10,6 +11,8 @@ export interface SaveData {
   schemaVersion: 1;
   wardrobe: WardrobeSave;
   house: HouseSave;
+  /** v2.6 (D83): materials, rush stamps and spent postage stamps. Missing in older saves → empty. */
+  progression: Progression;
   completedLevelIds: number[];
   lastLevelId: number;
   soundEnabled: boolean;
@@ -56,6 +59,7 @@ export function defaultSave(): SaveData {
     schemaVersion: 1,
     wardrobe: defaultWardrobe(),
     house: defaultHouse(),
+    progression: defaultProgression(),
     completedLevelIds: [],
     lastLevelId: 1,
     soundEnabled: true,
@@ -86,10 +90,12 @@ export function sanitize(raw: unknown): SaveData {
   if (typeof raw !== 'object' || raw === null) return d;
   const o = raw as Record<string, unknown>;
   if (o.schemaVersion !== 1) return d;
+  const dailyDone = Array.isArray(o.dailyDone) ? o.dailyDone.filter((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-60) : [];
   return {
     schemaVersion: 1,
     wardrobe: sanitizeWardrobe(o.wardrobe),
     house: sanitizeHouse(o.house),
+    progression: sanitizeProgression(o.progression, dailyDone.length),
     completedLevelIds: Array.isArray(o.completedLevelIds)
       ? [...new Set(o.completedLevelIds.filter((n): n is number => Number.isInteger(n) && (n as number) >= 1 && (n as number) <= MAX_LEVEL_ID).map(migrateId))]
       : d.completedLevelIds,
@@ -97,7 +103,7 @@ export function sanitize(raw: unknown): SaveData {
     soundEnabled: typeof o.soundEnabled === 'boolean' ? o.soundEnabled : d.soundEnabled,
     reducedMotion: typeof o.reducedMotion === 'boolean' ? o.reducedMotion : d.reducedMotion,
     graphicsQuality: o.graphicsQuality === 'low' || o.graphicsQuality === 'medium' || o.graphicsQuality === 'high' || o.graphicsQuality === '2d' ? o.graphicsQuality : d.graphicsQuality,
-    dailyDone: Array.isArray(o.dailyDone) ? o.dailyDone.filter((x): x is string => typeof x === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(x)).slice(-60) : [],
+    dailyDone,
     stars: sanitizeStars(o.stars),
     haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
     parallax: typeof o.parallax === 'boolean' ? o.parallax : d.parallax,

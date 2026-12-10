@@ -6,7 +6,7 @@
 
 - 色票：見 `docs/ART_DIRECTION.md` §2，CSS 變數 `--postal-forest`、`--warm-cream`、`--postal-red`、`--vintage-blue`、`--honey-gold`、`--dark-cocoa`、`--sage-green`、`--kraft-paper`（另有 `-dk`/`-lt` 明暗階）。
 - 紋理：`--paper-grain`（SVG feTurbulence 紙纖維，內嵌 data URI，無圖檔）、`--wood-grain`（木紋）、`--airmail`（航空郵件紅藍斜紋）。
-- 字體：`--kit-han`、`--kit-latin`、`--kit-num`。
+- 字體：`--kit-han`、`--kit-latin`、`--kit-num`；`--kit-display`（Meow Round＝jf open 粉圓子集，標題／按鈕／首頁看板，D93）。新增介面文字後執行 `scripts/fonts/subset_font.py` 重產子集，缺字會退回 `--kit-han`。
 
 ## 元件清單與狀態
 
@@ -32,6 +32,9 @@
 | GameModal | `.kit-modal` + `.kit-ribbon` | 牛皮紙面板 + 緞帶標題 | 完成 |
 | VictoryPanel / DefeatPanel | `ui/ResultModal.tsx` | 緞帶、郵戳、配送單列表、星級、按鈕 | 完成 |
 | DailyOrderPanel | — | 每日訂單明細面板 | **未做**（現由主選單列 + 日曆承擔） |
+| HomePlace（首頁徽章） | `ui/HomeScreen.tsx` `.home-place` | 貓咪小屋／森林百貨圓形彩繪徽章＋名牌、可處理時紅點 | 完成（D92） |
+| CommissionBoard（委託板） | `ui/CommissionBoard.tsx` `.commission-board` | 首頁三張委託票券（主線／小屋／每日），可收合 | 完成（D91） |
+| ParcelLoot（包裹開箱） | `ui/ResultModal.tsx` `.parcel-loot` | 結算材料、加急章、郵票、擴建或施工進度 | 完成（D83/D90） |
 | DeliveryMapNode | `screens.css` `.select .node` | 圓形木徽章；完成綠、目前金、未解奶油 | 完成（CSS 版；母版中的 3D 小島節點未做） |
 
 ## 規則
@@ -44,5 +47,5 @@
 ## 待補資產需求
 
 - 正式 Logo 向量檔（目前為程式 SVG 重繪，字體依系統可用字型而略有差異）。
-- 品牌圓體中文字型授權（候選：jf 粉圓 / 源泉圓體）。目前不外連字型。
+- ~~品牌圓體中文字型~~：已採用 jf open 粉圓子集（D93），自行託管，不外連。
 - Tooltip、DailyOrderPanel、郵票收藏、公告、遊戲說明面板。

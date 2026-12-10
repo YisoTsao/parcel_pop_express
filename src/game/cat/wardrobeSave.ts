@@ -1,7 +1,26 @@
 import { cleanLook, DEFAULT_LOOK, ITEMS_BY_ID, STARTER_ITEMS, type Loadout } from './catalog';
 
 export const COINS_PER_MOVE = 10;
+/** D84: replays still pay, but less than pushing ahead. */
+export const REPLAY_COINS_PER_MOVE = 5;
+export const FIRST_CLEAR_BONUS = 30;
 export const MAX_COLLECTION = 12;
+
+export interface WinReward {
+  firstClear: boolean;
+  base: number;
+  perMove: number;
+  moves: number;
+  total: number;
+}
+
+/** Coins for a win (D84): first clear `30 + moves × 10`, replay `moves × 5`. */
+export function winReward(firstClear: boolean, remainingMoves: number): WinReward {
+  const moves = Math.max(0, Math.floor(remainingMoves));
+  const base = firstClear ? FIRST_CLEAR_BONUS : 0;
+  const perMove = firstClear ? COINS_PER_MOVE : REPLAY_COINS_PER_MOVE;
+  return { firstClear, base, perMove, moves, total: base + moves * perMove };
+}
 export const MAX_LOOK_NAME = 20;
 
 export interface SavedLook {

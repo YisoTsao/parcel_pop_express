@@ -1,6 +1,6 @@
-import { HouseSilhouette } from './HouseOverview';
+import { CommissionBoard } from './CommissionBoard';
+import { expansionStatus } from '../cat/houseSave';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
-import { Icon } from './kit/Icons';
 import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { localDateKey } from '../levelgen';
@@ -12,7 +12,10 @@ import { GameLogo, PostalIconButton, PrimaryGameButton, ProgressBar, SecondaryGa
  * actions, over the live 3D post-office diorama (render3d/HomeDiorama).
  */
 export function HomeScreen() {
-  const houseLevel = useGame(s => s.save.house.level);
+  const houseReady = useGame(s => {
+    const build = s.save.house.construction;
+    return build ? build.remaining === 0 : !!expansionStatus(s.save)?.ready;
+  });
   const last = useGame((s) => s.save.lastLevelId);
   const done = useGame((s) => s.save.completedLevelIds.length);
   const dailyDone = useGame((s) => s.save.dailyDone);
@@ -24,10 +27,20 @@ export function HomeScreen() {
   return (
     <div className="screen menu">
       <PostalIconButton icon="gear" label="設定" className="menu-settings" onClick={() => toggleSettings(true)} />
-      <nav className="menu-forest-links" aria-label="森林小鎮">
-        <button type="button" onClick={() => goThroughCabinDoor('cat')}><HouseSilhouette level={houseLevel}/>貓咪小屋</button>
-        <button type="button" onClick={() => goThroughCabinDoor('shop')}><Icon name="parcel" />森林百貨</button>
-      </nav>
+      <div className="home-side">
+        <nav className="home-places" aria-label="森林小鎮">
+          <button type="button" className="home-place" onClick={() => goThroughCabinDoor('cat')}>
+            <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/cat-house.webp" alt="" width="46" height="46" /></span>
+            <span className="home-place-label">貓咪小屋</span>
+            {houseReady && <span className="home-place-badge" aria-hidden>!</span>}
+          </button>
+          <button type="button" className="home-place" onClick={() => goThroughCabinDoor('shop')}>
+            <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/shop.webp" alt="" width="46" height="46" /></span>
+            <span className="home-place-label">森林百貨</span>
+          </button>
+        </nav>
+        <CommissionBoard today={today} />
+      </div>
       <section className="signboard" aria-label="轉轉物流局 主選單">
         <span className="sign-rope l" aria-hidden />
         <span className="sign-rope r" aria-hidden />

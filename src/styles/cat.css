@@ -263,7 +263,7 @@
   .cat-heading { flex: 1; }
   .cat-heading span { font-size: 9px; }
   .cat-wallet { padding: 5px 9px; min-width: 0; }
-  .cat-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 3px; }
+  .cat-tabs { order: 3; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 3px; margin: 0; padding: 3px; }
   .cat-room .cat-tabs button { min-width: 0; min-height: 38px !important; padding: 3px 2px; gap: 3px; font-size: 12px; }
   .cat-tabs svg { width: 15px; }
   .cat-room[data-mode] .cat-room-layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; gap: 6px; }
@@ -475,24 +475,15 @@
 .house-float { left: 8px; top: 40%; padding: 4px; border-radius: 12px; background: #fff6e4; box-shadow: 0 3px 9px #573d2840; }
 .house-float span { font-size: 12px; max-width: 9em; padding: 2px; }
 .cat-room .house-float button,.cat-room .house-history button,.cat-room .cat-scene-label button { padding: 4px 8px; min-height: 34px; font-size: 13px; }
-.house-overview { width: min(520px,92vw); max-height: 90dvh; overflow: auto; border: 3px solid #b88d61; border-radius: 20px; background: #fff7e8; color: #493c30; padding: clamp(12px,3vw,26px); box-shadow: 0 12px 40px #30271755; }
 .house-overview::backdrop { background: #263d39a1; }
 .house-overview header,.house-transition,.house-overview dl { display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .house-overview h2,.house-overview h3,.house-overview dd { margin:0; }
 .house-overview h2 { color:#345a42; }
-.house-cutaway { margin:20px 0 15px; display:grid; grid-template-columns:1fr 1fr; border:7px solid #926944; border-top:12px solid #42684c; border-radius:18px 18px 4px 4px; overflow:hidden; gap:4px; background:#986f4b; animation:house-arrival .4s ease-out; }
-.cat-room .house-cutaway button { border:0; border-radius:0; padding:0; overflow:hidden; background:#ead9bb; color:#493c30; box-shadow:none; font-size:14px; }
-.room-miniature { display:flex; position:relative; align-items:end; justify-content:center; height:clamp(46px,10vh,95px); background:linear-gradient(0deg,#b98c60 0 18%,transparent 18%),repeating-linear-gradient(90deg,#eedabd 0 9%,#f4e5c8 10% 20%); }
-.room-miniature i { position:absolute; top:10%; left:12%; width:23%; height:45%; border:4px solid #a98257; background:linear-gradient(125deg,#b7d9df,#e4eed1); }
-.room-miniature img { position:relative; width:29%; height:70%; object-fit:contain; }
 .house-transition { justify-content:flex-start; }
 .house-transition .house-exterior { width: min(21%,100px); height:auto; }
-.menu-forest-links .house-exterior { width:32px; height:28px; object-fit:contain; }
 .house-overview dl { flex-wrap:wrap; }
 .house-overview dt { font-size:12px; }
 .house-overview dd { font-weight:600; }
-@keyframes house-arrival { from {transform:translateY(4px);opacity:.6} to {transform:none;opacity:1} }
-@media(prefers-reduced-motion:reduce) { .house-cutaway { animation:none; } }
 .cat-scene-label button { pointer-events: auto; }
 .cat-room[data-mode=life] .cat-scene-label { padding: 2px 4px; }
 .cat-room[data-mode=decorate] .cat-catalog-heading h2 { display:none; }
@@ -514,6 +505,182 @@
 .house-key-select { position:absolute; left:6px; top:50px; z-index:6; max-height:45%; overflow:auto; }
 .house-key-select:not(:focus-within) { clip-path:inset(50%); width:1px; height:1px; }
 .house-key-select:focus-within { display:grid; background:#faf2dc; }
-.house-roof { margin:8px auto -1px; width:100%; height:clamp(25px,6vh,54px); clip-path:polygon(0 100%,16% 12%,55% 12%,66% 0%,78% 12%,88% 12%,100% 100%); background:repeating-linear-gradient(0deg,#637c52 0 6px,#506b49 7px 8px); }
-.house-roof i { display:block; margin:auto; width:16px; height:16px; border-radius:50%; border:3px solid #bfa071; background:#f8d694; }
-.house-cutaway { margin-top:0; border-top-width:5px; border-radius:2px 2px 6px 6px; }
+
+
+/* GAME_LOOP_REDESIGN §6–7: two places (小屋 / 百貨), edit toggle, one accent colour per place from the kit palette. */
+.cat-room { --place-accent: var(--postal-forest); --place-accent-dk: var(--postal-forest-dk); --place-ink: var(--warm-cream); }
+.cat-room[data-place=house] { --place-accent: var(--honey-gold); --place-accent-dk: var(--honey-gold-dk); --place-ink: var(--dark-cocoa); }
+.cat-room[data-place=shop] { --place-accent: var(--vintage-blue); --place-accent-dk: var(--vintage-blue-dk); --place-ink: var(--warm-cream); }
+.cat-room[data-mode=decorate] { --place-accent: var(--sage-green); --place-accent-dk: #5f7552; --place-ink: var(--dark-cocoa); }
+.cat-room .cat-tabs button[aria-pressed=true], .cat-room .cat-shop-tabs button[aria-pressed=true] {
+  background: var(--paper-grain), linear-gradient(color-mix(in srgb, var(--place-accent) 78%, #fff8e6), var(--place-accent));
+  color: var(--place-ink);
+  border-color: var(--place-accent-dk);
+  box-shadow: inset 0 0 0 2px #fff4d060, 0 3px var(--place-accent-dk);
+}
+.cat-room .cat-window { border-color: color-mix(in srgb, var(--place-accent) 60%, #e5c89b); }
+/* Edit = model maker's workshop (§7.6): warm kraft wall behind the workbench. */
+.cat-room[data-mode=decorate] .cat-window {
+  background: radial-gradient(ellipse at 50% 30%, #f6e9cf, transparent 70%), linear-gradient(#e9d6b3, #cdb08a);
+}
+.cat-life-actions { display: flex; gap: 6px; }
+.cat-room .cat-life-actions button { display: inline-flex; align-items: center; justify-content: center; gap: 5px; white-space: nowrap; }
+.cat-room .house-history .house-done { display: inline-flex; align-items: center; gap: 4px; }
+.cat-catalog-title { display: flex; align-items: center; gap: 10px; padding-right: 10px; }
+.cat-catalog-title h2 { flex: none; }
+.cat-airmail { flex: 1; min-width: 16px; height: 7px; margin-top: 8px; border-radius: 4px; background: var(--cat-airmail); opacity: .8; }
+.cat-shop-tabs { display: flex; gap: 4px; margin-top: 8px; }
+.cat-room .cat-shop-tabs button { display: inline-flex; align-items: center; gap: 4px; min-height: 36px; padding-inline: 12px; }
+.cat-room[data-place=shop] .cat-catalog-heading { background: none; }
+.cat-room[data-mode=decorate] .cat-panel {
+  border-color: var(--sage-green);
+  background:
+    linear-gradient(#91a78326 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(90deg, #91a78326 1px, transparent 1px) 0 0 / 18px 18px,
+    linear-gradient(155deg, #f7f8ee, #edf0e0);
+}
+.cat-room[data-mode=decorate] .cat-sheet-handle { background: #5f7552; }
+@media (max-height: 580px) and (min-aspect-ratio: 1/1) {
+  .cat-life-actions { flex-direction: column; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .cat-airmail { display: none; }
+  .cat-catalog-title { justify-content: flex-end; padding: 5px 8px 0; }
+  .cat-shop-tabs { margin-top: 0; }
+  .cat-room .cat-shop-tabs button { min-height: 32px; font-size: 12px; }
+  .cat-life-actions { justify-content: center; }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* keep the 購買／衣櫃 tabs clear of the corner sprig on the shop panel */
+  .cat-room[data-place=shop] .cat-catalog-title { padding-right: 54px; }
+}
+/* Edit tool tray (§7.6): a wooden tray at the bottom of the workbench. */
+.cat-room .house-history {
+  /* left/right + fit-content centres the tray without halving its available width */
+  left: 8px;
+  right: 8px;
+  bottom: 8px;
+  width: fit-content;
+  margin-inline: auto;
+  padding: 6px 7px;
+  gap: 5px;
+  border: 1px solid #7d5532;
+  border-radius: 14px;
+  background: var(--wood-grain), linear-gradient(#b98552, #93643b);
+  box-shadow: inset 0 2px #e3b27c80, 0 4px #5d3d22, 0 8px 16px #3b281740;
+}
+.cat-room .house-history button { min-height: 36px; white-space: nowrap; background: var(--paper-grain), linear-gradient(#fffaf0, #f1e2c4); }
+.cat-room .house-history button[aria-pressed=true] { background: var(--paper-grain), linear-gradient(#6f9aaa, #4d7383); color: #fff8ea; border-color: #3d5f6c; }
+.cat-room .house-history .cat-primary:not(:disabled) { background: var(--paper-grain), linear-gradient(#4a7757, #315442); }
+.cat-room .house-history .house-done { background: var(--paper-grain), linear-gradient(#f3c86d, #e4ad48); color: var(--dark-cocoa); border-color: #a8772a; }
+@media (max-aspect-ratio: 1/1) {
+  .cat-room .house-history { padding: 4px; gap: 3px; bottom: 6px; }
+  .cat-room .house-history button { min-height: 32px; padding-inline: 7px; font-size: 12px; }
+}
+
+/* House overview = homestead lot (GAME_LOOP_REDESIGN §7.7): 3D lot on the left, route stamps on the right. */
+.house-overview { width: min(1060px, 94vw); max-height: 92dvh; overflow: auto; padding: 0; border: 3px solid #b88d61; border-radius: 22px; color: #493c30;
+  background: var(--paper-grain), linear-gradient(155deg, #fff8e8, #f6e6c6); box-shadow: 0 14px 44px #30271766; }
+.house-overview-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 14px 20px 12px;
+  background: var(--cat-airmail) left bottom / 100% 6px no-repeat; }
+.house-overview-head small { font-weight: 800; color: #6b5a44; }
+.house-overview-body { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(300px, 1fr); gap: 18px; padding: 16px 20px 20px; }
+.house-lot { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.house-lot-view { position: relative; aspect-ratio: 4 / 3.3; display: grid; place-items: center; overflow: hidden; border: 2px solid #dcc59b; border-radius: 18px;
+  background: radial-gradient(ellipse at 50% 40%, #f7f9f0, transparent 68%), linear-gradient(#cfe5ee, #eaeedb 72%, #dfe5c6); box-shadow: inset 0 0 0 3px #fff8e6; }
+.house-lot-view canvas { cursor: grab; touch-action: none; }
+.house-lot figcaption { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; font-size: 13px; font-weight: 700; color: #6b5a44; }
+.house-key { display: inline-block; width: 16px; height: 11px; margin-right: 5px; border-radius: 3px; vertical-align: -1px; }
+.house-key.solid { background: #c58f5c; }
+.house-key.ghost { background: #9ccbe2aa; outline: 1px dashed #5d8fa8; }
+.house-key.site { background: repeating-linear-gradient(45deg, #c9a06a 0 3px, #8a5c37 3px 6px); }
+.house-key.stakes { background: #fff8ea; outline: 2px dashed var(--postal-red); outline-offset: -2px; }
+.house-plan { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.house-route { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.house-route li { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; align-items: center; gap: 9px; padding: 6px 10px;
+  border: 1px dashed #d3b98d; border-radius: 12px; background: #fffaf0; }
+.house-route-text { display: grid; min-width: 0; }
+.house-route-text strong { font-size: 14px; color: #3d4d3a; }
+.house-route-text small { font-size: 12px; color: #7a6a55; }
+.house-route em { font-style: normal; font-size: 12px; font-weight: 800; padding: 2px 8px; border-radius: 10px; background: #efe4cd; color: #6b5a44; white-space: nowrap; }
+.house-stamp { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; font-weight: 900; color: #fff8ea; background: #b9a58a;
+  outline: 2px dashed #fff8eaaa; outline-offset: -5px; }
+.house-route li[data-state=done] .house-stamp { background: var(--sage-green); }
+.house-route li[data-state=done] em { background: #dfe8d5; color: #47613c; }
+.house-route li[data-state=current] { border-style: solid; border-color: var(--honey-gold); background: #fff4d6; }
+.house-route li[data-state=current] .house-stamp { background: var(--honey-gold-dk); }
+.house-route li[data-state=current] em { background: var(--honey-gold); color: var(--dark-cocoa); }
+.house-route li[data-state=next] { border-style: solid; border-color: var(--postal-red); background: #fff0e6; }
+.house-route li[data-state=next] .house-stamp { background: var(--postal-red); }
+.house-route li[data-state=next] em { background: var(--postal-red); color: #fff8ea; }
+.house-route li[data-state=locked] { opacity: .62; }
+.house-rooms { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+.cat-room .house-rooms button { display: grid; gap: 1px; padding: 6px 4px; font-size: 14px; }
+.house-rooms small { font-size: 11px; font-weight: 700; opacity: .8; }
+.cat-room .house-rooms button[data-current=true] { outline: 3px solid var(--honey-gold); outline-offset: -2px; }
+.house-next h3 { margin: 0 0 4px; color: #345a42; }
+.house-next p { margin: 0 0 8px; font-size: 14px; }
+.house-next dl { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0 0 10px; }
+.house-next dl div { padding: 6px 9px; border-radius: 10px; background: #fffaf0; border: 1px solid #ead6b2; }
+.house-next dt { font-size: 12px; color: #7a6a55; }
+.house-next dd { margin: 0; font-weight: 800; }
+.house-next dl div[data-met=true] dd { color: #47613c; }
+.house-next dl div[data-met=false] dd { color: var(--postal-red); }
+.cat-room .house-build { width: 100%; min-height: 48px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 18px; }
+@media (max-width: 760px) {
+  .house-overview { width: 96vw; }
+  .house-overview-head { padding: 10px 12px; }
+  .house-overview-body { grid-template-columns: minmax(0, 1fr); gap: 12px; padding: 10px 12px 14px; }
+  .house-lot-view { aspect-ratio: 4 / 3; }
+  .house-route li { padding: 4px 8px; grid-template-columns: 28px minmax(0, 1fr) auto; }
+  .house-stamp { width: 26px; height: 26px; font-size: 13px; }
+}
+@media (max-height: 520px) and (min-aspect-ratio: 1/1) {
+  .house-overview-body { grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); }
+  .house-lot-view { aspect-ratio: auto; height: 62dvh; }
+  .house-route { gap: 3px; }
+  .house-route small { display: none; }
+}
+.house-materials { list-style: none; margin: 0 0 6px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 5px; }
+.house-materials li { display: flex; align-items: center; gap: 5px; padding: 3px 8px 3px 4px; border-radius: 10px; background: #fffaf0; border: 1px solid #ead6b2; font-size: 13px; font-weight: 700; }
+.house-materials li b { margin-left: auto; font-family: var(--kit-num); }
+.house-materials li[data-met=true] b { color: #47613c; }
+.house-materials li[data-met=false] b { color: var(--postal-red); }
+.house-materials .house-rush svg { color: var(--postal-red); margin: 0 3px; }
+.house-hint { margin: 0 0 8px; font-size: 12px; color: #7a6a55; }
+.house-route li[data-state=building] { border-style: solid; border-color: var(--honey-gold-dk); background: repeating-linear-gradient(135deg, #fff4d6 0 10px, #fbe8bd 10px 20px); }
+.house-route li[data-state=building] .house-stamp { background: var(--honey-gold-dk); }
+.house-route li[data-state=building] em { background: var(--honey-gold); color: var(--dark-cocoa); }
+.house-build-progress { margin: 6px 0 8px; height: 14px; }
+
+/* Edit layout v2.7 (wide screens): scene + left tool rail, full-height storage panel on the right. */
+.cat-room .house-history button > span { white-space: nowrap; }
+.cat-room .house-history button { display: inline-flex; align-items: center; gap: 4px; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 581px) {
+  .cat-room[data-mode=decorate] .cat-room-layout { grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 400px); grid-template-rows: minmax(0, 1fr); }
+  .cat-room[data-mode=decorate] .cat-panel { height: auto; min-height: 0; border-color: #b9c6a6; }
+  .cat-room[data-mode=decorate] .cat-sheet-handle { display: none; }
+  .cat-room[data-mode=decorate] .cat-catalog-heading { padding: 0; display: block; }
+  .cat-room[data-mode=decorate] .cat-catalog-title { padding-right: 10px; }
+  .cat-room[data-mode=decorate] .cat-catalog-heading h2 { display: flex; background: var(--paper-grain), linear-gradient(#6f8a5f, #536c48); border-color: #45593c; box-shadow: inset 0 0 0 2px #a9bd94, 0 3px #3d4f35; }
+  .cat-room[data-mode=decorate] .cat-filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; padding: 9px 10px 4px; overflow: visible; }
+  .cat-room[data-mode=decorate] .cat-filters button { flex-direction: column; justify-content: center; gap: 1px; min-height: 52px; padding: 3px 2px; font-size: 12px; }
+  .cat-room[data-mode=decorate] .cat-catalog-scroll { padding: 6px 10px 10px; }
+  .cat-room[data-mode=decorate] .cat-products { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-flow: row; grid-auto-columns: auto; gap: 8px; }
+  .cat-room[data-mode=decorate] .cat-product-preview img { height: 74px; }
+  .cat-room[data-mode=decorate] .cat-product-actions { min-height: 24px; }
+  .cat-room .house-history,
+  .cat-room[data-mode=decorate] .house-history {
+    left: 10px; right: auto; top: 50%; bottom: auto; width: auto; margin: 0;
+    transform: translateY(-50%);
+    flex-direction: column; align-items: stretch; padding: 7px 6px; gap: 6px;
+  }
+  .cat-room .house-history button { flex-direction: column; justify-content: center; gap: 2px; min-width: 64px; min-height: 54px; padding: 4px; font-size: 12px; }
+}
+@media not all and (min-width: 900px) and (min-aspect-ratio: 1/1) and (min-height: 581px) {
+  /* Narrow: icon-only tools (labels stay in the accessible name), the finish button keeps its text. */
+  .cat-room .house-history button:not(.house-done) { min-width: 38px; padding-inline: 8px; }
+  .cat-room .house-history button:not(.house-done) > span {
+    position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;
+  }
+}

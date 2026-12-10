@@ -1,0 +1,46 @@
+import { useState } from 'react';
+import { useGame } from '../state/gameStore';
+import { commissions, type Commission } from '../cat/commissions';
+import { Icon, type IconName } from './kit/Icons';
+
+const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard' };
+
+/** Home commission board (GAME_LOOP_REDESIGN §3): main route, house need, today's order. */
+export function CommissionBoard({ today }: { today: string }) {
+  const save = useGame(s => s.save);
+  const { startLevel, startDaily, openHouseOverview } = useGame.getState();
+  const [open, setOpen] = useState(() => {
+    try { return matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches; } catch { return true; }
+  });
+  const board = commissions(save, today);
+  const ready = board.filter(item => item.ready).length;
+  const run = (item: Commission) => {
+    if (item.action.type === 'level') startLevel(item.action.id);
+    else if (item.action.type === 'daily') startDaily(today);
+    else openHouseOverview();
+  };
+  return (
+    <section className="commission-board" data-open={open} aria-label="委託板">
+      <button type="button" className="commission-toggle" aria-expanded={open} aria-controls="commission-list" onClick={() => setOpen(value => !value)}>
+        <span className="commission-pin" aria-hidden />
+        <h2>委託板</h2>
+        {ready > 0 && <span className="commission-count" aria-label={`${ready} 件可以處理`}>{ready}</span>}
+        <Icon name="chevron" size={16} className="kit-icon commission-chevron" />
+      </button>
+      {open && <ul id="commission-list" className="commission-list">
+        {board.map(item => (
+          <li key={item.id}>
+            <button type="button" className="commission-ticket" data-kind={item.id} data-ready={item.ready} data-testid={`commission-${item.id}`} onClick={() => run(item)}>
+              <span className="commission-stamp" aria-hidden><Icon name={ICONS[item.id]} size={18} /></span>
+              <span className="commission-text">
+                <span className="commission-tag">{item.tag}</span>
+                <span className="commission-title">{item.title}</span>
+                <small>{item.detail}</small>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>}
+    </section>
+  );
+}

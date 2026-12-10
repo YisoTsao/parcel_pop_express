@@ -39,7 +39,7 @@ function WindowLight({ opacity, color }: { opacity: number; color: string }) {
 
 export function HouseLighting({ preset, studio, quality }: { preset: HouseLightPreset; studio: boolean; quality: string }) {
   const color = studio ? STUDIO : PRESETS[preset];
-  const shadowExtent = studio ? 1.8 : 6;
+  const shadowExtent = studio ? 1.8 : 7;
   const shadowSize = quality === 'high' ? 1536 : quality === 'low' ? 256 : 768;
   return <>
     <hemisphereLight color={color.sky} groundColor={color.bounce} intensity={color.ambient} />

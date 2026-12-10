@@ -2,16 +2,24 @@ import { HOUSE_STAGES, roomWidth, stageOf, type RoomId } from './houseProgressio
 import { DEFAULT_FURNITURE, HOUSE_BY_ID, type HouseProduct } from './houseCatalog';
 import { MAX_STOCK, migrateLayout, validateLayout, type FurnitureInstance } from './furniturePlacement';
 import type { WardrobeSave } from './wardrobeSave';
+import { MATERIALS, payBuild, rushNeeded, stampBalance, type BuildCost, type Material, type Progression } from './materials';
 
 export interface RoomState {
   layout: FurnitureInstance[];
   placed: typeof DEFAULT_FURNITURE;
+}
+export interface Construction {
+  level: number;
+  remaining: number;
+  total: number;
 }
 export interface HouseSave extends RoomState {
   version: 5;
   level: number;
   activeRoom: RoomId;
   otherRooms: Partial<Record<RoomId, RoomState>>;
+  /** D86: a paid stage under construction; each delivered level lowers `remaining`, then the player unveils it. */
+  construction: Construction | null;
 
   owned: string[];
   inventory: Record<string, number>;
@@ -29,7 +37,7 @@ const starterInventory = (owned: string[]) => ({
 
 export function defaultHouse(): HouseSave {
   const owned = Object.values(DEFAULT_FURNITURE);
-  return { version: 5, level: 1, activeRoom: 'living', otherRooms: {}, owned, placed: { ...DEFAULT_FURNITURE }, inventory: starterInventory(owned),
+  return { version: 5, level: 1, activeRoom: 'living', otherRooms: {}, construction: null, owned, placed: { ...DEFAULT_FURNITURE }, inventory: starterInventory(owned),
     layout: migrateLayout(DEFAULT_FURNITURE), supplies: 0, biscuitsSold: 0 };
 }
 
@@ -53,6 +61,12 @@ export function sanitizeHouse(input: unknown): HouseSave {
     }
   }
   if (raw.version === 5 && Number.isInteger(raw.level) && HOUSE_STAGES[(raw.level ?? 0) - 1]?.released) house.level = raw.level!;
+  const build = raw.construction;
+  const target = HOUSE_STAGES[house.level];
+  if (build && target?.released && build.level === house.level + 1 && build.total === target.buildDeliveries
+    && Number.isInteger(build.remaining) && build.remaining >= 0 && build.remaining <= build.total) {
+    house.construction = { level: build.level, remaining: build.remaining, total: build.total };
+  }
   const stage = stageOf(house.level);
   if (raw.activeRoom && stage.rooms.includes(raw.activeRoom)) house.activeRoom = raw.activeRoom;
   const remaining = { ...house.inventory };
@@ -120,12 +134,88 @@ export function switchRoom(house: HouseSave, id: RoomId): HouseSave | null {
   return { ...house, activeRoom: id, otherRooms, ...next };
 }
 
-export function expandHouse(house: HouseSave, wardrobe: WardrobeSave, deliveries: readonly number[], expectedLevel: number) {
+export const stageCost = (level: number): BuildCost | null => {
+  const next = HOUSE_STAGES[level];
+  return next ? { coins: next.price, stamps: next.stamps, materials: next.materials } : null;
+};
+
+const milestoneMet = (level: number, completed: readonly number[]) => {
+  const next = HOUSE_STAGES[level];
+  return !!next && (next.milestone === 0 || completed.includes(next.milestone));
+};
+
+/**
+ * Order the next stage (D86). One transaction: coins, materials (rush stamps fill gaps) and stamps
+ * are all debited, or nothing is. The builders then need `buildDeliveries` more wins.
+ */
+export function expandHouse(house: HouseSave, wardrobe: WardrobeSave, progression: Progression, stamps: number, completed: readonly number[], expectedLevel: number) {
   const next = HOUSE_STAGES[house.level];
-  if (expectedLevel !== house.level || !next?.released || new Set(deliveries).size < next.deliveries || wardrobe.coins < next.price) return null;
+  const cost = stageCost(house.level);
+  if (expectedLevel !== house.level || house.construction || !next?.released || !cost || !milestoneMet(house.level, completed) || wardrobe.coins < next.price) return null;
+  const paid = payBuild(progression, stamps, cost);
+  if (!paid) return null;
+  const construction = { level: house.level + 1, remaining: next.buildDeliveries, total: next.buildDeliveries };
+  return { house: { ...house, construction }, wardrobe: { ...wardrobe, coins: wardrobe.coins - next.price }, progression: paid };
+}
+
+/** A delivered level moves the builders one step on. */
+export function advanceConstruction(house: HouseSave): HouseSave {
+  const build = house.construction;
+  if (!build || build.remaining === 0) return house;
+  return { ...house, construction: { ...build, remaining: build.remaining - 1 } };
+}
+
+/** Unveil a finished stage: new level and empty rooms for anything it adds. */
+export function finishConstruction(house: HouseSave): HouseSave | null {
+  const build = house.construction;
+  const next = HOUSE_STAGES[house.level];
+  if (!build || build.remaining > 0 || !next || build.level !== house.level + 1) return null;
   const otherRooms = { ...house.otherRooms };
   for (const room of next.rooms) {
     if (room !== house.activeRoom && !otherRooms[room]) otherRooms[room] = { layout: [], placed: { ...DEFAULT_FURNITURE } };
   }
-  return { house: { ...house, level: house.level + 1, otherRooms }, wardrobe: { ...wardrobe, coins: wardrobe.coins - next.price } };
+  return { ...house, level: build.level, otherRooms, construction: null };
+}
+
+export interface ExpansionStatus {
+  level: number;
+  name: string;
+  cost: BuildCost;
+  /** Campaign level that must be delivered first (map milestone). */
+  milestone: { level: number; met: boolean };
+  construction: Construction | null;
+  coins: { have: number; need: number; met: boolean };
+  stamps: { have: number; need: number; met: boolean };
+  materials: Record<Material, { have: number; need: number }>;
+  rush: { have: number; need: number; met: boolean };
+  /** Material units covered (stock + usable rush) out of the total needed. */
+  materialProgress: { have: number; need: number };
+  ready: boolean;
+}
+
+/** Everything the result screen and the overview show about the next released stage; null when none is open. */
+export function expansionStatus(save: { house: HouseSave; wardrobe: WardrobeSave; progression: Progression; stars: Record<string, number>; completedLevelIds: readonly number[] }): ExpansionStatus | null {
+  const next = HOUSE_STAGES[save.house.level];
+  const cost = stageCost(save.house.level);
+  if (!next?.released || !cost) return null;
+  const stampsHave = stampBalance(save);
+  const materials = {} as Record<Material, { have: number; need: number }>;
+  for (const id of MATERIALS) materials[id] = { have: save.progression.materials[id], need: cost.materials };
+  const rushNeed = rushNeeded(save.progression, cost);
+  const covered = MATERIALS.reduce((sum, id) => sum + Math.min(cost.materials, save.progression.materials[id]), 0) + Math.min(save.progression.rush, rushNeed);
+  const status = {
+    level: save.house.level + 1,
+    name: next.name,
+    cost,
+    milestone: { level: next.milestone, met: milestoneMet(save.house.level, save.completedLevelIds) },
+    construction: save.house.construction,
+    coins: { have: save.wardrobe.coins, need: cost.coins, met: save.wardrobe.coins >= cost.coins },
+    stamps: { have: stampsHave, need: cost.stamps, met: stampsHave >= cost.stamps },
+    materials,
+    rush: { have: save.progression.rush, need: rushNeed, met: save.progression.rush >= rushNeed },
+    materialProgress: { have: covered, need: cost.materials * MATERIALS.length },
+    ready: false,
+  };
+  status.ready = !status.construction && status.milestone.met && status.coins.met && status.stamps.met && status.rush.met;
+  return status;
 }
