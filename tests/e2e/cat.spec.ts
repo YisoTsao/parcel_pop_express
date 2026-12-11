@@ -4,6 +4,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 const evidence = process.env.HOUSE_EVIDENCE_DIR;
 const saveKey = 'parcel-pop-express.save';
 test.use({ actionTimeout: 15_000 });
+// D117: the store opens after level 2 and the cat house after level 4, so every seeded save has delivered 1–4.
 
 async function capture(page: Page, name: string) {
   if (!evidence) return;
@@ -15,7 +16,7 @@ async function capture(page: Page, name: string) {
 test('shop unlocks, furniture and two-piece outfits persist with the same wallet', async ({ page }) => {
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-      schemaVersion: 1, graphicsQuality: '2d', completedLevelIds: [1], wardrobe: {
+      schemaVersion: 1, graphicsQuality: '2d', completedLevelIds: [1, 2, 3, 4], wardrobe: {
         coins: 350,
         owned: ['forest-post-shoes'],
         equipped: { head: 'courier-cap', outfit: 'post-office-apron', shoes: 'forest-post-shoes' },
@@ -26,7 +27,8 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await page.getByRole('button', { name: '森林百貨', exact: true }).click();
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: '森林郵務鞋' })).toBeVisible();
   await page.getByRole('button', { name: '配件', exact: true }).click();
-  await expect(page.getByRole('button', { name: '購買圓框眼鏡，60 金幣' })).toBeDisabled();
+  // D117: the store opens after level 2, so level-2 items (round glasses) are already on sale; the lock itself is unit-tested.
+  await expect(page.getByRole('button', { name: '購買圓框眼鏡，60 金幣' })).toBeEnabled();
   await expect(page.getByRole('button', { name: '試穿隨身郵包' })).toHaveCount(0);
   await page.getByRole('button', { name: '套裝', exact: true }).click();
   await page.getByRole('button', { name: '購買蜂蜜郵差套裝，55 金幣' }).click();
@@ -54,7 +56,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await page.getByRole('button', { name: '完成編輯', exact: true }).click();
   await page.getByRole('button', { name: '換裝', exact: true }).click();
   await expect(page.getByRole('button', { name: '卸下蜂蜜工作圍裙' })).toBeVisible();
-  await page.getByText('套裝收藏').click();
+  // D120: saved looks sit above the grid and start open once there is one
   await expect(page.getByRole('button', { name: '出門配送', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '還原預設' }).click();
   await page.getByRole('button', { name: '儲存裝備' }).click();
@@ -75,7 +77,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   const key = isMobile ? 'mobile-portrait' : 'desktop';
   await page.addInitScript(key => {
     localStorage.setItem(key, JSON.stringify({
-      schemaVersion: 1, graphicsQuality: 'medium', wardrobe: { coins: 380 },
+      schemaVersion: 1, completedLevelIds: [1, 2, 3, 4], graphicsQuality: 'medium', wardrobe: { coins: 380 },
     }));
   }, saveKey);
   const errors: string[] = [];
@@ -147,7 +149,7 @@ test('the collection fits all eight items and saves a raincoat and backpack toge
   test.setTimeout(90_000);
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-      schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true, wardrobe: { coins: 900 },
+      schemaVersion: 1, completedLevelIds: [1, 2, 3, 4], graphicsQuality: 'medium', reducedMotion: true, wardrobe: { coins: 900 },
     }));
   }, saveKey);
   const errors: string[] = [];
@@ -218,7 +220,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   test.setTimeout(120_000);
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-      schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: false, wardrobe: { coins: 250 },
+      schemaVersion: 1, completedLevelIds: [1, 2, 3, 4], graphicsQuality: 'medium', reducedMotion: false, wardrobe: { coins: 250 },
     }));
   }, saveKey);
   const errors: string[] = [];
@@ -302,7 +304,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
 
 test('V2 shop uses distinct previews for furniture, finishes and clothing', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
-    schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true,
+    schemaVersion: 1, completedLevelIds: [1, 2, 3, 4], graphicsQuality: 'medium', reducedMotion: true,
   })), saveKey);
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: '森林百貨', exact: true }).click();

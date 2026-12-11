@@ -1,5 +1,7 @@
 # UI Design System（ART_003）
 
+> 資訊量、文案、尺寸與歐美玩家取向的通用規則見 `docs/UI_ART_GUIDELINES.md`。
+
 元件庫：`src/game/ui/kit/`（React）＋ `src/styles/kit.css`（樣式與 token）。畫面組合樣式在 `src/styles/screens.css`。舊的 `src/styles/game.css` 僅保留尚未遷移的通用規則（棋盤箭頭基礎、combo、2D 備援、設定面板骨架等）。
 
 ## Token

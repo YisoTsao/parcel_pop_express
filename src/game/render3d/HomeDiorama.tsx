@@ -14,6 +14,7 @@ import { useGame } from '../state/gameStore';
 import { CAT_HEIGHT, CharacterController, GIRL_HEIGHT, GIRL_POSE, type GirlState } from './characters';
 import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, fern, flowerClump, flowerPot, handCart, lavender, loadingShed, lampPost, mailbox, mushrooms, parcel, stonePath, sunflowers, tulipPatch, wallLantern } from './kitbash';
 import { t, useLocale } from '../../shared/i18n';
+import { platformLoadingDone } from '../../shared/platform';
 
 /**
  * Main-menu diorama (ART_001 / docs/SCENE_LAYOUT.md §主選單): the forest post office GLB
@@ -103,8 +104,8 @@ function addWind(scene: THREE.Object3D, uTime: { value: number }): THREE.Materia
 }
 
 function PostOffice() {
-  const { scene } = useGLTF('/art/forest-exterior.glb', false, false);
-  const girlGltf = useGLTF('/art/cute-girl.glb', false, false);
+  const { scene } = useGLTF('art/forest-exterior.glb', false, false);
+  const girlGltf = useGLTF('art/cute-girl.glb', false, false);
   const catGltf = useGLTF(CHARACTER.model, false, false);
   const truckGltf = useGLTF(TRUCK_MODEL_URL, false, false);
   const locale = useLocale();
@@ -117,8 +118,10 @@ function PostOffice() {
 
   useFrame(({ gl, invalidate }) => {
     if (gl.domElement.dataset.sceneReady) return;
-    if (gl.info.render.calls > 0) gl.domElement.dataset.sceneReady = 'true';
-    else invalidate();
+    if (gl.info.render.calls > 0) {
+      gl.domElement.dataset.sceneReady = 'true';
+      platformLoadingDone();
+    } else invalidate();
   });
   useLayoutEffect(() => {
     scene.position.copy(HOUSE_SHIFT);

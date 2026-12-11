@@ -57,7 +57,7 @@ export const CAT: Record<string, string> = {
   "試穿{name}": "Try on {name}",
   "試穿": "Try On",
   "已購買{name}": "Bought {name}",
-  "倉庫 {n} · 房內 {room}": "Stored {n} · In room {room}",
+  "倉庫 {n} · 房內 {room}": "{n} stored · {room} placed",
   "布置": "Place",
   "布置{name}": "Place {name}",
   "預覽{name}": "Preview {name}",
@@ -92,7 +92,7 @@ export const CAT: Record<string, string> = {
   "牆面": "Wall",
   "櫃頂": "Shelf Top",
   "吊掛": "Hanging",
-  "壁紙地板": "Walls & Floors",
+  "壁紙地板": "Walls",
   "走路": "Walk",
   "坐下": "Sit",
   "睡覺": "Sleep",
@@ -118,4 +118,5 @@ export const CAT: Record<string, string> = {
   "坐著休息": "Sitting",
   "向你打招呼": "Saying hello",
   "這裡走不過去": "Can't get through here",
+  "免費": "Free",
 };

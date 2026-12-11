@@ -12,5 +12,5 @@ def bounds(path):
     high = [max(p[i] for p in points) for i in range(3)]
     return {'minBlenderXYZ': low, 'maxBlenderXYZ': high, 'height': high[2] - low[2]}
 
-for path in ['public/art/orange-cat-origin.glb', 'public/art/cat/cat-master.glb']:
+for path in ['art-source/runtime-unused/art/orange-cat-origin.glb', 'public/art/cat/cat-master.glb']:
     print('CAT_SCALE_REFERENCE', path, json.dumps(bounds(Path(path))))

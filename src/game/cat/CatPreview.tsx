@@ -562,7 +562,7 @@ export default function CatPreview(props: PreviewProps) {
       </nav>}
       {props.studio && <>
         <div className="cat-studio-effects" aria-hidden="true" />
-        <img className="cat-studio-foreground" src="/art/ui/corner-sprig.webp" alt="" />
+        <img className="cat-studio-foreground" src="art/ui/corner-sprig.webp" alt="" />
       </>}
     </div>
     <div className="cat-preview-controls cat-camera-tools" aria-label={t('攝影機控制')}>

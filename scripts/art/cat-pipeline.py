@@ -15,8 +15,8 @@ from mathutils.bvhtree import BVHTree
 
 ROOT = Path(__file__).resolve().parents[2]
 ART = ROOT / "public/art"
-BODY = ART / "orange-cat-origin.glb"
-LEGACY = ART / "orange-cat.glb"
+BODY = ROOT / "art-source/runtime-unused/art/orange-cat-origin.glb"
+LEGACY = ROOT / "art-source/runtime-unused/art/orange-cat.glb"
 OUTPUT = ART / "cat"
 MASTER = "CAT_MASTER_RIG"
 sys.dont_write_bytecode = True

@@ -72,7 +72,7 @@ function useCastReactions(girl: CharacterController<GirlState> | null, cat: CatC
 }
 
 function StationCast({ W, H, aspect, reducedMotion }: { W: number; H: number; aspect: number; reducedMotion: boolean }) {
-  const girlGltf = useGLTF('/art/cute-girl.glb', false, false);
+  const girlGltf = useGLTF('art/cute-girl.glb', false, false);
   const catGltf = useGLTF(CHARACTER.model, false, false);
   const look = useGame(state => state.save.wardrobe.equipped);
   const anchors = stationAnchors(W, H, aspect);

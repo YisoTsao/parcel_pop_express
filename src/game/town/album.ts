@@ -1,3 +1,4 @@
+import { storage } from '../../shared/platform';
 import { PARK_BACKDROPS, type ParkBackdrop } from './townSave';
 
 /**
@@ -41,7 +42,7 @@ export const removePhoto = (album: readonly Photo[], id: string) => album.filter
 
 export function loadAlbum(): Photo[] {
   try {
-    const s = localStorage.getItem(ALBUM_KEY);
+    const s = storage.getItem(ALBUM_KEY);
     return s ? sanitizeAlbum(JSON.parse(s)) : [];
   } catch {
     return [];
@@ -51,7 +52,7 @@ export function loadAlbum(): Photo[] {
 /** False when storage is full or unavailable (the caller tells the player). */
 export function writeAlbum(album: readonly Photo[]): boolean {
   try {
-    localStorage.setItem(ALBUM_KEY, JSON.stringify(album));
+    storage.setItem(ALBUM_KEY, JSON.stringify(album));
     return true;
   } catch {
     return false;

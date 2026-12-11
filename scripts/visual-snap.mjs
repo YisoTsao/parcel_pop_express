@@ -22,6 +22,7 @@ for (const v of views) {
   page.on('pageerror', (e) => console.log('pageerror', String(e)));
   const shot = (what) => page.screenshot({ path: `docs/screenshots/refactor/${label}-${what}-${v.name}.jpg`, quality: 85, timeout: 180000 });
   await page.goto(base + '?e2e');
+  await page.waitForFunction(() => window.__ppe, null, { timeout: 60000 }); // app boots after the portal SDK check
   if (only.includes('home')) {
     const t0 = Date.now();
     await page.waitForFunction(() => !document.querySelector('.home-diorama') || document.querySelector('.home-diorama canvas[data-scene-ready]'), null, { timeout: 180000 }).catch(() => {});
