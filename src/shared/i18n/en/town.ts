@@ -32,6 +32,7 @@ export const TOWN: Record<string, string> = {
   "全屋": "Whole House",
   "全景": "Overview",
   "跟隨橘貓": "Follow Cat",
+  "更多視角工具": "More view tools",
   "光影時段": "Time of day",
   "拍照": "Photo",
   "恢復預設視角": "Reset view",

@@ -279,6 +279,8 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   await expect(canvas).toHaveAttribute('data-cat-clip', 'SleepLoop', { timeout: 18_000 });
 
   const overview = Number(await canvas.getAttribute('data-camera-zoom'));
+  // Phone portrait folds follow / lighting / photo into the ⋯ menu.
+  if (isMobile) await page.getByRole('button', { name: '更多視角工具' }).click();
   await page.getByRole('button', { name: '跟隨橘貓', exact: true }).click();
   await expect.poll(async () => Number(await canvas.getAttribute('data-camera-zoom'))).toBeGreaterThan(overview);
   await page.getByRole('button', { name: '恢復預設視角' }).click();

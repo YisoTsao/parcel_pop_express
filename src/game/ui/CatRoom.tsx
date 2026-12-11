@@ -324,7 +324,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
           </PreviewBoundary> : <Portrait label={t('目前使用靜態角色預覽')} />}
           <div className="cat-scene-label"><Icon name={fitting ? 'bookmark' : 'home'} size={19} />
             {furnishing ? furnishing.name : fitting ? t('試衣間') : mode === 'life' ? <>
-              <span>{ROOM_NAMES[house.activeRoom]}</span>
+              <span className="cat-room-name">{ROOM_NAMES[house.activeRoom]}</span>
               <button type="button" className="cat-overview-btn" data-testid="house-overview" onClick={() => setOverview(true)}>
                 <Icon name="map" size={16} />{t('住宅總覽')}<Icon name="chevron" size={14} className="kit-icon cat-overview-go" />
               </button>
