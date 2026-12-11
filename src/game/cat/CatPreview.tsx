@@ -520,6 +520,8 @@ export default function CatPreview(props: PreviewProps) {
   const [reset, setReset] = useState(0);
   const [follow, setFollow] = useState(false);
   const [preset, setPreset] = useState<HouseLightPreset>('day');
+  /** Phone portrait folds scope / follow / lighting / photo into one ⋯ menu (desktop shows them inline). */
+  const [more, setMore] = useState(false);
   const capture = useRef<(() => void) | null>(null);
   const focus = useMemo(() => new Vector3(), []);
   const roomPosition = useRef<Point>(SPAWN);
@@ -568,6 +570,9 @@ export default function CatPreview(props: PreviewProps) {
         <button type="button" onClick={() => capture.current?.()}>{t('下載照片')}</button>
         <button type="button" onClick={props.onPhoto}>{t('退出拍照')}</button>
       </> : <>
+        {props.life && <button type="button" className="cat-tools-toggle" aria-expanded={more} aria-controls="cat-tools-more"
+          aria-label={t('更多視角工具')} onClick={() => setMore(value => !value)}>{more ? '×' : '⋯'}</button>}
+        <div className="cat-tools-more" id="cat-tools-more" data-open={more}>
         {props.life && <>
           {multi ? <>
             <button type="button" aria-pressed={!follow && scopeChoice === 'house'} onClick={() => { setFollow(false); chooseScope('house'); }}>{t('全屋')}</button>
@@ -577,11 +582,12 @@ export default function CatPreview(props: PreviewProps) {
           <select aria-label={t('光影時段')} value={preset} onChange={event => setPreset(event.target.value as HouseLightPreset)}>
             {Object.entries(HOUSE_LIGHT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
           </select>
-          <button type="button" onClick={props.onPhoto}>{t('拍照')}</button>
+          <button type="button" onClick={() => { setMore(false); props.onPhoto(); }}>{t('拍照')}</button>
         </>}
+        </div>
         <button type="button" aria-label={t('恢復預設視角')} onClick={() => { setZoom(1); setFollow(false); setReset(value => value + 1); }}>↺</button>
-        {!props.studio && <><button type="button" aria-label={t('縮小預覽')} disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
-        <button type="button" aria-label={t('放大預覽')} disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}
+        {!props.studio && <><button type="button" className="cat-zoom-btn" aria-label={t('縮小預覽')} disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
+        <button type="button" className="cat-zoom-btn" aria-label={t('放大預覽')} disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}
       </>}
     </div>
   </>;
