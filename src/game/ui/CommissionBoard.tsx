@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useGame } from '../state/gameStore';
 import { commissions, type Commission } from '../cat/commissions';
 import { Icon, type IconName } from './kit/Icons';
+import { isUnlocked } from '../cat/unlocks';
 import { useT } from '../../shared/i18n';
 
 const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard', depot: 'parcel' };
@@ -14,7 +15,9 @@ export function CommissionBoard({ today }: { today: string }) {
   const [open, setOpen] = useState(() => {
     try { return matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches; } catch { return true; }
   });
-  const board = commissions(save, today);
+  // D117: tickets for places the player hasn't opened yet would point at locked buttons.
+  const board = commissions(save, today).filter(item =>
+    (item.id !== 'house' || isUnlocked('house', save.completedLevelIds)) && (item.id !== 'daily' || isUnlocked('daily', save.completedLevelIds)));
   const ready = board.filter(item => item.ready).length;
   const run = (item: Commission) => {
     if (item.action.type === 'level') startLevel(item.action.id);

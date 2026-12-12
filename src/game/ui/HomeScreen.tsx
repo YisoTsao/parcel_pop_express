@@ -9,6 +9,7 @@ import { LEVELS } from '../data/levels';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
 import { levelName, useT } from '../../shared/i18n';
+import { isUnlocked, UNLOCK_LEVEL, type Feature } from '../cat/unlocks';
 import { GameLogo, PostalIconButton, PrimaryGameButton, ProgressBar, SecondaryGameButton } from './kit';
 
 const TownMap = lazy(() => import('./TownMap').then(m => ({ default: m.TownMap })));
@@ -33,12 +34,16 @@ export function HomeScreen() {
   const last = useGame((s) => s.save.lastLevelId);
   const done = useGame((s) => s.save.completedLevelIds.length);
   const dailyDone = useGame((s) => s.save.dailyDone);
-  const { startLevel, startDaily, goto, toggleSettings } = useGame.getState();
+  const { startLevel, goto, toggleSettings } = useGame.getState();
   const today = localDateKey();
   const doneToday = dailyDone.includes(today);
   const streak = dailyStreak(dailyDone, today);
   const lastName = LEVELS.find((l) => l.id === last)?.name;
+  const completed = useGame((s) => s.save.completedLevelIds);
   const t = useT();
+  const open = (f: Feature) => isUnlocked(f, completed);
+  // D117: a locked place stays visible (so players know it exists) with the level that opens it.
+  const lockedSub = (f: Feature) => t('第 {n} 關解鎖', { n: UNLOCK_LEVEL[f] });
   // keep the number styled on its own inside the translated "第 {n} 關"
   const [levelPre, levelPost] = t('第 {n} 關').split('{n}');
   return (
@@ -46,17 +51,19 @@ export function HomeScreen() {
       <PostalIconButton icon="gear" label={t('設定')} className="menu-settings" onClick={() => toggleSettings(true)} />
       <div className="home-side">
         <nav className="home-places" aria-label={t('森林小鎮')}>
-          <button type="button" className="home-place" onClick={() => goThroughCabinDoor('cat')}>
-            <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/cat-house.webp" alt="" width="46" height="46" /></span>
+          <button type="button" className="home-place" disabled={!open('house')} data-locked={!open('house') || undefined} onClick={() => goThroughCabinDoor('cat')}>
+            <span className="home-place-icon" aria-hidden><img src="art/ui/icons/cat-house.webp" alt="" width="46" height="46" /></span>
             <span className="home-place-label">{t('貓咪小屋')}</span>
-            {houseReady && <span className="home-place-badge" aria-hidden>!</span>}
+            {!open('house') && <span className="home-place-lock">{lockedSub('house')}</span>}
+            {open('house') && houseReady && <span className="home-place-badge" aria-hidden>!</span>}
           </button>
-          <button type="button" className="home-place" onClick={() => goThroughCabinDoor('shop')}>
-            <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/shop.webp" alt="" width="46" height="46" /></span>
+          <button type="button" className="home-place" disabled={!open('shop')} data-locked={!open('shop') || undefined} onClick={() => goThroughCabinDoor('shop')}>
+            <span className="home-place-icon" aria-hidden><img src="art/ui/icons/shop.webp" alt="" width="46" height="46" /></span>
             <span className="home-place-label">{t('森林百貨')}</span>
+            {!open('shop') && <span className="home-place-lock">{lockedSub('shop')}</span>}
           </button>
           {town && <button type="button" className="home-place" data-testid="open-town" onClick={() => setTownOpen(true)}>
-            <span className="home-place-icon" aria-hidden><img src="/art/ui/icons/postal-town.webp" alt="" width="46" height="46" /></span>
+            <span className="home-place-icon" aria-hidden><img src="art/ui/icons/postal-town.webp" alt="" width="46" height="46" /></span>
             <span className="home-place-label">{t('森林小鎮')}</span>
             {townReady && <span className="home-place-badge" aria-hidden>!</span>}
           </button>}
@@ -92,18 +99,18 @@ export function HomeScreen() {
               </span>
             </div>
             <nav className="menu-list">
+              {/* D117: one Daily entry; today's board and the make-up calendar live on the same screen. */}
               <SecondaryGameButton
-                icon="clipboard"
+                icon="calendar"
                 tone="paper"
-                badge={!doneToday}
+                badge={open('daily') && !doneToday}
                 data-testid="daily"
-                onClick={() => startDaily(today)}
-                sub={doneToday ? t('今日已送達 ✓') + (streak > 1 ? t('・連續 {n} 天', { n: streak }) : '') : t('{date} 新訂單，人人相同', { date: today.slice(5).replace('-', '/') })}
+                disabled={!open('daily')}
+                data-locked={!open('daily') || undefined}
+                onClick={() => goto('calendar')}
+                sub={!open('daily') ? lockedSub('daily') : doneToday ? t('今日已送達 ✓') + (streak > 1 ? t('・連續 {n} 天', { n: streak }) : '') : t('{date} 新訂單，人人相同', { date: today.slice(5).replace('-', '/') })}
               >
-                {t('每日訂單')}
-              </SecondaryGameButton>
-              <SecondaryGameButton icon="calendar" tone="paper" data-testid="daily-calendar" onClick={() => goto('calendar')} sub={streak > 1 ? t('連續 {n} 天', { n: streak }) : t('補送近三個月的訂單')}>
-                {t('每日挑戰日曆')}
+                {t('每日挑戰')}
               </SecondaryGameButton>
               <SecondaryGameButton icon="map" tone="paper" data-testid="open-map" onClick={() => goto('select')} sub={t('已完成 {done}/{total} 站', { done, total: LEVELS.length })}>
                 {t('配送地圖')}

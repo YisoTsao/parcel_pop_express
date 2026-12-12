@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "sources": {
-    "body": "/art/orange-cat-origin.glb",
-    "legacyUniform": "/art/orange-cat.glb"
+    "body": "art-source/runtime-unused/art/orange-cat-origin.glb",
+    "legacyUniform": "art-source/runtime-unused/art/orange-cat.glb"
   },
   "cabin": {
-    "model": "/art/cat/cat-cabin.glb",
+    "model": "art-source/runtime-unused/art/cat/cat-cabin.glb",
     "status": "legacy_combined_prop_reference"
   },
   "character": {
     "rig": "CAT_MASTER_RIG",
-    "model": "/art/cat/cat-master.glb",
-    "portrait": "/art/cat/cat-portrait.png",
+    "model": "art/cat/cat-master.glb",
+    "portrait": "art/cat/cat-portrait.png",
     "body": "CatBody",
     "material": "CatFur",
     "bodyMasks": {
@@ -31,8 +31,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 0,
-      "model": "/art/cat/courier-cap.glb",
-      "thumbnail": "/art/cat/courier-cap.png"
+      "model": "art/cat/courier-cap.glb",
+      "thumbnail": "art/cat/courier-cap.png"
     },
     {
       "id": "delivery-parcel",
@@ -41,7 +41,7 @@
       "slot": "back",
       "mode": "rigid",
       "price": 50,
-      "model": "/art/parcel.glb",
+      "model": "art/parcel.glb",
       "position": [
         0,
         -0.079,
@@ -53,7 +53,7 @@
         0
       ],
       "scale": 0.205,
-      "thumbnail": "/art/cat/delivery-parcel.png",
+      "thumbnail": "art/cat/delivery-parcel.png",
       "tint": "#C79461"
     },
     {
@@ -63,8 +63,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 0,
-      "model": "/art/cat/post-office-apron.glb",
-      "thumbnail": "/art/cat/post-office-apron.png"
+      "model": "art/cat/post-office-apron.glb",
+      "thumbnail": "art/cat/post-office-apron.png"
     },
     {
       "id": "caramel-tabby",
@@ -73,8 +73,8 @@
       "slot": "fur",
       "mode": "material",
       "price": 70,
-      "map": "/art/cat/caramel-tabby.jpg",
-      "thumbnail": "/art/cat/caramel-tabby.png"
+      "map": "art/cat/caramel-tabby.jpg",
+      "thumbnail": "art/cat/caramel-tabby.png"
     },
     {
       "id": "ginger-tabby",
@@ -83,8 +83,8 @@
       "slot": "fur",
       "mode": "material",
       "price": 95,
-      "map": "/art/cat/ginger-tabby.jpg",
-      "thumbnail": "/art/cat/ginger-tabby.png"
+      "map": "art/cat/ginger-tabby.jpg",
+      "thumbnail": "art/cat/ginger-tabby.png"
     },
     {
       "id": "honey-cap",
@@ -93,8 +93,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 45,
-      "model": "/art/cat/courier-cap.glb",
-      "thumbnail": "/art/cat/house/honey-cap.png",
+      "model": "art/cat/courier-cap.glb",
+      "thumbnail": "art/cat/house/honey-cap.png",
       "tint": "#ECB85C"
     },
     {
@@ -104,8 +104,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 55,
-      "model": "/art/cat/post-office-apron.glb",
-      "thumbnail": "/art/cat/house/honey-apron.png",
+      "model": "art/cat/post-office-apron.glb",
+      "thumbnail": "art/cat/house/honey-apron.png",
       "tint": "#E8B05D"
     },
     {
@@ -116,8 +116,8 @@
       "price": 60,
       "unlock": 2,
       "mode": "rigid",
-      "model": "/art/cat/house/round-glasses.glb",
-      "thumbnail": "/art/cat/house/round-glasses.png"
+      "model": "art/cat/house/round-glasses.glb",
+      "thumbnail": "art/cat/house/round-glasses.png"
     },
     {
       "id": "bell-collar",
@@ -127,8 +127,8 @@
       "price": 45,
       "unlock": 1,
       "mode": "rigid",
-      "model": "/art/cat/house/bell-collar.glb",
-      "thumbnail": "/art/cat/house/bell-collar.png"
+      "model": "art/cat/house/bell-collar.glb",
+      "thumbnail": "art/cat/house/bell-collar.png"
     },
     {
       "id": "star-pajamas",
@@ -137,8 +137,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 320,
-      "model": "/art/cat/collection/star-pajamas.glb",
-      "thumbnail": "/art/cat/collection/star-pajamas.png",
+      "model": "art/cat/collection/star-pajamas.glb",
+      "thumbnail": "art/cat/collection/star-pajamas.png",
       "hideBody": [
         "torso"
       ],
@@ -151,8 +151,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 320,
-      "model": "/art/cat/collection/moon-pajamas.glb",
-      "thumbnail": "/art/cat/collection/moon-pajamas.png",
+      "model": "art/cat/collection/moon-pajamas.glb",
+      "thumbnail": "art/cat/collection/moon-pajamas.png",
       "hideBody": [
         "torso"
       ],
@@ -165,8 +165,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/honey-raincoat.glb",
-      "thumbnail": "/art/cat/collection/honey-raincoat.png",
+      "model": "art/cat/collection/honey-raincoat.glb",
+      "thumbnail": "art/cat/collection/honey-raincoat.png",
       "hideBody": [
         "torso"
       ],
@@ -179,8 +179,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/sage-raincoat.glb",
-      "thumbnail": "/art/cat/collection/sage-raincoat.png",
+      "model": "art/cat/collection/sage-raincoat.glb",
+      "thumbnail": "art/cat/collection/sage-raincoat.png",
       "hideBody": [
         "torso"
       ],
@@ -193,8 +193,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 500,
-      "model": "/art/cat/collection/navy-sailor.glb",
-      "thumbnail": "/art/cat/collection/navy-sailor.png",
+      "model": "art/cat/collection/navy-sailor.glb",
+      "thumbnail": "art/cat/collection/navy-sailor.png",
       "hideBody": [
         "torso"
       ],
@@ -207,8 +207,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 500,
-      "model": "/art/cat/collection/coral-sailor.glb",
-      "thumbnail": "/art/cat/collection/coral-sailor.png",
+      "model": "art/cat/collection/coral-sailor.glb",
+      "thumbnail": "art/cat/collection/coral-sailor.png",
       "hideBody": [
         "torso"
       ],
@@ -221,8 +221,8 @@
       "slot": "back",
       "mode": "rigid",
       "price": 280,
-      "model": "/art/cat/collection/moss-backpack.glb",
-      "thumbnail": "/art/cat/collection/moss-backpack.png"
+      "model": "art/cat/collection/moss-backpack.glb",
+      "thumbnail": "art/cat/collection/moss-backpack.png"
     },
     {
       "id": "cream-backpack",
@@ -231,8 +231,8 @@
       "slot": "back",
       "mode": "rigid",
       "price": 280,
-      "model": "/art/cat/collection/cream-backpack.glb",
-      "thumbnail": "/art/cat/collection/cream-backpack.png"
+      "model": "art/cat/collection/cream-backpack.glb",
+      "thumbnail": "art/cat/collection/cream-backpack.png"
     },
     {
       "id": "reindeer-knit",
@@ -241,8 +241,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/reindeer-knit.glb",
-      "thumbnail": "/art/cat/collection/reindeer-knit.webp",
+      "model": "art/cat/collection/reindeer-knit.glb",
+      "thumbnail": "art/cat/collection/reindeer-knit.webp",
       "hideBody": [
         "torso"
       ]
@@ -254,8 +254,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/alpine-puffer.glb",
-      "thumbnail": "/art/cat/collection/alpine-puffer.webp",
+      "model": "art/cat/collection/alpine-puffer.glb",
+      "thumbnail": "art/cat/collection/alpine-puffer.webp",
       "hideBody": [
         "torso"
       ]
@@ -267,8 +267,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/vanilla-sherpa.glb",
-      "thumbnail": "/art/cat/collection/vanilla-sherpa.webp",
+      "model": "art/cat/collection/vanilla-sherpa.glb",
+      "thumbnail": "art/cat/collection/vanilla-sherpa.webp",
       "hideBody": [
         "torso"
       ]
@@ -280,8 +280,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/daisy-knit.glb",
-      "thumbnail": "/art/cat/collection/daisy-knit.webp",
+      "model": "art/cat/collection/daisy-knit.glb",
+      "thumbnail": "art/cat/collection/daisy-knit.webp",
       "hideBody": [
         "torso"
       ]
@@ -293,8 +293,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/scarlet-duffle.glb",
-      "thumbnail": "/art/cat/collection/scarlet-duffle.webp",
+      "model": "art/cat/collection/scarlet-duffle.glb",
+      "thumbnail": "art/cat/collection/scarlet-duffle.webp",
       "hideBody": [
         "torso"
       ]
@@ -306,8 +306,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/honey-snowflake-coat.glb",
-      "thumbnail": "/art/cat/collection/honey-snowflake-coat.webp",
+      "model": "art/cat/collection/honey-snowflake-coat.glb",
+      "thumbnail": "art/cat/collection/honey-snowflake-coat.webp",
       "hideBody": [
         "torso"
       ],
@@ -320,8 +320,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/pleated-sailor.glb",
-      "thumbnail": "/art/cat/collection/pleated-sailor.webp",
+      "model": "art/cat/collection/pleated-sailor.glb",
+      "thumbnail": "art/cat/collection/pleated-sailor.webp",
       "hideBody": [
         "torso"
       ],
@@ -334,8 +334,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/academy-blazer.glb",
-      "thumbnail": "/art/cat/collection/academy-blazer.webp",
+      "model": "art/cat/collection/academy-blazer.glb",
+      "thumbnail": "art/cat/collection/academy-blazer.webp",
       "hideBody": [
         "torso"
       ],
@@ -348,8 +348,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/sakura-kimono.glb",
-      "thumbnail": "/art/cat/collection/sakura-kimono.webp",
+      "model": "art/cat/collection/sakura-kimono.glb",
+      "thumbnail": "art/cat/collection/sakura-kimono.webp",
       "hideBody": [
         "torso"
       ],
@@ -362,8 +362,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/firework-yukata.glb",
-      "thumbnail": "/art/cat/collection/firework-yukata.webp",
+      "model": "art/cat/collection/firework-yukata.glb",
+      "thumbnail": "art/cat/collection/firework-yukata.webp",
       "hideBody": [
         "torso"
       ],
@@ -376,8 +376,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/crimson-shrine.glb",
-      "thumbnail": "/art/cat/collection/crimson-shrine.webp",
+      "model": "art/cat/collection/crimson-shrine.glb",
+      "thumbnail": "art/cat/collection/crimson-shrine.webp",
       "hideBody": [
         "torso"
       ],
@@ -390,8 +390,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/charcoal-dojo.glb",
-      "thumbnail": "/art/cat/collection/charcoal-dojo.webp",
+      "model": "art/cat/collection/charcoal-dojo.glb",
+      "thumbnail": "art/cat/collection/charcoal-dojo.webp",
       "hideBody": [
         "torso"
       ],
@@ -404,8 +404,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/postal-officer-cap.glb",
-      "thumbnail": "/art/cat/collection/postal-officer-cap.webp"
+      "model": "art/cat/collection/postal-officer-cap.glb",
+      "thumbnail": "art/cat/collection/postal-officer-cap.webp"
     },
     {
       "id": "aviator-goggles-cap",
@@ -414,8 +414,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/aviator-goggles-cap.glb",
-      "thumbnail": "/art/cat/collection/aviator-goggles-cap.webp"
+      "model": "art/cat/collection/aviator-goggles-cap.glb",
+      "thumbnail": "art/cat/collection/aviator-goggles-cap.webp"
     },
     {
       "id": "pastry-chef-toque",
@@ -424,8 +424,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/pastry-chef-toque.glb",
-      "thumbnail": "/art/cat/collection/pastry-chef-toque.webp"
+      "model": "art/cat/collection/pastry-chef-toque.glb",
+      "thumbnail": "art/cat/collection/pastry-chef-toque.webp"
     },
     {
       "id": "lantern-miner-helmet",
@@ -434,8 +434,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/lantern-miner-helmet.glb",
-      "thumbnail": "/art/cat/collection/lantern-miner-helmet.webp"
+      "model": "art/cat/collection/lantern-miner-helmet.glb",
+      "thumbnail": "art/cat/collection/lantern-miner-helmet.webp"
     },
     {
       "id": "starlight-witch-hat",
@@ -444,8 +444,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/starlight-witch-hat.glb",
-      "thumbnail": "/art/cat/collection/starlight-witch-hat.webp"
+      "model": "art/cat/collection/starlight-witch-hat.glb",
+      "thumbnail": "art/cat/collection/starlight-witch-hat.webp"
     },
     {
       "id": "feather-musketeer-hat",
@@ -454,8 +454,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/feather-musketeer-hat.glb",
-      "thumbnail": "/art/cat/collection/feather-musketeer-hat.webp"
+      "model": "art/cat/collection/feather-musketeer-hat.glb",
+      "thumbnail": "art/cat/collection/feather-musketeer-hat.webp"
     },
     {
       "id": "plumed-knight-helm",
@@ -464,8 +464,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/plumed-knight-helm.glb",
-      "thumbnail": "/art/cat/collection/plumed-knight-helm.webp"
+      "model": "art/cat/collection/plumed-knight-helm.glb",
+      "thumbnail": "art/cat/collection/plumed-knight-helm.webp"
     },
     {
       "id": "forest-explorer-hat",
@@ -474,8 +474,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/forest-explorer-hat.glb",
-      "thumbnail": "/art/cat/collection/forest-explorer-hat.webp"
+      "model": "art/cat/collection/forest-explorer-hat.glb",
+      "thumbnail": "art/cat/collection/forest-explorer-hat.webp"
     },
     {
       "id": "clockwork-top-hat",
@@ -484,8 +484,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/clockwork-top-hat.glb",
-      "thumbnail": "/art/cat/collection/clockwork-top-hat.webp"
+      "model": "art/cat/collection/clockwork-top-hat.glb",
+      "thumbnail": "art/cat/collection/clockwork-top-hat.webp"
     },
     {
       "id": "woodland-gem-tiara",
@@ -494,8 +494,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/woodland-gem-tiara.glb",
-      "thumbnail": "/art/cat/collection/woodland-gem-tiara.webp"
+      "model": "art/cat/collection/woodland-gem-tiara.glb",
+      "thumbnail": "art/cat/collection/woodland-gem-tiara.webp"
     },
     {
       "id": "winged-star-circlet",
@@ -504,8 +504,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/winged-star-circlet.glb",
-      "thumbnail": "/art/cat/collection/winged-star-circlet.webp"
+      "model": "art/cat/collection/winged-star-circlet.glb",
+      "thumbnail": "art/cat/collection/winged-star-circlet.webp"
     },
     {
       "id": "sherpa-cat-ear-hood",
@@ -514,8 +514,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 400,
-      "model": "/art/cat/collection/sherpa-cat-ear-hood.glb",
-      "thumbnail": "/art/cat/collection/sherpa-cat-ear-hood.webp"
+      "model": "art/cat/collection/sherpa-cat-ear-hood.glb",
+      "thumbnail": "art/cat/collection/sherpa-cat-ear-hood.webp"
     },
     {
       "id": "forest-post-shoes",
@@ -524,8 +524,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
-      "model": "/art/cat/collection/forest-post-shoes.glb",
-      "thumbnail": "/art/cat/collection/forest-post-shoes.webp"
+      "model": "art/cat/collection/forest-post-shoes.glb",
+      "thumbnail": "art/cat/collection/forest-post-shoes.webp"
     },
     {
       "id": "honey-post-shoes",
@@ -534,8 +534,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 30,
-      "model": "/art/cat/collection/honey-post-shoes.glb",
-      "thumbnail": "/art/cat/collection/honey-post-shoes.webp"
+      "model": "art/cat/collection/honey-post-shoes.glb",
+      "thumbnail": "art/cat/collection/honey-post-shoes.webp"
     },
     {
       "id": "academy-loafers",
@@ -544,8 +544,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 120,
-      "model": "/art/cat/collection/academy-loafers.glb",
-      "thumbnail": "/art/cat/collection/academy-loafers.webp"
+      "model": "art/cat/collection/academy-loafers.glb",
+      "thumbnail": "art/cat/collection/academy-loafers.webp"
     },
     {
       "id": "navy-deck-shoes",
@@ -554,8 +554,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 100,
-      "model": "/art/cat/collection/navy-deck-shoes.glb",
-      "thumbnail": "/art/cat/collection/navy-deck-shoes.webp"
+      "model": "art/cat/collection/navy-deck-shoes.glb",
+      "thumbnail": "art/cat/collection/navy-deck-shoes.webp"
     },
     {
       "id": "sakura-festival-shoes",
@@ -564,8 +564,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 100,
-      "model": "/art/cat/collection/sakura-festival-shoes.glb",
-      "thumbnail": "/art/cat/collection/sakura-festival-shoes.webp"
+      "model": "art/cat/collection/sakura-festival-shoes.glb",
+      "thumbnail": "art/cat/collection/sakura-festival-shoes.webp"
     },
     {
       "id": "crimson-festival-shoes",
@@ -574,8 +574,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 100,
-      "model": "/art/cat/collection/crimson-festival-shoes.glb",
-      "thumbnail": "/art/cat/collection/crimson-festival-shoes.webp"
+      "model": "art/cat/collection/crimson-festival-shoes.glb",
+      "thumbnail": "art/cat/collection/crimson-festival-shoes.webp"
     },
     {
       "id": "dojo-practice-shoes",
@@ -584,8 +584,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 100,
-      "model": "/art/cat/collection/dojo-practice-shoes.glb",
-      "thumbnail": "/art/cat/collection/dojo-practice-shoes.webp"
+      "model": "art/cat/collection/dojo-practice-shoes.glb",
+      "thumbnail": "art/cat/collection/dojo-practice-shoes.webp"
     },
     {
       "id": "vanilla-winter-boots",
@@ -594,8 +594,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 120,
-      "model": "/art/cat/collection/vanilla-winter-boots.glb",
-      "thumbnail": "/art/cat/collection/vanilla-winter-boots.webp"
+      "model": "art/cat/collection/vanilla-winter-boots.glb",
+      "thumbnail": "art/cat/collection/vanilla-winter-boots.webp"
     },
     {
       "id": "forest-trail-boots",
@@ -604,8 +604,8 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 120,
-      "model": "/art/cat/collection/forest-trail-boots.glb",
-      "thumbnail": "/art/cat/collection/forest-trail-boots.webp"
+      "model": "art/cat/collection/forest-trail-boots.glb",
+      "thumbnail": "art/cat/collection/forest-trail-boots.webp"
     },
     {
       "id": "navy-deck-cap",
@@ -614,8 +614,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
-      "model": "/art/cat/collection/navy-deck-cap.glb",
-      "thumbnail": "/art/cat/collection/navy-deck-cap.webp"
+      "model": "art/cat/collection/navy-deck-cap.glb",
+      "thumbnail": "art/cat/collection/navy-deck-cap.webp"
     },
     {
       "id": "sakura-hairpiece",
@@ -624,8 +624,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
-      "model": "/art/cat/collection/sakura-hairpiece.glb",
-      "thumbnail": "/art/cat/collection/sakura-hairpiece.webp"
+      "model": "art/cat/collection/sakura-hairpiece.glb",
+      "thumbnail": "art/cat/collection/sakura-hairpiece.webp"
     },
     {
       "id": "crimson-head-knot",
@@ -634,8 +634,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
-      "model": "/art/cat/collection/crimson-head-knot.glb",
-      "thumbnail": "/art/cat/collection/crimson-head-knot.webp"
+      "model": "art/cat/collection/crimson-head-knot.glb",
+      "thumbnail": "art/cat/collection/crimson-head-knot.webp"
     },
     {
       "id": "dojo-headband",
@@ -644,8 +644,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
-      "model": "/art/cat/collection/dojo-headband.glb",
-      "thumbnail": "/art/cat/collection/dojo-headband.webp"
+      "model": "art/cat/collection/dojo-headband.glb",
+      "thumbnail": "art/cat/collection/dojo-headband.webp"
     },
     {
       "id": "field-explorer-outfit",
@@ -654,8 +654,8 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 400,
-      "model": "/art/cat/collection/field-explorer-outfit.glb",
-      "thumbnail": "/art/cat/collection/field-explorer-outfit.webp",
+      "model": "art/cat/collection/field-explorer-outfit.glb",
+      "thumbnail": "art/cat/collection/field-explorer-outfit.webp",
       "hideBody": [
         "torso"
       ],
@@ -810,105 +810,105 @@
         "id": "moss-bed",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/moss-bed.png",
+        "thumbnail": "art/cat/house/moss-bed.png",
         "generator": "furnitureModel"
       },
       {
         "id": "honey-bed",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/honey-bed.png",
+        "thumbnail": "art/cat/house/honey-bed.png",
         "generator": "furnitureModel"
       },
       {
         "id": "postal-bowl",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/postal-bowl.png",
+        "thumbnail": "art/cat/house/postal-bowl.png",
         "generator": "furnitureModel"
       },
       {
         "id": "rose-bowl",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/rose-bowl.png",
+        "thumbnail": "art/cat/house/rose-bowl.png",
         "generator": "furnitureModel"
       },
       {
         "id": "yarn-toy",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/yarn-toy.png",
+        "thumbnail": "art/cat/house/yarn-toy.png",
         "generator": "furnitureModel"
       },
       {
         "id": "berry-yarn",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/berry-yarn.png",
+        "thumbnail": "art/cat/house/berry-yarn.png",
         "generator": "furnitureModel"
       },
       {
         "id": "climbing-tree",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/climbing-tree.png",
+        "thumbnail": "art/cat/house/climbing-tree.png",
         "generator": "furnitureModel"
       },
       {
         "id": "linen-closet",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/linen-closet.png",
+        "thumbnail": "art/cat/house/linen-closet.png",
         "generator": "furnitureModel"
       },
       {
         "id": "postal-shelf",
         "kind": "furniture",
         "status": "available",
-        "thumbnail": "/art/cat/house/postal-shelf.png",
+        "thumbnail": "art/cat/house/postal-shelf.png",
         "generator": "furnitureModel"
       },
       {
         "id": "cream-wall",
         "kind": "surface",
         "status": "available",
-        "thumbnail": "/art/cat/house/cream-wall.png",
+        "thumbnail": "art/cat/house/cream-wall.png",
         "generator": "cabinShell"
       },
       {
         "id": "sage-wall",
         "kind": "surface",
         "status": "available",
-        "thumbnail": "/art/cat/house/sage-wall.png",
+        "thumbnail": "art/cat/house/sage-wall.png",
         "generator": "cabinShell"
       },
       {
         "id": "oak-floor",
         "kind": "surface",
         "status": "available",
-        "thumbnail": "/art/cat/house/oak-floor.png",
+        "thumbnail": "art/cat/house/oak-floor.png",
         "generator": "cabinShell"
       },
       {
         "id": "walnut-floor",
         "kind": "surface",
         "status": "available",
-        "thumbnail": "/art/cat/house/walnut-floor.png",
+        "thumbnail": "art/cat/house/walnut-floor.png",
         "generator": "cabinShell"
       },
       {
         "id": "cat-biscuits",
         "kind": "supply",
         "status": "available",
-        "thumbnail": "/art/cat/house/cat-biscuits.png",
+        "thumbnail": "art/cat/house/cat-biscuits.png",
         "generator": "merchandiseModel"
       },
       {
         "id": "sunny-delivery",
         "kind": "bundle",
         "status": "available",
-        "thumbnail": "/art/cat/house/sunny-delivery.png",
+        "thumbnail": "art/cat/house/sunny-delivery.png",
         "generator": "house-merchandise.ts"
       },
       {
@@ -916,7 +916,7 @@
         "kind": "furniture",
         "placement": "Rug",
         "status": "available",
-        "thumbnail": "/art/cat/house/postal-rug.png",
+        "thumbnail": "art/cat/house/postal-rug.png",
         "generator": "furnitureModel"
       },
       {
@@ -924,7 +924,7 @@
         "kind": "furniture",
         "placement": "Wall",
         "status": "available",
-        "thumbnail": "/art/cat/house/postal-picture.png",
+        "thumbnail": "art/cat/house/postal-picture.png",
         "generator": "furnitureModel"
       },
       {
@@ -932,7 +932,7 @@
         "kind": "furniture",
         "placement": "Surface",
         "status": "available",
-        "thumbnail": "/art/cat/house/window-flowers.png",
+        "thumbnail": "art/cat/house/window-flowers.png",
         "generator": "furnitureModel"
       },
       {
@@ -940,7 +940,7 @@
         "kind": "furniture",
         "placement": "Hanging",
         "status": "available",
-        "thumbnail": "/art/cat/house/linen-pendant.png",
+        "thumbnail": "art/cat/house/linen-pendant.png",
         "generator": "furnitureModel"
       }
     ]

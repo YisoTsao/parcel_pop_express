@@ -122,7 +122,7 @@ function BuildingPanel({ id, actions }: { id: BuildingId; actions: PanelActions 
         <span className="kit-progress-fill" style={{ width: `${(build.total - build.remaining) / build.total * 100}%` }} />
       </div>
       <p>{build.remaining > 0 ? t('再完成 {n} 次配送（任何關卡、重玩或每日訂單都算）就能完工。', { n: build.remaining }) : t('鷹架拆好了，為新建築揭幕吧！')}</p>
-      {build.remaining === 0 && <button type="button" className="kit-modal-btn primary town-action"
+      {build.remaining === 0 && <button type="button" className="kit-modal-btn primary town-action town-unveil"
         onClick={() => { if (useGame.getState().finishTownConstruction()) { playSfx('win'); actions.onUnveil(id); } }}>
         <Icon name="sparkle" size={18} />{t('完工揭幕')}
       </button>}
@@ -139,13 +139,14 @@ function BuildingPanel({ id, actions }: { id: BuildingId; actions: PanelActions 
       <ul className="town-materials" aria-label={t('建築材料')}>
         {MATERIALS.map(m => {
           const { have, need } = status.materials[m];
-          return <li key={m} data-met={have >= need}>
+          // D119: icon + count; the name is the tooltip and the screen-reader text, so "9 / 20" never wraps
+          return <li key={m} data-met={have >= need} title={MATERIAL_INFO[m].name}>
             <GoalIcon type="collectColor" color={MATERIAL_INFO[m].color} size={22} />
-            <span>{MATERIAL_INFO[m].name}</span><b>{have} / {need}</b>
+            <span className="sr-only">{MATERIAL_INFO[m].name}</span><b>{have}/{need}</b>
           </li>;
         })}
-        <li data-met={status.rush.met}><Icon name="sparkle" size={18} /><span>{t('加急章')}</span>
-          <b>{status.rush.have}{status.rush.need ? t(' / 需 {n}', { n: status.rush.need }) : ''}</b></li>
+        <li data-met={status.rush.met} title={t('加急章')}><Icon name="sparkle" size={18} /><span className="sr-only">{t('加急章')}</span>
+          <b>{status.rush.have}{status.rush.need ? `/${status.rush.need}` : ''}</b></li>
       </ul>
       {status.slotBusy && <p className="town-note">{other ? t('{name}正在施工', { name: other }) : t('小屋正在施工')}{t('，一次只能蓋一處。')}</p>}
       <button type="button" className="kit-modal-btn primary town-action" disabled={!status.ready}

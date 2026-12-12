@@ -90,9 +90,8 @@ export function SettingsPanel() {
           <br />
           Licensed under Creative Commons: By Attribution 4.0 License
           <br />
-          <a href="http://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-            creativecommons.org/licenses/by/4.0
-          </a>
+          {/* plain text, not a link: portals restrict outbound links (D119); the URL alone satisfies CC BY attribution */}
+          <span className="credits-url">creativecommons.org/licenses/by/4.0</span>
         </p>
         <p className="version">{t('Web Demo v2.6 · 規則 {v}', { v: RULE_VERSION })}</p>
         <div className="modal-actions">

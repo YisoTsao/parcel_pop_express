@@ -4,11 +4,13 @@
  * guarded, playback only starts after a user gesture (browser autoplay rules), pauses while
  * the tab is hidden, and ducks under the win / lose jingles.
  */
+import { isPlatformMuted, onPlatformMute } from './platform';
+
 /**
  * "Space Jazz" Kevin MacLeod (incompetech.com), CC BY 4.0 — credit shown in Settings and CREDITS.md.
  * Re-encoded to 96 kbps. Set to null to ship without music (nothing is downloaded then).
  */
-const TRACK: string | null = '/audio/space-jazz.mp3';
+const TRACK: string | null = 'audio/space-jazz.mp3';
 
 export const HAS_MUSIC = TRACK !== null;
 /** Menu a bit louder; gameplay quieter so it never covers the sound effects. */
@@ -69,7 +71,7 @@ class Music {
   }
 
   private target(): number {
-    if (!TRACK || !this.enabled || !this.unlocked || (typeof document !== 'undefined' && document.hidden)) return 0;
+    if (!TRACK || !this.enabled || isPlatformMuted() || !this.unlocked || (typeof document !== 'undefined' && document.hidden)) return 0;
     return LEVEL[this.scene] * (performance.now() < this.duckUntil ? 0.3 : 1);
   }
 
@@ -107,6 +109,7 @@ class Music {
 }
 
 export const music = new Music();
+onPlatformMute(() => music.sync());
 
 if (typeof document !== 'undefined') {
   document.addEventListener('visibilitychange', () => music.sync());

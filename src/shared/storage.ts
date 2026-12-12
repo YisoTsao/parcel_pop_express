@@ -3,8 +3,9 @@ import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/ca
 import { defaultProgression, sanitizeProgression, type Progression } from '../game/cat/materials';
 import { defaultTown, sanitizeTown, type TownSave } from '../game/town/townSave';
 import { detectLocale, isLocale, type Locale } from './i18n';
+import { storage } from './platform';
 
-/** localStorage persistence (TECH_ARCHITECTURE §9). Every access is guarded; bad data -> safe defaults. */
+/** localStorage persistence (TECH_ARCHITECTURE §9; the CrazyGames data module when hosted there, see platform.ts). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
 export type Quality = 'low' | 'medium' | 'high' | '2d';
 export type Stars = 1 | 2 | 3;
@@ -122,9 +123,14 @@ export function sanitize(raw: unknown): SaveData {
   };
 }
 
+let firstRun = false;
+/** No save existed when the game loaded (a brand-new player on this device / account). */
+export const isFirstRun = () => firstRun;
+
 export function loadSave(): SaveData {
   try {
-    const s = localStorage.getItem(KEY);
+    const s = storage.getItem(KEY);
+    firstRun = s === null;
     return s ? sanitize(JSON.parse(s)) : defaultSave();
   } catch {
     return defaultSave();
@@ -133,7 +139,7 @@ export function loadSave(): SaveData {
 
 export function writeSave(data: SaveData): void {
   try {
-    localStorage.setItem(KEY, JSON.stringify(data));
+    storage.setItem(KEY, JSON.stringify(data));
   } catch {
     /* storage unavailable: play on without saving */
   }

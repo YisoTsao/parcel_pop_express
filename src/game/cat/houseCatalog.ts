@@ -71,4 +71,4 @@ export const houseCategory = (p: HouseProduct): ShopCategory | undefined => {
   if (p.kind === 'supply' || (p.slot === 'play' && !p.placement)) return undefined;
   return p.town ? 'plants' : 'furniture';
 };
-export const houseThumbnail = (id: string) => '/art/cat/house/' + id + '.png';
+export const houseThumbnail = (id: string) => 'art/cat/house/' + id + '.png';

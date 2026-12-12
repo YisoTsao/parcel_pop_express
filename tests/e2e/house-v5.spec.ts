@@ -94,7 +94,7 @@ test('orders a stage at its map milestone, builds it by delivering, unveils it a
 test('home commission board points at the next step and opens the house when a stage is finished', async ({ page }) => {
   await page.goto('/');
   await page.evaluate((key) => localStorage.setItem(key, JSON.stringify({
-    schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true, lastLevelId: 4, completedLevelIds: [1, 2, 3],
+    schemaVersion: 1, graphicsQuality: 'medium', reducedMotion: true, lastLevelId: 4, completedLevelIds: [1, 2, 3, 4], // D117: the house ticket shows once the house is open
     house: { version: 5, level: 1, construction: { level: 2, remaining: 0, total: 2 } },
   })), KEY);
   await page.goto('/?e2e=1');

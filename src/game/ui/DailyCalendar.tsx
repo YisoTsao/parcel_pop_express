@@ -3,7 +3,7 @@ import { useGame } from '../state/gameStore';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
 import { StarRow } from './Stars';
-import { PostalIconButton } from './kit';
+import { Icon, PostalIconButton } from './kit';
 import { getLocale, useT } from '../../shared/i18n';
 
 const WD = ['日', '一', '二', '三', '四', '五', '六'];
@@ -48,10 +48,25 @@ export function DailyCalendar() {
     <div className="screen calendar">
       <header className="topbar">
         <PostalIconButton icon="back" label={t('返回首頁')} onClick={() => goto('home')} />
-        <h1 className="page-title">{t('每日挑戰日曆')}</h1>
+        <h1 className="page-title">{t('每日挑戰')}</h1>
         <span className="spacer" style={{ width: 52 }} />
       </header>
       <div className="card cal-card">
+        {/* D117: today first — streak and one big button; the calendar below is for make-up days. */}
+        <section className="cal-hero" aria-label={t('今天的訂單')}>
+          {/* no "0 day streak": a zero is discouraging, so the badge shows a calendar until there is a streak */}
+          <span className="cal-streak" aria-label={t('連續 {n} 天', { n: streak })}>
+            {streak > 0 ? <><b>{streak}</b><small>{t('天連續')}</small></> : <Icon name="calendar" size={28} />}
+          </span>
+          <span className="cal-hero-text">
+            <strong>{done.has(today) ? t('今天的訂單已送達！') : t('今天的訂單')}</strong>
+            <small>{done.has(today) ? t('明天會有新的盤面') : t('人人相同的盤面・首次完成得 1 張郵票')}</small>
+          </span>
+          <button className={`kit-modal-btn ${done.has(today) ? 'secondary' : 'primary'} cal-go`} data-testid="cal-play-today" onClick={() => startDaily(today)}>
+            {done.has(today) ? t('再玩一次') : t('開始')}
+            <Icon name="play" size={18} />
+          </button>
+        </section>
         <div className="cal-head">
           <button className="icon-btn small" aria-label={t('上個月')} disabled={!canPrev} onClick={() => shift(-1)}>
             ‹
@@ -96,10 +111,7 @@ export function DailyCalendar() {
             );
           })}
         </div>
-        <p className="cal-note">{t('每天一張新訂單，同一天人人相同。錯過的日子也能補送（近 {n} 個月）。', { n: MONTHS_BACK + 1 })}</p>
-        <button className="kit-modal-btn primary cal-go" data-testid="cal-play-today" onClick={() => startDaily(today)}>
-          {done.has(today) ? t('再送一次今天的訂單') : t('出發：今天的訂單')}
-        </button>
+        <p className="cal-note">{t('錯過的日子也能補送（近 {n} 個月）。', { n: MONTHS_BACK + 1 })}</p>
       </div>
     </div>
   );

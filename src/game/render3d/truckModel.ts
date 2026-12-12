@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 
-export const TRUCK_MODEL_URL = '/art/cat/house/meow-express-truck-lowpoly.glb';
+export const TRUCK_MODEL_URL = 'art/cat/house/meow-express-truck-lowpoly.glb';
 
 /** Cargo bed in model units (before the turn): floor height, rail height, length (z) and half width (x). */
 export const TRUCK_BED = { floor: 0.22, rail: 0.33, from: -0.45, to: 0.08, halfWidth: 0.24 } as const;

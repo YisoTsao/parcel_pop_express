@@ -4,6 +4,7 @@
  * any failure is swallowed so audio can never block play (TEST_PLAN U10).
  */
 import { music } from './music';
+import { isPlatformMuted } from './platform';
 
 type Sfx = 'shift' | 'pop' | 'combo' | 'land' | 'win' | 'lose' | 'tap' | 'stamp' | 'thud' | 'honk' | 'whoosh';
 
@@ -134,7 +135,7 @@ function glock(freq: number, gain: number, when = 0): void {
 }
 
 export function playSfx(name: Sfx, level = 1): void {
-  if (!enabled || !ctx || ctx.state !== 'running') return;
+  if (!enabled || isPlatformMuted() || !ctx || ctx.state !== 'running') return;
   try {
     switch (name) {
       case 'tap':

@@ -19,7 +19,7 @@ import { unlockAudio, playSfx } from '../../shared/audio';
  * applyMove once, and the view only plays the returned events.
  */
 export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile; reducedMotion: boolean }) {
-  const {nodes} = useGLTF('/art/parcel.glb', false, false);
+  const {nodes} = useGLTF('art/parcel.glb', false, false);
   const geometry = (nodes.Parcel as THREE.Mesh).geometry;
   const assets = useMemo(() => createAssets(geometry), [geometry]);
   const truck = useGLTF(TRUCK_MODEL_URL, false, false).scene;

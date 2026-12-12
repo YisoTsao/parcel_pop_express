@@ -97,10 +97,10 @@ it('queues sleep and wake transitions and returns one-shot activities to their b
 it('ships every catalog asset and all master clips, sockets and lowered idle arms', () => {
   for (const item of ITEMS) {
     const path = item.mode === 'material' ? item.map : item.model;
-    if (path) expect(readFileSync(`public${path}`).length).toBeGreaterThan(0);
-    if (item.thumbnail) expect(readFileSync(`public${item.thumbnail}`).length).toBeGreaterThan(0);
+    if (path) expect(readFileSync(`public/${path}`).length).toBeGreaterThan(0);
+    if (item.thumbnail) expect(readFileSync(`public/${item.thumbnail}`).length).toBeGreaterThan(0);
   }
-  const glb = readFileSync(`public${CHARACTER.model}`);
+  const glb = readFileSync(`public/${CHARACTER.model}`);
   const header = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12)));
   const names = header.nodes.map((node: { name: string }) => node.name);
   expect(names).toEqual(expect.arrayContaining([CHARACTER.rig, CHARACTER.body, ...Object.values(SOCKETS)]));

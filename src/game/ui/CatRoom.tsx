@@ -35,12 +35,12 @@ const TITLES: Record<Mode, string> = localizeRecord({ life: '貓咪小屋', deco
 const PANEL_NAMES: Record<Mode, string> = localizeRecord({ life: '', decorate: '家具倉庫', shop: '商品目錄', wardrobe: '我的衣櫃' });
 for (const entry of [...PLACES, ...SHOP_TABS]) localizeFields(entry, ['name']);
 const CATEGORY_ART: Partial<Record<ShopCategory, string>> = {
-  clothes: '/art/cat/collection/navy-sailor.png',
-  headwear: '/art/cat/courier-cap.png',
-  accessories: '/art/cat/collection/cream-backpack.png',
-  furniture: '/art/ui/icons/furniture.webp',
-  plants: '/art/cat/house/flower-stand.png',
-  surfaces: '/art/ui/icons/wallpaper.webp',
+  clothes: 'art/cat/collection/navy-sailor.png',
+  headwear: 'art/cat/courier-cap.png',
+  accessories: 'art/cat/collection/cream-backpack.png',
+  furniture: 'art/ui/icons/furniture.webp',
+  plants: 'art/cat/house/flower-stand.png',
+  surfaces: 'art/ui/icons/wallpaper.webp',
   sets: houseThumbnail('sunny-delivery'),
 };
 const FURNITURE_FILTERS = [
@@ -97,14 +97,16 @@ function Price({ value }: { value: number }) {
 }
 
 function RoomArt({ name, size = 28 }: { name: string; size?: number }) {
-  return <img className="cat-ui-icon" src={`/art/ui/icons/${name}.webp`} alt="" width={size} height={size} />;
+  return <img className="cat-ui-icon" src={`art/ui/icons/${name}.webp`} alt="" width={size} height={size} />;
 }
 
-function Product({ thumbnail, name, description, selected, highlight = selected, owned, tag, actionLabel, actionText, onAction, buy, price }: {
+function Product({ thumbnail, name, description, selected, highlight = selected, owned, tag, actionLabel, actionText, onAction, buy, price, quiet = false }: {
   thumbnail: string; name: string; description: string; selected: boolean; owned: boolean;
   highlight?: boolean; tag?: string; actionLabel: string; actionText: string; onAction: () => void;
   buy?: { price: number; disabled: boolean; run: () => void };
   price?: number;
+  /** D120: no status line unless there is a tag (the wardrobe only labels what is equipped) */
+  quiet?: boolean;
 }) {
   return <li className="cat-product" data-selected={highlight}>
     <button type="button" className="cat-product-preview" title={description} aria-label={actionLabel} aria-pressed={selected} onClick={onAction}>
@@ -113,9 +115,12 @@ function Product({ thumbnail, name, description, selected, highlight = selected,
       {highlight && <span className="cat-check"><Icon name="check" size={15} /></span>}
     </button>
     <div className="cat-product-actions">
-      {buy && <button type="button" className="cat-buy" aria-label={t('購買{name}，{n} 金幣', { name, n: buy.price })} disabled={buy.disabled} onClick={buy.run}><Price value={buy.price} />{t('購買')}</button>}
-      {!buy && price !== undefined && <Price value={price} />}
-      {tag ? <small>{tag}</small> : !buy && <small>{selected ? t('已選用') : owned ? actionText : t('預覽')}</small>}
+      {/* D119: a free item says so instead of "0 Buy"; owned items show their state, not a price */}
+      {buy && <button type="button" className="cat-buy" aria-label={t('購買{name}，{n} 金幣', { name, n: buy.price })} disabled={buy.disabled} onClick={buy.run}>
+        {buy.price > 0 ? <><Price value={buy.price} />{t('購買')}</> : t('免費')}
+      </button>}
+      {!buy && !owned && price !== undefined && <Price value={price} />}
+      {tag ? <small>{tag}</small> : !buy && !quiet && <small>{selected ? t('已選用') : owned ? actionText : t('預覽')}</small>}
     </div>
   </li>;
 }
@@ -434,6 +439,22 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 return item ? [<li key={item.id}>{SLOT_LABELS[item.slot]} · {item.name}</li>] : [];
               })}
             </ul>}
+            {/* D120: saved outfits first, not at the end of the grid */}
+            {mode === 'wardrobe' && <details className="cat-collection" open={wardrobe.collection.length > 0}>
+              <summary>{t('套裝收藏')} <small>{wardrobe.collection.length} / {MAX_COLLECTION}</small></summary>
+              <ul className="cat-equipped">{wardrobe.collection.map(look => <li key={look.name}>
+                <button type="button" onClick={() => { setDraft(look.slots); setPreviewError(false); setNotice(t('已套用{name}', { name: look.name })); }}>{look.name}</button>
+                <button type="button" aria-label={t('刪除套裝 {name}', { name: look.name })} onClick={() => { deleteCatLook(look.name); setNotice(t('已刪除套裝')); }}>×</button>
+              </li>)}</ul>
+              <form className="cat-collection-form" onSubmit={event => {
+                event.preventDefault();
+                if (saveCatLook(draft, name)) { setNotice(t('套裝已收藏')); setName(''); }
+                else setNotice(t('最多收藏 {n} 套造型，可以覆寫同名套裝。', { n: MAX_COLLECTION }));
+              }}>
+                <input aria-label={t('套裝名稱')} placeholder={t('套裝名稱')} value={name} maxLength={MAX_LOOK_NAME} onChange={event => setName(event.target.value)} />
+                <button type="submit" disabled={!name.trim() || unowned}>{t('收藏目前造型')}</button>
+              </form>
+            </details>}
             <ul className="cat-products">
               {products.map(product => {
                 if (!('kind' in product)) {
@@ -442,7 +463,8 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                   return <Product key={product.id} name={product.name} description={product.description} thumbnail={product.thumbnail!}
                     price={mode === 'shop' ? product.price : undefined}
                     selected={active} owned={owned}
-                    tag={owned ? wardrobe.equipped[product.slot] === product.id ? t('已裝備') : t('已擁有') : locked(product.unlock) ? t('第 {n} 關解鎖', { n: product.unlock! }) : undefined}
+                    tag={owned ? wardrobe.equipped[product.slot] === product.id ? t('已裝備') : mode === 'wardrobe' ? undefined : t('已擁有') : locked(product.unlock) ? t('第 {n} 關解鎖', { n: product.unlock! }) : undefined}
+                    quiet={mode === 'wardrobe'}
                     actionLabel={t(active ? '卸下{name}' : '試穿{name}', { name: product.name })} actionText={t('試穿')} onAction={() => preview(product, active)}
                     buy={owned ? undefined : { price: product.price, disabled: locked(product.unlock) || wardrobe.coins < product.price, run: () => {
                       if (buyCatItem(product.id)) { preview(product); setPurchased(product); setNotice(t('已購買{name}', { name: product.name })); }
@@ -483,21 +505,6 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
               })}
             </ul>
             {products.length === 0 && <p>{t('目前沒有可用商品。')}</p>}
-            {mode === 'wardrobe' && <details className="cat-collection">
-              <summary>{t('套裝收藏')} <small>{wardrobe.collection.length} / {MAX_COLLECTION}</small></summary>
-              <ul className="cat-equipped">{wardrobe.collection.map(look => <li key={look.name}>
-                <button type="button" onClick={() => { setDraft(look.slots); setPreviewError(false); setNotice(t('已套用{name}', { name: look.name })); }}>{look.name}</button>
-                <button type="button" aria-label={t('刪除套裝 {name}', { name: look.name })} onClick={() => { deleteCatLook(look.name); setNotice(t('已刪除套裝')); }}>×</button>
-              </li>)}</ul>
-              <form className="cat-collection-form" onSubmit={event => {
-                event.preventDefault();
-                if (saveCatLook(draft, name)) { setNotice(t('套裝已收藏')); setName(''); }
-                else setNotice(t('最多收藏 {n} 套造型，可以覆寫同名套裝。', { n: MAX_COLLECTION }));
-              }}>
-                <input aria-label={t('套裝名稱')} placeholder={t('套裝名稱')} value={name} maxLength={MAX_LOOK_NAME} onChange={event => setName(event.target.value)} />
-                <button type="submit" disabled={!name.trim() || unowned}>{t('收藏目前造型')}</button>
-              </form>
-            </details>}
           </div>
           {((mode !== 'decorate' && fitting) || detail || notice) && <footer className="cat-panel-footer">
             {mode !== 'shop' && showProductDetail && <div className="cat-product-detail">
