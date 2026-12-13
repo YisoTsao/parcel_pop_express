@@ -21,14 +21,24 @@ it('migrates existing progress and sanitizes slots and ownership independently',
   });
 });
 
+it('refunds a removed fur colour once and drops it from the save (D122)', () => {
+  const save = sanitize({ schemaVersion: 1, wardrobe: {
+    coins: 10, owned: ['caramel-tabby', 'ginger-tabby', 'caramel-tabby'], equipped: { fur: 'ginger-tabby' },
+  } });
+  expect(save.wardrobe.coins).toBe(10 + 70 + 95);
+  expect(save.wardrobe.owned).not.toContain('caramel-tabby');
+  expect(save.wardrobe.equipped).toEqual({});
+  expect(sanitize({ schemaVersion: 1, wardrobe: save.wardrobe }).wardrobe.coins).toBe(175);
+});
+
 it('charges once, handles simultaneous slots, and keeps outfit snapshots separate from equipped items', () => {
   const parcel = purchase(defaultWardrobe(), 'delivery-parcel')!;
-  const mixed = purchase(parcel, 'caramel-tabby')!;
-  expect(mixed.coins).toBe(0);
+  const mixed = purchase(parcel, 'bell-collar', [1])!;
+  expect(mixed.coins).toBe(25);
   expect(purchase(mixed, 'delivery-parcel')).toBeNull();
   expect(purchase(mixed, 'post-office-apron')).toBeNull();
-  const look = { back: 'delivery-parcel', fur: 'caramel-tabby' };
-  expect(commitLook(mixed, { back: 'caramel-tabby' })).toBeNull();
+  const look = { back: 'delivery-parcel', neck: 'bell-collar' };
+  expect(commitLook(mixed, { back: 'bell-collar' })).toBeNull();
   const dressed = commitLook(mixed, look)!;
   expect(dressed.equipped).toEqual(look);
   const collected = commitLook(dressed, look, '外出')!;
@@ -96,8 +106,7 @@ it('queues sleep and wake transitions and returns one-shot activities to their b
 
 it('ships every catalog asset and all master clips, sockets and lowered idle arms', () => {
   for (const item of ITEMS) {
-    const path = item.mode === 'material' ? item.map : item.model;
-    if (path) expect(readFileSync(`public/${path}`).length).toBeGreaterThan(0);
+    expect(readFileSync(`public/${item.model}`).length).toBeGreaterThan(0);
     if (item.thumbnail) expect(readFileSync(`public/${item.thumbnail}`).length).toBeGreaterThan(0);
   }
   const glb = readFileSync(`public/${CHARACTER.model}`);

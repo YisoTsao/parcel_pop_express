@@ -41,7 +41,7 @@ test('orders a stage at its map milestone, builds it by delivering, unveils it a
       }
     }
     await photo('starter');
-    await page.getByRole('button',{name:'編輯小屋',exact:true}).click();
+    await page.getByRole('button',{name:'布置',exact:true}).click();
     // Low landscape opens the editor with the catalog collapsed so the room stays visible.
     const sheet = page.getByRole('button',{name:'家具倉庫',exact:true});
     if (await sheet.isVisible() && await sheet.getAttribute('aria-expanded') === 'false') await sheet.click();
@@ -85,6 +85,8 @@ test('orders a stage at its map milestone, builds it by delivering, unveils it a
     await page.getByTestId('house-overview').click();
     await page.getByRole('button',{name:'進入客廳',exact:true}).click();
     await expect(canvas).toHaveAttribute('data-cat-look', /outfit/, {timeout:30000});
+    const interact = page.getByRole('button',{name:'互動',exact:true});
+    if (await interact.getAttribute('aria-expanded') === 'false') await interact.click();
     await expect(page.getByRole('button',{name:'前往睡窩'})).toBeVisible();
     await photo('expanded');
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);

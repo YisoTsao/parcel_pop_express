@@ -28,12 +28,16 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: '森林郵務鞋' })).toBeVisible();
   await page.getByRole('button', { name: '配件', exact: true }).click();
   // D117: the store opens after level 2, so level-2 items (round glasses) are already on sale; the lock itself is unit-tested.
+  // V7: cards only select; the one Buy button sits in the action bar under the grid.
+  await page.getByRole('button', { name: '試穿圓框眼鏡' }).click();
   await expect(page.getByRole('button', { name: '購買圓框眼鏡，60 金幣' })).toBeEnabled();
+  await page.getByRole('button', { name: '卸下圓框眼鏡' }).click();
   await expect(page.getByRole('button', { name: '試穿隨身郵包' })).toHaveCount(0);
   await page.getByRole('button', { name: '套裝', exact: true }).click();
+  await page.getByRole('button', { name: '預覽蜂蜜郵差套裝' }).click();
   await page.getByRole('button', { name: '購買蜂蜜郵差套裝，55 金幣' }).click();
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: /鞋/ })).toHaveCount(0);
-  await page.getByRole('button', { name: '儲存裝備' }).click();
+  await page.getByRole('button', { name: '立即裝備' }).click();
 
   await page.getByRole('button', { name: '全部', exact: true }).click();
   await expect(page.getByRole('navigation', { name: '商品分類' }).getByRole('button', { name: /^(玩具|消耗品|鞋子)$/ })).toHaveCount(0);
@@ -51,7 +55,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
 
   await page.reload();
   await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
-  await page.getByRole('button', { name: '編輯小屋', exact: true }).click();
+  await page.getByRole('button', { name: '布置', exact: true }).click();
   await expect(page.getByRole('button', { name: '布置蜂蜜睡窩', exact: true })).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: '完成編輯', exact: true }).click();
   await page.getByRole('button', { name: '換裝', exact: true }).click();
@@ -59,9 +63,15 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   // D120: saved looks sit above the grid and start open once there is one
   await expect(page.getByRole('button', { name: '出門配送', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '還原預設' }).click();
-  await page.getByRole('button', { name: '儲存裝備' }).click();
+  await page.getByRole('button', { name: '儲存造型' }).click();
   await expect(page.getByRole('button', { name: '卸下森林郵務帽' })).toBeVisible();
 });
+
+/** V7: phones keep the furniture shortcuts in the 互動 drawer (wide screens open it by default). */
+async function openInteract(page: Page) {
+  const toggle = page.getByRole('button', { name: '互動', exact: true });
+  if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
+}
 
 async function pressModel(page: Page, canvas: Locator, key: string, mobile: boolean) {
   const bounds = (await canvas.boundingBox())!;
@@ -93,6 +103,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   await pressModel(page, canvas, 'bed', isMobile);
   await expect(canvas).toHaveAttribute('data-cat-clip', 'Walk', { timeout: 10_000 });
   await expect(canvas).toHaveAttribute('data-cat-clip', 'SleepLoop', { timeout: 20_000 });
+  await openInteract(page);
   await page.getByRole('button', { name: '前往餐碗' }).click();
   await expect(canvas).toHaveAttribute('data-cat-clip', 'Walk', { timeout: 14_000 });
   await expect(page.getByRole('status').filter({ hasText: '橘貓抵達餐碗' })).toBeVisible({ timeout: 22_000 });
@@ -101,7 +112,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   await page.getByRole('button', { name: '服裝', exact: true }).click();
   await page.getByRole('button', { name: '試穿蜂蜜工作圍裙' }).click();
   await page.getByRole('button', { name: '購買蜂蜜工作圍裙，55 金幣' }).click();
-  await page.getByRole('button', { name: '儲存裝備' }).click();
+  await page.getByRole('button', { name: '立即裝備' }).click();
   await expect(page.getByRole('button', { name: '放大預覽' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '縮小預覽' })).toHaveCount(0);
   await expect(canvas).toBeVisible();
@@ -116,7 +127,14 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
     await expect(sheet).toHaveAttribute('aria-expanded', 'false');
     await expect(canvas).toBeVisible();
     await sheet.click();
-    const before = Number(await canvas.getAttribute('data-camera-zoom'));
+    // The sheet resizes the canvas and the fit follows; measure once the zoom has settled.
+    let before = NaN;
+    await expect.poll(async () => {
+      const now = Number(await canvas.getAttribute('data-camera-zoom'));
+      const settled = now === before;
+      before = now;
+      return settled;
+    }, { intervals: [250] }).toBe(true);
     const rect = (await canvas.boundingBox())!;
     const cdp = await page.context().newCDPSession(page);
     const points = (spacing: number) => [-1, 1].map((direction, id) => ({
@@ -170,17 +188,19 @@ test('the collection fits all eight items and saves a raincoat and backpack toge
     await page.getByRole('button', { name: `試穿${name}`, exact: true }).click();
     await loaded;
     await expect(page.getByRole('button', { name: `卸下${name}`, exact: true })).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.getByRole('button', { name: '儲存裝備' })).toBeDisabled();
+    // An unowned try-on offers Buy, never Wear Now (V7: try-ons are never written to the saved outfit).
+    await expect(page.getByRole('button', { name: new RegExp(`^購買${name}，`) })).toBeVisible();
+    await expect(page.getByRole('button', { name: '立即裝備' })).toHaveCount(0);
     await expect(page.getByText('裝備預覽載入失敗，請重新試穿。')).toHaveCount(0);
-    if (id === 'honey-raincoat') await page.getByRole('button', { name: '購買蜂蜜雨衣，400 金幣' }).click();
+    if (id === 'honey-raincoat') await page.getByRole('button', { name: '購買蜂蜜雨衣，320 金幣' }).click();
   }
   await page.getByRole('button', { name: '購買森林小背包，280 金幣' }).click();
-  await page.getByRole('button', { name: '儲存裝備' }).click();
+  await page.getByRole('button', { name: '立即裝備' }).click();
   const equipped = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).wardrobe.equipped, saveKey);
   await expect.poll(equipped).toEqual({ head: 'courier-cap', outfit: 'honey-raincoat', back: 'moss-backpack' });
   await page.getByRole('button', { name: '衣櫃', exact: true }).click();
   await page.getByRole('button', { name: '卸下蜂蜜雨衣', exact: true }).click();
-  await page.getByRole('button', { name: '儲存裝備' }).click();
+  await page.getByRole('button', { name: '儲存造型' }).click();
   await expect.poll(equipped).toEqual({ head: 'courier-cap', back: 'moss-backpack' });
   const playerLook = JSON.stringify({ head: 'courier-cap', back: 'moss-backpack' });
   await page.getByRole('button', { name: '返回首頁' }).click();
@@ -227,7 +247,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   page.on('pageerror', error => errors.push(error.message));
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: '貓咪小屋', exact: true }).click();
-  await page.getByRole('button', { name: '編輯小屋', exact: true }).click();
+  await page.getByRole('button', { name: '布置', exact: true }).click();
   const canvas = page.locator('.cat-view canvas');
   await expect(canvas).toHaveAttribute('data-editor-ready', 'true', { timeout: 15000 });
   const projectedBed = 'data-target-starter-bed';
@@ -249,12 +269,13 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
 
   await page.getByRole('button', { name: '完成編輯', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-editor-ready', 'false');
+  await openInteract(page);
   await page.getByRole('button', { name: '前往睡窩', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-cat-clip', 'SleepLoop', { timeout: 18_000 });
   const [catX, catZ] = (await canvas.getAttribute('data-cat-position'))!.split(',').map(Number);
   expect(catX).toBeCloseTo(-.05, 2);
   expect(catZ).toBeCloseTo(-1.5, 2);
-  await page.getByRole('button', { name: '編輯小屋', exact: true }).click();
+  await page.getByRole('button', { name: '布置', exact: true }).click();
   await expect(canvas).toHaveAttribute('data-editor-ready', 'true');
   const moved = await canvasPoint(canvas, projectedBed);
   const entry = await canvasPoint(canvas, 'data-grid-entry');
@@ -286,9 +307,9 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   await page.getByRole('button', { name: '跟隨橘貓', exact: true }).click();
   await expect.poll(async () => Number(await canvas.getAttribute('data-camera-zoom'))).toBeGreaterThan(overview);
   await page.getByRole('button', { name: '恢復預設視角' }).click();
-  await page.getByRole('combobox', { name: '光影時段' }).selectOption('dusk');
+  await page.getByRole('radiogroup', { name: '光影時段' }).getByRole('radio', { name: '黃昏' }).click();
   await capture(page, isMobile ? 'v2-mobile-dusk' : 'v2-desktop-dusk');
-  await page.getByRole('combobox', { name: '光影時段' }).selectOption('night');
+  await page.getByRole('radiogroup', { name: '光影時段' }).getByRole('radio', { name: '夜晚' }).click();
   await page.getByRole('button', { name: '拍照', exact: true }).click();
   await expect(page.getByRole('button', { name: '下載照片' })).toBeVisible();
   await capture(page, isMobile ? 'v2-mobile-night-photo' : 'v2-desktop-night-photo');
@@ -317,7 +338,7 @@ test('V2 shop uses distinct previews for furniture, finishes and clothing', asyn
     await page.getByRole('button', { name: `預覽${item}`, exact: true }).click();
     await expect(page.locator('.cat-view')).toHaveAttribute('aria-label', preview!);
     await expect(page.locator('.cat-scene-label')).toHaveText(item!);
-    await expect(page.getByRole('button', { name: '儲存裝備', exact: true })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: '立即裝備', exact: true })).toHaveCount(0);
   }
   await page.getByRole('button', { name: '服裝', exact: true }).click();
   await page.getByRole('button', { name: '試穿星星睡衣', exact: true }).click();

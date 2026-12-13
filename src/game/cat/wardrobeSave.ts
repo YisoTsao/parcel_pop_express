@@ -5,6 +5,11 @@ export const COINS_PER_MOVE = 10;
 export const REPLAY_COINS_PER_MOVE = 5;
 export const FIRST_CLEAR_BONUS = 30;
 export const MAX_COLLECTION = 12;
+/**
+ * Items taken off sale, with what they cost (D122: fur colours removed). A save that still lists one gets the
+ * coins back; the id itself drops out with every other unknown id, so the refund happens once.
+ */
+export const RETIRED_ITEMS: Readonly<Record<string, number>> = { 'caramel-tabby': 70, 'ginger-tabby': 95 };
 
 export interface WinReward {
   firstClear: boolean;
@@ -55,8 +60,10 @@ export function sanitizeWardrobe(input: unknown): WardrobeSave {
       if (collection.size === MAX_COLLECTION) break;
     }
   }
+  const refund = Array.isArray(raw.owned) ? [...new Set(raw.owned)].reduce<number>((sum, id) =>
+    sum + (typeof id === 'string' && Object.hasOwn(RETIRED_ITEMS, id) ? RETIRED_ITEMS[id]! : 0), 0) : 0;
   return {
-    coins: typeof raw.coins === 'number' && Number.isSafeInteger(raw.coins) && raw.coins >= 0 ? raw.coins : defaultWardrobe().coins,
+    coins: (typeof raw.coins === 'number' && Number.isSafeInteger(raw.coins) && raw.coins >= 0 ? raw.coins : defaultWardrobe().coins) + refund,
     owned: [...owned],
     equipped: raw.equipped === undefined ? DEFAULT_LOOK : cleanLook(raw.equipped, owned),
     collection: [...collection.values()],

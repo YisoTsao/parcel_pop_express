@@ -9,8 +9,8 @@ export const SOCKETS = {
 } as const;
 export const SLOT_LABELS = {
   head: '頭部', face: '臉部', neck: '頸部', chest: '胸口', back: '背部',
-  leftHand: '左手', rightHand: '右手', tail: '尾巴', outfit: '服裝', shoes: '鞋子', fur: '毛色',
-} as const satisfies Record<keyof typeof SOCKETS | 'outfit' | 'shoes' | 'fur', string>;
+  leftHand: '左手', rightHand: '右手', tail: '尾巴', outfit: '服裝', shoes: '鞋子',
+} as const satisfies Record<keyof typeof SOCKETS | 'outfit' | 'shoes', string>;
 localizeRecord(SLOT_LABELS as Record<string, string>);
 
 export type Slot = keyof typeof SLOT_LABELS;
@@ -20,7 +20,6 @@ export type Item = ItemInfo & (
   | { mode: 'rigid'; slot: keyof typeof SOCKETS; model: string; position?: number[]; rotation?: number[]; scale?: number }
   | { mode: 'skinned'; slot: 'outfit'; model: string; coversHead?: boolean; legHem?: number; hideBody?: (keyof typeof CHARACTER.bodyMasks)[] }
   | { mode: 'skinned'; slot: 'shoes'; model: string }
-  | { mode: 'material'; slot: 'fur'; map?: string }
 );
 
 function validateItem(raw: (typeof manifest.items)[number]): Item {
@@ -35,9 +34,6 @@ function validateItem(raw: (typeof manifest.items)[number]): Item {
     case 'skinned':
       if (item.slot === 'shoes' && item.model) return item;
       if (item.slot === 'outfit' && item.model && item.hideBody?.every(region => Object.hasOwn(CHARACTER.bodyMasks, region)) !== false) return item;
-      break;
-    case 'material':
-      if (item.slot === 'fur' && (item.map || item.tint)) return item;
       break;
   }
   throw new Error('Invalid cat catalog mode, slot or asset');

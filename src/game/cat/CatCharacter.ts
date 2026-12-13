@@ -6,20 +6,13 @@ import { CatAnimation, type CatActivity } from './catAnimation';
 import { CHARACTER, ITEMS_BY_ID, SOCKETS, type Item, type Loadout, type Slot } from './catalog';
 
 const gltfLoader = new GLTFLoader();
-const textureLoader = new THREE.TextureLoader();
-const equipment = new Map<string, Promise<GLTF | THREE.Texture>>();
+const equipment = new Map<string, Promise<GLTF>>();
 
 function loadAsset(item: Item) {
-  const url = item.mode === 'material' ? item.map : item.model;
-  if (!url) return Promise.resolve(undefined);
+  const url = item.model;
   const cached = equipment.get(url);
   if (cached) return cached;
-  const pending = item.mode === 'material' ? textureLoader.loadAsync(url).then(map => {
-    map.colorSpace = THREE.SRGBColorSpace;
-    map.flipY = false;
-    map.anisotropy = 2;
-    return map;
-  }) : gltfLoader.loadAsync(url);
+  const pending = gltfLoader.loadAsync(url);
   equipment.set(url, pending);
   void pending.catch(() => equipment.delete(url));
   return pending;
@@ -37,8 +30,6 @@ export class CatCharacter {
   private readonly model: THREE.Object3D;
   private readonly body: THREE.SkinnedMesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
   private readonly material: THREE.MeshStandardMaterial;
-  private readonly originalMap: THREE.Texture | null;
-  private readonly originalColor: THREE.Color;
   private readonly unmaskedBody: THREE.BufferGeometry;
   private readonly maskIndices: THREE.BufferAttribute;
   private readonly sockets = new Map<string, THREE.Object3D>();
@@ -62,8 +53,6 @@ export class CatCharacter {
     this.maskIndices = body.geometry.index;
     this.unmaskedBody = body.geometry;
     this.material = body.material.clone();
-    this.originalMap = this.material.map;
-    this.originalColor = this.material.color.clone();
     body.material = this.material;
     body.castShadow = true;
     body.receiveShadow = true;
@@ -167,11 +156,6 @@ export class CatCharacter {
     old?.geometries?.forEach(geometry => geometry.dispose());
     old?.materials?.forEach(material => material.dispose());
     this.installed.delete(slot);
-    if (slot === 'fur') {
-      this.material.map = this.originalMap;
-      this.material.color.copy(this.originalColor);
-      this.material.needsUpdate = true;
-    }
     if (slot === 'outfit') {
       this.applyMask([]);
       this.sockets.get(SOCKETS.head)!.visible = true;
@@ -194,7 +178,7 @@ export class CatCharacter {
         let geometries: THREE.BufferGeometry[] | undefined;
         let materials: THREE.Material[] | undefined;
         if (item.mode === 'rigid') {
-          if (!asset || asset instanceof THREE.Texture) throw new Error('Missing rigid asset');
+          if (!asset) throw new Error('Missing rigid asset');
           const attachment = new THREE.Group();
           attachment.name = item.id;
           if (item.position) attachment.position.fromArray(item.position);
@@ -227,18 +211,14 @@ export class CatCharacter {
           materials = [...localMaterials.values()];
           node = attachment;
         } else if (item.mode === 'skinned') {
-          if (!asset || asset instanceof THREE.Texture) throw new Error('Missing garment asset');
+          if (!asset) throw new Error('Missing garment asset');
           const garment = this.rebindGarment(asset, item.tint);
           node = garment.node;
           node.name = item.id;
           geometries = garment.geometries;
         }
         this.remove(item.slot);
-        if (item.mode === 'material') {
-          this.material.map = asset instanceof THREE.Texture ? asset : this.originalMap;
-          if (item.tint) this.material.color.set(item.tint);
-          this.material.needsUpdate = true;
-        } else if (item.mode === 'rigid' && node) {
+        if (item.mode === 'rigid' && node) {
           this.sockets.get(SOCKETS[item.slot])!.add(node);
         } else if (item.mode === 'skinned' && node) {
           this.model.add(node);
