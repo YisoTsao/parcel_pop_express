@@ -2,13 +2,14 @@ import { HouseKit } from './houseMaterials';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
-import { Group, MathUtils, NeutralToneMapping, OrthographicCamera, Vector3 } from 'three';
+import { Group, MathUtils, NeutralToneMapping, OrthographicCamera, TOUCH, Vector3 } from 'three';
+import { PRESETS, pickPreset, presetBasis, presetOffset, type CameraPreset } from './cameraPresets';
 import { useGame } from '../state/gameStore';
 import { Kit, bakeStatic } from '../render3d/kitbash';
 import { CatCharacter } from './CatCharacter';
 import type { CatActivity } from './catAnimation';
 import { CHARACTER, type Loadout } from './catalog';
-import { cabinShell, furnitureModel, houseBase, merchandiseModel, workbenchModel, type ShellOptions } from './houseModels';
+import { cabinShell, furnitureModel, houseBase, merchandiseModel, workbenchModel, yardModel, type ShellOptions } from './houseModels';
 import { HOUSE_BY_ID, SPAWN, type Point } from './houseCatalog';
 import { houseNavigation } from './housePath';
 import type { FurnitureInstance } from './furniturePlacement';
@@ -125,6 +126,32 @@ function RoomTagProjector({ anchors, tags }: { anchors: Vector3[]; tags: RefObje
     });
   });
   return null;
+}
+
+function Yard({ box }: { box: ViewBox }) {
+  const model = useMemo(() => {
+    const kit = new HouseKit();
+    return { kit, node: yardModel(kit, box) };
+  }, [box]);
+  useEffect(() => () => model.kit.dispose(), [model]);
+  return <primitive object={model.node} />;
+}
+
+/** Sun / sunset / moon in place of a native select (V7 §8). */
+const LIGHT_ICONS: Record<HouseLightPreset, string> = {
+  day: 'M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4 7 17M17 7l1.4-1.4M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
+  dusk: 'M3 17h18M6 21h12M12 4v2M4.9 9.9l1.4 1.4M19.1 9.9l-1.4 1.4M7 17a5 5 0 0 1 10 0',
+  night: 'M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z',
+};
+function LightSwitch({ value, onChange }: { value: HouseLightPreset; onChange: (preset: HouseLightPreset) => void }) {
+  return <div className="cat-light-switch" role="radiogroup" aria-label={t('光影時段')}>
+    {(Object.entries(HOUSE_LIGHT_LABELS) as [HouseLightPreset, string][]).map(([id, label]) =>
+      <button type="button" role="radio" key={id} aria-checked={value === id} aria-label={label} title={label} onClick={() => onChange(id)}>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <path d={LIGHT_ICONS[id]} />
+        </svg>
+      </button>)}
+  </div>;
 }
 
 function Workbench({ width }: { width?: number }) {
@@ -337,43 +364,47 @@ function Actor({ props, reduced, focus, roomPosition, reset }: {
   } : undefined} />;
 }
 
-const ROOM_VIEW = new Vector3(6.2, 6.65, 10.7);
-const VIEW_FORWARD = ROOM_VIEW.clone().negate().normalize();
-const VIEW_RIGHT = new Vector3().crossVectors(VIEW_FORWARD, new Vector3(0, 1, 0)).normalize();
-const VIEW_UP = new Vector3().crossVectors(VIEW_RIGHT, VIEW_FORWARD);
-
 type Inset = { top: number; bottom: number; left: number; right: number };
 /** Scene-space box to frame: [minX, maxX, minZ, maxZ]. */
 export type ViewBox = [number, number, number, number];
 export const roomBox = (width: number): ViewBox => [-4.62, width - 3.38, -4.05, 4.05];
 
 /** Fit the room's bounding box (garden border to wall tops) into the canvas minus the HUD insets. */
-export function fitRoom(width: number, w: number, h: number, inset: Inset) {
-  return fitBox(roomBox(width), w, h, inset);
+export function fitRoom(width: number, w: number, h: number, inset: Inset, preset: CameraPreset = 'DesktopLivingCamera') {
+  return fitBox(roomBox(width), w, h, inset, preset);
 }
 
-/** Fit any floor box (from the ground to the wall tops) into the canvas minus the HUD insets. */
-export function fitBox([x0, x1, z0, z1]: ViewBox, w: number, h: number, inset: Inset) {
+/**
+ * Dynamic orthographic fit (V7 §5): project the box (floor to wall tops) along the preset's view direction,
+ * then size the zoom to the canvas minus the HUD insets (scene label, bottom sheet, edit tray). Runs only when
+ * the canvas size, insets, box or preset change, never per frame.
+ */
+export function fitBox([x0, x1, z0, z1]: ViewBox, w: number, h: number, inset: Inset, preset: CameraPreset = 'DesktopLivingCamera') {
+  const { right, up } = presetBasis(preset);
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   const corner = new Vector3();
   for (const x of [x0, x1]) for (const y of [-.52, 3.74]) for (const z of [z0, z1]) {
     corner.set(x, y, z);
-    const sx = corner.dot(VIEW_RIGHT), sy = corner.dot(VIEW_UP);
+    const sx = corner.dot(right), sy = corner.dot(up);
     minX = Math.min(minX, sx); maxX = Math.max(maxX, sx);
     minY = Math.min(minY, sy); maxY = Math.max(maxY, sy);
   }
   const usableW = Math.max(80, w - inset.left - inset.right), usableH = Math.max(80, h - inset.top - inset.bottom);
-  const zoom = Math.min(usableW / (maxX - minX), usableH / (maxY - minY)) * .94;
+  const zoom = Math.min(usableW * PRESETS[preset].overscan / (maxX - minX), usableH / (maxY - minY)) * .94;
   // Shift the look-at point so the box sits in the middle of the usable area, not the whole canvas.
-  const shift = (inset.bottom - inset.top) / 2 / zoom;
+  // Portrait leaves spare height under a width-limited room: lift the room so the front yard fills the bottom.
+  const spare = PRESETS[preset].overscan > 1 ? Math.max(0, usableH - (maxY - minY) * zoom) * .12 : 0;
+  const shift = (inset.bottom - inset.top) / 2 / zoom + spare / zoom;
   const sideShift = (inset.left - inset.right) / 2 / zoom;
-  const center = VIEW_RIGHT.clone().multiplyScalar((minX + maxX) / 2 - sideShift)
-    .addScaledVector(VIEW_UP, (minY + maxY) / 2 - shift);
+  const center = right.clone().multiplyScalar((minX + maxX) / 2 - sideShift)
+    .addScaledVector(up, (minY + maxY) / 2 - shift);
   return { zoom, center };
 }
 
-function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus, capture, preset, box }: { box: ViewBox; life: boolean;
-  studio: boolean; zoom: number; reduced: boolean; follow: boolean; reset: number; edit: boolean;
+const STUDIO_VIEW = new Vector3(.55, .94, 4.2);
+
+function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus, capture, preset, box, whole, aimId }: { box: ViewBox; life: boolean;
+  studio: boolean; zoom: number; reduced: boolean; follow: boolean; reset: number; edit: boolean; whole: boolean; aimId?: string;
   layout: FurnitureInstance[]; focus: Vector3; capture: RefObject<(() => void) | null>; preset: HouseLightPreset;
 }) {
   const { camera, size, gl, scene, invalidate } = useThree();
@@ -383,25 +414,39 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
   const focal = useMemo(() => new Vector3(), []);
   const target = useMemo(() => new Vector3(), []);
   const delta = useMemo(() => new Vector3(), []);
+  /** The player panned or rotated by hand: stop easing back to the fitted look-at point until reset. */
+  const manual = useRef(false);
   const wide = size.width >= 820 && size.width / Math.max(1, size.height) >= 1;
-  // HUD over the canvas: scene label / camera tools on top; the life sheet (wide) at the bottom;
+  const camPreset = pickPreset({ studio, edit, follow, whole, width: size.width, height: size.height });
+  const cropped = PRESETS[camPreset].overscan > 1;
+  // HUD over the canvas: scene label / camera tools on top; the life nav (wide) at the bottom;
   // the edit tool rail on the left (wide) or as a tray at the bottom (narrow).
   const fit = useMemo(() => fitBox(box, size.width, size.height, {
-    top: 52, right: 12, left: edit && wide ? 92 : 12, bottom: life && wide ? 104 : edit && !wide ? 58 : 12,
-  }), [box, size.width, size.height, life, wide, edit]);
+    top: cropped ? 40 : 52, right: 12, left: edit && wide ? 92 : 12, bottom: life && wide ? 104 : edit && !wide ? 58 : 12,
+  }, camPreset), [box, size.width, size.height, life, wide, edit, camPreset, cropped]);
   const span = studio ? Math.min(size.width / 1.62, size.height / 1.59) :
     follow ? Math.min(size.width / 4.25, size.height / 3.4) : fit.zoom;
   useLayoutEffect(() => {
     if (!(camera instanceof OrthographicCamera) || !controls.current) return;
     if (studio) focal.set(0, .69, 0);
     else focal.copy(fit.center);
+    manual.current = false;
     controls.current.target.copy(focal);
-    camera.position.copy(focal).add(studio ? new Vector3(.55, .94, 4.2) : ROOM_VIEW);
+    camera.position.copy(focal).add(studio ? STUDIO_VIEW : presetOffset(camPreset));
     camera.lookAt(focal);
     controls.current.update();
     delete camera.userData.buttonZoom;
+    gl.domElement.dataset.cameraPreset = camPreset;
     invalidate();
-  }, [camera, focal, size, studio, reset, invalidate, fit]);
+  }, [camera, focal, size, studio, reset, invalidate, fit, camPreset, gl]);
+  // Tapping furniture (or its interaction button) centres it where the portrait view crops the room edges.
+  useEffect(() => {
+    const item = aimId && cropped && !studio && !edit ? layout.find(entry => entry.id === aimId) : undefined;
+    if (!item) return;
+    manual.current = false;
+    focal.set(item.position[0], .5, item.position[1]);
+    invalidate();
+  }, [aimId, cropped, studio, edit, layout, focal, invalidate]);
   useEffect(() => {
     capture.current = () => {
       gl.render(scene, camera);
@@ -431,9 +476,16 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
   useFrame((_, elapsed) => {
     const orbit = controls.current;
     if (!(camera instanceof OrthographicCamera) || !orbit) return;
-    target.copy(follow && !studio ? focus : focal);
-    if (follow && !studio) target.y += .58;
-    delta.subVectors(target, orbit.target).multiplyScalar(reduced ? 1 : 1 - Math.exp(-elapsed * 6));
+    if (manual.current && !follow) {
+      // Hand panning: keep the look-at point over the room so the scene can never be dragged away.
+      const [x0, x1, z0, z1] = box;
+      target.set(MathUtils.clamp(orbit.target.x, x0, x1), MathUtils.clamp(orbit.target.y, -1, 4), MathUtils.clamp(orbit.target.z, z0, z1));
+      focal.copy(target);
+    } else {
+      target.copy(follow && !studio ? focus : focal);
+      if (follow && !studio) target.y += .58;
+    }
+    delta.subVectors(target, orbit.target).multiplyScalar(reduced || manual.current ? 1 : 1 - Math.exp(-elapsed * 6));
     if (delta.lengthSq() > 1e-6) {
       camera.position.add(delta);
       orbit.target.add(delta);
@@ -476,9 +528,15 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
       }
     }
   });
-  return <OrbitControls ref={controls} enablePan={false} enableZoom={!studio} enableRotate={!edit && !studio} enableDamping={!reduced}
+  const pan = life && !studio && !edit;
+  const elevation = PRESETS[camPreset].elevation * Math.PI / 180;
+  // Life mode: one finger pans, two fingers pinch (V7 §6); the mouse keeps drag-to-rotate, right-drag pans.
+  // Edit mode: one finger belongs to the furniture drag, so the camera only takes the pinch.
+  return <OrbitControls ref={controls} enablePan={pan} enableZoom={!studio} enableRotate={!edit && !studio} enableDamping={!reduced}
+    touches={pan ? { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN } : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
+    onStart={() => { if (!studio) manual.current = true; }}
     minAzimuthAngle={studio ? -Infinity : .12} maxAzimuthAngle={studio ? Infinity : 1.08}
-    minPolarAngle={studio ? .58 : .70} maxPolarAngle={studio ? 1.64 : 1.28}
+    minPolarAngle={studio ? .58 : Math.min(.70, Math.PI / 2 - elevation - .15)} maxPolarAngle={studio ? 1.64 : 1.28}
     minZoom={span * .57} maxZoom={span * 2.15} zoomSpeed={.65} rotateSpeed={.65} />;
 }
 
@@ -535,7 +593,8 @@ export default function CatPreview(props: PreviewProps) {
         gl={{ antialias: quality !== 'low', toneMapping: NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : quality === 'low' ? 1 : 1.25]}>
         <HouseLighting studio={props.studio} preset={preset} quality={quality} frame={shadowFrame} windowLight={active !== 'garden' && !cutNorth} />
         <View box={box} key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
-          reset={reset} edit={!!props.edit} life={props.life} layout={props.layout} focus={focus} preset={preset} capture={capture} />
+          reset={reset} edit={!!props.edit} life={props.life} layout={props.layout} focus={focus} preset={preset} capture={capture}
+          whole={whole} aimId={props.life ? props.request?.instanceId : undefined} />
         {props.studio ? <FittingStage /> : <>
           <Architecture width={props.width} floor={props.furniture.floor} wall={props.furniture.wall} preset={preset}
             options={{ room: active, cutNorth, cutWest, border: !multi }} />
@@ -545,7 +604,7 @@ export default function CatPreview(props: PreviewProps) {
             <NeighborRoom key={room.id} room={room} offset={sceneOffset(plan, room.id, active)}
               preset={preset} onEnter={enterRoom} />)}
           {showTags && <RoomTagProjector anchors={tagAnchors} tags={tags} />}
-          {props.edit && <Workbench width={props.width} />}
+          {props.edit ? <Workbench width={props.width} /> : <Yard box={box} />}
           <FurnitureScene width={props.width} layout={activeLayout} edit={props.edit} showGrid={props.showGrid} selected={props.selected} onFurniture={props.onFurniture} />
         </>}
         {props.merchandise && <Merchandise id={props.merchandise} />}
@@ -579,9 +638,7 @@ export default function CatPreview(props: PreviewProps) {
             <button type="button" aria-pressed={!follow && scopeChoice === 'room'} onClick={() => { setFollow(false); chooseScope('room'); }}>{ROOM_NAMES[active]}</button>
           </> : <button type="button" aria-pressed={!follow} onClick={() => setFollow(false)}>{t('全景')}</button>}
           <button type="button" aria-pressed={follow} onClick={() => setFollow(true)}>{t('跟隨橘貓')}</button>
-          <select aria-label={t('光影時段')} value={preset} onChange={event => setPreset(event.target.value as HouseLightPreset)}>
-            {Object.entries(HOUSE_LIGHT_LABELS).map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-          </select>
+          <LightSwitch value={preset} onChange={setPreset} />
           <button type="button" onClick={() => { setMore(false); props.onPhoto(); }}>{t('拍照')}</button>
         </>}
         </div>

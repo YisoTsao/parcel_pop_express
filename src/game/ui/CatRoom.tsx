@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { hasWebGL } from '../render3d/webgl';
 import { useGame } from '../state/gameStore';
 import { CHARACTER, cleanLook, DEFAULT_LOOK, ITEMS, ITEMS_BY_ID, SLOT_LABELS, type Item, type Slot, type Loadout } from '../cat/catalog';
@@ -19,6 +19,11 @@ import '../../styles/cat.css';
 import { getLocale, localizeFields, localizeRecord, t } from '../../shared/i18n';
 
 const CatPreview = lazy(() => import('../cat/CatPreview'));
+type Snap = 'peek' | 'shop' | 'browse';
+const SNAPS: Snap[] = ['peek', 'shop', 'browse'];
+/** Matches the CSS that floats the life nav over the scene (desktop / large landscape). */
+const WIDE = '(min-width: 820px) and (min-height: 581px) and (min-aspect-ratio: 1/1)';
+const PHONE_PORTRAIT = '(max-aspect-ratio: 1/1) and (max-width: 640px)';
 type Mode = 'life' | 'decorate' | 'wardrobe' | 'shop';
 /** GAME_LOOP_REDESIGN §6: two places instead of four sibling modes. Editing and the wardrobe live inside them. */
 type Place = 'house' | 'shop';
@@ -100,28 +105,25 @@ function RoomArt({ name, size = 28 }: { name: string; size?: number }) {
   return <img className="cat-ui-icon" src={`art/ui/icons/${name}.webp`} alt="" width={size} height={size} />;
 }
 
-function Product({ thumbnail, name, description, selected, highlight = selected, owned, tag, actionLabel, actionText, onAction, buy, price, quiet = false }: {
+/**
+ * V7 product card: thumbnail, name and one status line (price, owned / equipped, or what unlocks it).
+ * The card itself selects (try on / preview); buying happens once, in the action bar under the grid.
+ */
+function Product({ thumbnail, name, description, selected, highlight = selected, owned, tag, locked = false, actionLabel, onAction, price }: {
   thumbnail: string; name: string; description: string; selected: boolean; owned: boolean;
-  highlight?: boolean; tag?: string; actionLabel: string; actionText: string; onAction: () => void;
-  buy?: { price: number; disabled: boolean; run: () => void };
+  highlight?: boolean; tag?: string; locked?: boolean; actionLabel: string; onAction: () => void;
   price?: number;
-  /** D120: no status line unless there is a tag (the wardrobe only labels what is equipped) */
-  quiet?: boolean;
 }) {
-  return <li className="cat-product" data-selected={highlight}>
+  return <li className="cat-product" data-selected={highlight} data-locked={locked}>
     <button type="button" className="cat-product-preview" title={description} aria-label={actionLabel} aria-pressed={selected} onClick={onAction}>
       <img src={thumbnail} alt="" width="120" height="92" loading="lazy" />
       <strong>{name}</strong>
       {highlight && <span className="cat-check"><Icon name="check" size={15} /></span>}
+      <span className="cat-product-status">
+        {tag ? <small>{locked && <Icon name="lock" size={12} />}{tag}</small>
+          : price !== undefined && !owned ? price > 0 ? <Price value={price} /> : <small>{t('免費')}</small> : null}
+      </span>
     </button>
-    <div className="cat-product-actions">
-      {/* D119: a free item says so instead of "0 Buy"; owned items show their state, not a price */}
-      {buy && <button type="button" className="cat-buy" aria-label={t('購買{name}，{n} 金幣', { name, n: buy.price })} disabled={buy.disabled} onClick={buy.run}>
-        {buy.price > 0 ? <><Price value={buy.price} />{t('購買')}</> : t('免費')}
-      </button>}
-      {!buy && !owned && price !== undefined && <Price value={price} />}
-      {tag ? <small>{tag}</small> : !buy && !quiet && <small>{selected ? t('已選用') : owned ? actionText : t('預覽')}</small>}
-    </div>
   </li>;
 }
 
@@ -149,14 +151,17 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const [furnitureFilter, setFurnitureFilter] = useState('all');
   const [mood, setMood] = useState<HouseStatus>('idle');
   const [photo, setPhoto] = useState(false);
-  const [purchased, setPurchased] = useState<Item | null>(null);
   const [request, setRequest] = useState<HouseRequest | null>(null);
   const [furnishing, setFurnishing] = useState<HouseProduct | null>(null);
   const [focusedProduct, setFocusedProduct] = useState<Item | HouseProduct | null>(null);
   const [name, setName] = useState('');
   const [notice, setNotice] = useState('');
   const [previewError, setPreviewError] = useState(false);
-  const [sheet, setSheet] = useState(true);
+  /** V7 bottom sheet: peek (scene first), shop (default), browse (catalogue first). */
+  const [snap, setSnap] = useState<Snap>('shop');
+  const [interactOpen, setInteractOpen] = useState(() => window.matchMedia(WIDE).matches);
+  const layoutRef = useRef<HTMLDivElement>(null);
+  const dragSheet = useRef<{ y: number; h: number; moved: boolean } | null>(null);
   const [showGrid, setShowGrid] = useState(true);
   // The result screen's 回小屋擴建 lands here with the overview already open (read, then cleared once mounted).
   const [overview, setOverview] = useState(() => useGame.getState().houseIntent === 'overview');
@@ -204,13 +209,12 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     if (next === 'decorate') editor.reset();
     setSelected(null);
     setPhoto(false);
-    setPurchased(null);
     setRequest(null);
     setFurnishing(null);
     setFocusedProduct(null);
     setNotice('');
     setPreviewError(false);
-    setSheet(next !== 'decorate' || !window.matchMedia('(orientation:landscape) and (max-height:500px)').matches);
+    setSnap(next !== 'decorate' || !window.matchMedia('(orientation:landscape) and (max-height:500px)').matches ? 'shop' : 'peek');
     setMode(next);
   };
   const interact = (item: FurnitureInstance, biscuit = false) => {
@@ -233,7 +237,6 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const dining = house.layout.find(item => slotOf(item.productId) === 'meal');
   const preview = (item: Item, remove = false) => {
     setFurnishing(null);
-    setPurchased(null);
     setPreviewError(false);
     setFocusedProduct(item);
     setDraft(before => {
@@ -250,7 +253,6 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   };
   const previewHouse = (product: HouseProduct) => {
     setFocusedProduct(product);
-    setPurchased(null);
     setFurnishing(product.kind === 'bundle' ? null : product);
     if (product.kind === 'bundle') setDraft(before => {
       const next = { ...before };
@@ -293,8 +295,55 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     notice || (showProductDetail ? '' : detail) || (fitting && unowned ? t('購入試穿中的商品後即可儲存。') : '');
 
   const place = placeOf(mode);
+  const sameLook = JSON.stringify(cleanLook(draft)) === JSON.stringify(cleanLook(wardrobe.equipped));
+  /** The one purchase the action bar offers: the selected product, when it can still be bought. */
+  const buyOffer = (() => {
+    if (mode !== 'shop' || !focusedProduct) return null;
+    if (!('kind' in focusedProduct)) {
+      const item = focusedProduct;
+      if (wardrobe.owned.includes(item.id)) return null;
+      const lock = locked(item.unlock) ? t('第 {n} 關解鎖', { n: item.unlock! }) : null;
+      return { name: item.name, price: item.price, blocked: lock ?? (wardrobe.coins < item.price ? 'coins' : null), run: () => {
+        if (buyCatItem(item.id)) { preview(item); setNotice(t('已購買{name}，按「立即裝備」換上。', { name: item.name })); }
+      } };
+    }
+    const product = focusedProduct;
+    const furniture = product.kind === 'furniture';
+    if (!furniture && isHouseOwned(product, house, wardrobe)) return null;
+    const lock = productLock(product, house.level, completedLevelIds, townLevels);
+    const full = furniture && (house.inventory[product.id] ?? 0) >= MAX_STOCK ? t('倉庫已滿') : null;
+    return { name: product.name, price: product.price, blocked: lock ?? full ?? (wardrobe.coins < product.price ? 'coins' : null), run: () => {
+      if (buyHouseItem(product.id)) {
+        previewHouse(product);
+        setNotice(t(furniture ? '已購買{name}，可從倉庫布置。' : '已購買{name}', { name: product.name }));
+      }
+    } };
+  })();
+  const resizeSheet = (event: PointerEvent<HTMLButtonElement>, phase: 'down' | 'move' | 'up') => {
+    const grid = layoutRef.current;
+    const panel = grid?.querySelector<HTMLElement>('.cat-panel');
+    if (!grid || !panel || !window.matchMedia(PHONE_PORTRAIT).matches) return;
+    if (phase === 'down') {
+      dragSheet.current = { y: event.clientY, h: panel.offsetHeight, moved: false };
+      event.currentTarget.setPointerCapture(event.pointerId);
+      return;
+    }
+    const drag = dragSheet.current;
+    if (!drag) return;
+    const height = Math.max(64, Math.min(grid.clientHeight - 90, drag.h + drag.y - event.clientY));
+    if (Math.abs(event.clientY - drag.y) > 6) drag.moved = true;
+    if (phase === 'move') {
+      if (drag.moved) grid.style.gridTemplateRows = `minmax(0, 1fr) ${height}px`;
+      return;
+    }
+    grid.style.gridTemplateRows = '';
+    if (!drag.moved) { dragSheet.current = null; return; }
+    // Snap to the nearest stop: under a third of the screen peeks, over ~75% browses.
+    const share = height / grid.clientHeight;
+    setSnap(share < .36 ? 'peek' : share > .75 ? 'browse' : 'shop');
+  };
 
-  return <main className="screen cat-room" data-mode={mode} data-place={place} data-sheet={sheet} data-photo={photo}>
+  return <main className="screen cat-room" data-mode={mode} data-place={place} data-sheet={snap !== 'peek'} data-snap={snap} data-photo={photo}>
     <header className="cat-top">
       <PostalIconButton icon="back" label={t('返回首頁')} onClick={() => { if (leaveAllowed()) goThroughCabinDoor('home'); }} />
       <div className="cat-heading">
@@ -312,7 +361,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
       <div className="cat-wallet" aria-label={t('{n} 金幣', { n: wardrobe.coins })}><Price value={wardrobe.coins} /></div>
     </header>
 
-    <div className="cat-room-layout">
+    <div className="cat-room-layout" ref={layoutRef}>
       <div className="cat-showcase">
         <div className="cat-window" data-fitting={fitting}>
           {show3d ? <PreviewBoundary>
@@ -328,12 +377,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             </Suspense>
           </PreviewBoundary> : <Portrait label={t('目前使用靜態角色預覽')} />}
           <div className="cat-scene-label"><Icon name={fitting ? 'bookmark' : 'home'} size={19} />
-            {furnishing ? furnishing.name : fitting ? t('試衣間') : mode === 'life' ? <>
-              <span className="cat-room-name">{ROOM_NAMES[house.activeRoom]}</span>
-              <button type="button" className="cat-overview-btn" data-testid="house-overview" onClick={() => setOverview(true)}>
-                <Icon name="map" size={16} />{t('住宅總覽')}<Icon name="chevron" size={14} className="kit-icon cat-overview-go" />
-              </button>
-            </> : ROOM_NAMES[house.activeRoom]}
+            {furnishing ? furnishing.name : fitting ? t('試衣間') : ROOM_NAMES[house.activeRoom]}
           </div>
           {mode === 'life' && <>
             <div className="cat-mood"><Icon name="paw" size={16} />{MOODS[mood]}</div>
@@ -356,10 +400,10 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
               if (e.key === 'Escape') editor.cancel();
             }}>
               <span role="status">{editor.invalid ?? HOUSE_BY_ID.get(editor.candidate.productId)?.name}</span>
-              <button onClick={editor.rotate} aria-label={t('旋轉 90°')}><Icon name="retry"/></button>
-              {editor.existing && <button onClick={editor.putAway} aria-label={t('收回倉庫')}><Icon name="parcel"/></button>}
-              <button onClick={editor.cancel} aria-label={t('取消擺放')}>×</button>
-              <button onClick={editor.confirm} disabled={!!editor.invalid} aria-label={t('確認擺放')} className="cat-primary"><Icon name="check"/></button>
+              <button onClick={editor.rotate} aria-label={t('旋轉 90°')}><Icon name="retry"/><small>{t('旋轉')}</small></button>
+              {editor.existing && <button onClick={editor.putAway} aria-label={t('收回倉庫')}><Icon name="parcel"/><small>{t('收納')}</small></button>}
+              <button onClick={editor.confirm} disabled={!!editor.invalid} aria-label={t('確認擺放')} className="cat-primary"><Icon name="check"/><small>{t('確認')}</small></button>
+              <button onClick={editor.cancel} aria-label={t('取消擺放')}><span aria-hidden className="house-float-x">×</span><small>{t('取消')}</small></button>
             </div>}
             <div className="house-history" role="toolbar" aria-label={t('編輯工具')}>
               <button aria-pressed={showGrid} onClick={() => setShowGrid(!showGrid)}><Icon name="map" size={18} /><span>{t('格線')}</span></button>
@@ -371,25 +415,32 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
             </div>
           </>}
         </div>
-        {mode === 'life' && <div className="cat-life-sheet">
-          <div className="cat-life-title"><Icon name="paw" size={18} /><strong>{t('與貓咪互動')}</strong><span>{t('點選貓咪或家具')}</span></div>
-          <div className="cat-zones" aria-label={t('互動家具')}>
-            {house.layout.flatMap(item => {
-              const slot = slotOf(item.productId);
-              const product = HOUSE_BY_ID.get(item.productId);
-              if (!slot || !product) return [];
-              return [<button type="button" key={item.id} disabled={!show3d} title={product.name}
-                aria-pressed={selected === item.id} aria-label={t('前往{name}', { name: zoneText(item.productId, slot)[0] })} onClick={() => interact(item)}>
-                <img src={houseThumbnail(item.productId)} alt="" width="54" height="42" />
-                {zoneText(item.productId, slot)[0]}
-              </button>];
-            })}
-          </div>
-          {dining && house.supplies > 0 && <button type="button" className="cat-biscuit" disabled={!show3d} onClick={() => interact(dining, true)}>{t('餵食餅乾')} · {house.supplies}</button>}
-          <div className="cat-life-actions">
-            <button type="button" onClick={() => changeMode('decorate')}><RoomArt name="decorate" size={24} />{t('編輯小屋')}</button>
-            <button type="button" onClick={() => changeMode('wardrobe')}><RoomArt name="wardrobe" size={24} />{t('換裝')}</button>
-          </div>
+        {mode === 'life' && <div className="cat-life-sheet" data-open={interactOpen}>
+          {interactOpen && <div className="cat-interact" id="cat-interact">
+            <div className="cat-life-title"><Icon name="paw" size={18} /><strong>{t('與貓咪互動')}</strong><span>{t('點選貓咪或家具')}</span></div>
+            <div className="cat-zones" aria-label={t('互動家具')}>
+              {house.layout.flatMap(item => {
+                const slot = slotOf(item.productId);
+                const product = HOUSE_BY_ID.get(item.productId);
+                if (!slot || !product) return [];
+                return [<button type="button" key={item.id} disabled={!show3d} title={product.name}
+                  aria-pressed={selected === item.id} aria-label={t('前往{name}', { name: zoneText(item.productId, slot)[0] })} onClick={() => interact(item)}>
+                  <img src={houseThumbnail(item.productId)} alt="" width="54" height="42" />
+                  {zoneText(item.productId, slot)[0]}
+                </button>];
+              })}
+            </div>
+            {dining && house.supplies > 0 && <button type="button" className="cat-biscuit" disabled={!show3d} onClick={() => interact(dining, true)}>{t('餵食餅乾')} · {house.supplies}</button>}
+          </div>}
+          {/* V7 §4: four places to go from the house; the furniture shortcuts live in the 互動 drawer or on the scene itself */}
+          <nav className="cat-life-nav" aria-label={t('小屋功能')}>
+            <button type="button" aria-expanded={interactOpen} aria-controls="cat-interact" onClick={() => setInteractOpen(value => !value)}>
+              <span className="cat-nav-art" aria-hidden><Icon name="paw" size={26} /></span>{t('互動')}
+            </button>
+            <button type="button" onClick={() => changeMode('decorate')}><RoomArt name="decorate" size={34} />{t('布置')}</button>
+            <button type="button" onClick={() => changeMode('wardrobe')}><RoomArt name="wardrobe" size={34} />{t('換裝')}</button>
+            <button type="button" data-testid="house-overview" onClick={() => setOverview(true)}><RoomArt name="cat-house" size={34} />{t('擴建')}</button>
+          </nav>
         </div>}
         {debugEnabled && mode === 'life' && <details className="cat-debug"><summary>Developer Debug Panel</summary>
           {ACTIVITIES.map(([kind, title]) => <button type="button" key={kind} onClick={() => setRequest({ debug: kind })}>{t(title)}</button>)}
@@ -397,7 +448,22 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
       </div>
 
       {mode !== 'life' && <section className="cat-panel" aria-label={PANEL_NAMES[mode]}>
-        <button type="button" className="cat-sheet-handle" aria-expanded={sheet} aria-controls="cat-panel-inner" onClick={() => setSheet(value => !value)}>
+        <button type="button" className="cat-sheet-handle" aria-expanded={snap !== 'peek'} aria-controls="cat-panel-inner"
+          aria-keyshortcuts="ArrowUp ArrowDown"
+          onPointerDown={event => resizeSheet(event, 'down')} onPointerMove={event => resizeSheet(event, 'move')}
+          onPointerUp={event => resizeSheet(event, 'up')} onPointerCancel={event => resizeSheet(event, 'up')}
+          onKeyDown={event => {
+            const step = event.key === 'ArrowUp' ? 1 : event.key === 'ArrowDown' ? -1 : 0;
+            if (!step) return;
+            event.preventDefault();
+            setSnap(value => SNAPS[Math.max(0, Math.min(2, SNAPS.indexOf(value) + step))]!);
+          }}
+          onClick={() => {
+            // A drag already snapped the sheet; only a plain tap toggles it.
+            if (dragSheet.current?.moved) { dragSheet.current = null; return; }
+            dragSheet.current = null;
+            setSnap(value => value === 'peek' ? 'shop' : 'peek');
+          }}>
           {PANEL_NAMES[mode]}
         </button>
         <div className="cat-panel-inner" id="cat-panel-inner">
@@ -421,12 +487,12 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                   {label}
                 </button>)}
             </nav>}
-            {mode === 'wardrobe' && <select aria-label={t('依裝備部位篩選')} value={filter} onChange={event => setFilter(event.target.value as Slot | 'all')}>
-              <option value="all">{t('所有部位')}</option>
+            {mode === 'wardrobe' && <nav className="cat-filters cat-slot-filters" aria-label={t('依裝備部位篩選')}>
+              <button type="button" aria-pressed={filter === 'all'} onClick={() => setFilter('all')}>{t('所有部位')}</button>
               {(Object.entries(SLOT_LABELS) as [Slot, string][]).filter(([slot]) =>
-                ITEMS.some(item => item.slot === slot && (slot !== 'shoes' || wardrobe.owned.includes(item.id))))
-                .map(([slot, label]) => <option key={slot} value={slot}>{label}</option>)}
-            </select>}
+                ITEMS.some(item => item.slot === slot && wardrobe.owned.includes(item.id)))
+                .map(([slot, label]) => <button type="button" key={slot} aria-pressed={filter === slot} onClick={() => setFilter(slot)}>{label}</button>)}
+            </nav>}
             {mode === 'decorate' && <nav className="cat-filters" aria-label={t('倉庫分類')}>
               {FURNITURE_FILTERS.map(([id, label, art]) =>
                 <button type="button" key={id} aria-pressed={furnitureFilter === id} onClick={() => setFurnitureFilter(id)}><RoomArt name={art} size={23} />{t(label)}</button>)}
@@ -460,30 +526,26 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 if (!('kind' in product)) {
                   const owned = wardrobe.owned.includes(product.id);
                   const active = !furnishing && draft[product.slot] === product.id;
+                  const lockedItem = !owned && locked(product.unlock);
                   return <Product key={product.id} name={product.name} description={product.description} thumbnail={product.thumbnail!}
                     price={mode === 'shop' ? product.price : undefined}
-                    selected={active} owned={owned}
-                    tag={owned ? wardrobe.equipped[product.slot] === product.id ? t('已裝備') : mode === 'wardrobe' ? undefined : t('已擁有') : locked(product.unlock) ? t('第 {n} 關解鎖', { n: product.unlock! }) : undefined}
-                    quiet={mode === 'wardrobe'}
-                    actionLabel={t(active ? '卸下{name}' : '試穿{name}', { name: product.name })} actionText={t('試穿')} onAction={() => preview(product, active)}
-                    buy={owned ? undefined : { price: product.price, disabled: locked(product.unlock) || wardrobe.coins < product.price, run: () => {
-                      if (buyCatItem(product.id)) { preview(product); setPurchased(product); setNotice(t('已購買{name}', { name: product.name })); }
-                    } }} />;
+                    selected={active} highlight={active || (mode === 'shop' && focusedProduct?.id === product.id)} owned={owned} locked={lockedItem}
+                    tag={owned ? wardrobe.equipped[product.slot] === product.id ? t('已裝備') : mode === 'wardrobe' ? undefined : t('已擁有') : lockedItem ? t('第 {n} 關解鎖', { n: product.unlock! }) : undefined}
+                    actionLabel={t(active ? '卸下{name}' : '試穿{name}', { name: product.name })} onAction={() => preview(product, active)} />;
                 }
                 const owned = isHouseOwned(product, house, wardrobe);
                 const furniture = product.kind === 'furniture';
-                const total = furniture ? house.inventory[product.id] ?? 0 : 0;
                 const localStock = furniture ? inventory[product.id] ?? 0 : 0;
                 const inRoom = furniture ? countPlaced(layout, product.id) : 0;
                 const active = mode === 'decorate' ? furniture ? inRoom > 0 :
-                  product.kind === 'surface' && house.placed[product.slot] === product.id : furnishing?.id === product.id;
-                const buyable = mode === 'shop' && (furniture || !owned);
+                  product.kind === 'surface' && house.placed[product.slot] === product.id : furnishing?.id === product.id || focusedProduct?.id === product.id;
+                const lock = productLock(product, house.level, completedLevelIds, townLevels);
                 return <Product key={product.id} name={product.name} description={product.description} thumbnail={houseThumbnail(product.id)}
                   price={mode === 'shop' ? product.price : undefined}
                   selected={active} highlight={mode === 'decorate' ? editor.candidate?.productId === product.id : active}
-                  owned={owned} tag={productLock(product, house.level, completedLevelIds, townLevels) ??
-                    furniture ? t('倉庫 {n} · 房內 {room}', { n: localStock - inRoom, room: inRoom }) : owned && mode === 'shop' ? t('已擁有') : undefined}
-                  actionLabel={t(mode === 'decorate' ? '布置{name}' : '預覽{name}', { name: product.name })} actionText={t('布置')}
+                  owned={owned && !furniture} locked={!!lock && mode === 'shop'} tag={mode === 'shop' ? lock ?? (owned && !furniture ? t('已擁有') : undefined)
+                    : furniture ? t('倉庫 {n} · 房內 {room}', { n: localStock - inRoom, room: inRoom }) : undefined}
+                  actionLabel={t(mode === 'decorate' ? '布置{name}' : '預覽{name}', { name: product.name })}
                   onAction={() => {
                     if (mode !== 'decorate') previewHouse(product);
                     else if (furniture) {
@@ -494,46 +556,30 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                       setFocusedProduct(product);
                       setNotice(t('已套用{name}', { name: product.name }));
                     }
-                  }}
-                  buy={!buyable ? undefined : { price: product.price, disabled: !!productLock(product, house.level, completedLevelIds, townLevels) ||
-                    (furniture && total >= MAX_STOCK) || wardrobe.coins < product.price, run: () => {
-                      if (buyHouseItem(product.id)) {
-                        previewHouse(product);
-                        setNotice(t(furniture ? '已購買{name}，可從倉庫布置。' : '已購買{name}', { name: product.name }));
-                      }
-                    } }} />;
+                  }} />;
               })}
             </ul>
             {products.length === 0 && <p>{t('目前沒有可用商品。')}</p>}
           </div>
-          {((mode !== 'decorate' && fitting) || detail || notice) && <footer className="cat-panel-footer">
-            {mode !== 'shop' && showProductDetail && <div className="cat-product-detail">
-              <img src={'kind' in showProductDetail ? houseThumbnail(showProductDetail.id) : showProductDetail.thumbnail} alt="" width="56" height="56" />
-              <div><strong>{showProductDetail.name}</strong><p>{showProductDetail.description}</p></div>
-            </div>}
+          {(place === 'shop' || detail || notice) && <footer className="cat-panel-footer">
             {panelStatus && <p className="cat-notice" role="status">{panelStatus}</p>}
-            {fitting && <div className="cat-actions">
-              <button type="button" onClick={() => { setDraft(DEFAULT_LOOK); setPreviewError(false); setNotice(t('已還原預設預覽')); }}>{t('還原預設')}</button>
-              <button type="button" className="cat-primary" disabled={unowned || previewError} onClick={() => {
-                if (saveCatLook(draft)) setNotice(t('裝備已儲存'));
-              }}><Icon name="check" size={17} />{t('儲存裝備')}</button>
-            </div>}
-            {mode === 'shop' && purchased && <button type="button" onClick={() => {
-              if (saveCatLook({ ...wardrobe.equipped, [purchased.slot]: purchased.id })) {
-                setNotice(t('已裝備{name}', { name: purchased.name }));
-                setPurchased(null);
-              }
-            }}>{t('立即裝備{name}', { name: purchased.name })}</button>}
-            {mode === 'shop' && furnishing && 'slot' in furnishing && isHouseOwned(furnishing, house, wardrobe) && <div className="cat-actions">
-              {furnishing.kind === 'furniture' && <button type="button" onClick={() => {
-                setNotice(t('家具已在倉庫，可在小屋的編輯中取出。'));
-              }}>{t('收進倉庫')}</button>}
-              <button type="button" className="cat-primary"
+            {place === 'shop' && <div className="cat-actions cat-action-bar">
+              {fitting && <button type="button" className="cat-reset" onClick={() => { setDraft(DEFAULT_LOOK); setPreviewError(false); setNotice(t('已還原預設預覽')); }}>
+                <Icon name="retry" size={16} /><span>{t('還原預設')}</span>
+              </button>}
+              {buyOffer ? <button type="button" className="cat-primary cat-buy" aria-label={t('購買{name}，{n} 金幣', { name: buyOffer.name, n: buyOffer.price })}
+                disabled={!!buyOffer.blocked} onClick={buyOffer.run}>
+                {buyOffer.blocked && buyOffer.blocked !== 'coins' ? <><Icon name="lock" size={16} />{buyOffer.blocked}</> :
+                  <>{buyOffer.price > 0 ? <Price value={buyOffer.price} /> : t('免費')}<span>{buyOffer.price > 0 ? t('購買') : t('領取')}</span></>}
+              </button> : fitting && <button type="button" className="cat-primary" disabled={unowned || previewError || sameLook} onClick={() => {
+                if (saveCatLook(draft)) setNotice(t(mode === 'shop' ? '已換上新造型' : '造型已儲存'));
+              }}><Icon name="check" size={17} />{mode === 'shop' ? t('立即裝備') : t('儲存造型')}</button>}
+              {mode === 'shop' && furnishing && 'slot' in furnishing && isHouseOwned(furnishing, house, wardrobe) && <button type="button" className={buyOffer ? undefined : 'cat-primary'}
                 disabled={furnishing.kind === 'furniture' && countPlaced(house.layout, furnishing.id) >= (inventory[furnishing.id] ?? 0)}
                 onClick={() => {
                   if (placeHouseItem(furnishing.id)) setNotice(t('已布置{name}', { name: furnishing.name }));
                   else setNotice(t('目前沒有合適位置，可到小屋的編輯中調整。'));
-                }}>{t('布置{name}', { name: furnishing.name })}</button>
+                }}>{t('布置{name}', { name: furnishing.name })}</button>}
             </div>}
           </footer>}
         </div>

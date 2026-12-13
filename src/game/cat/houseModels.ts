@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { Kit, bakeStatic, bush, flowerClump, flowerPot, lampPost, parcel } from '../render3d/kitbash';
+import { Kit, bakeStatic, bush, fence, fern, flowerClump, flowerPot, lampPost, lavender, mailbox, parcel, stonePath, tulipPatch } from '../render3d/kitbash';
 import { HOUSE_BY_ID } from './houseCatalog';
 import type { HouseLightPreset } from './HouseLighting';
 import type { RoomId } from './houseProgression';
@@ -254,6 +254,79 @@ export function cabinShell(k: Kit, wall: string, floor: string, preset: HouseLig
     place(g, flowerPot(k, 17), 3.35, 0, -1.13);
   });
   return shell;
+}
+
+/** Soft-edged lawn disc: opaque grass in the middle, fading into the backdrop gradient at the rim. */
+function lawnTexture() {
+  const size = 128;
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  const gradient = ctx.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+  gradient.addColorStop(0, '#fff');
+  gradient.addColorStop(.74, '#fff');
+  gradient.addColorStop(1, '#0000');
+  ctx.fillStyle = gradient;
+  ctx.fillRect(0, 0, size, size);
+  return new T.CanvasTexture(canvas);
+}
+
+/**
+ * V7 §4 yard around the cat house (STREET_ART / HOUSE_ART language): lawn, a stepping-stone path to the
+ * front, picket fence, flower beds, bushes and a few round trees behind the walls. Everything sits outside
+ * `box` (the framed room) so it never covers furniture, and is baked into a handful of meshes.
+ */
+export function yardModel(k: Kit, [x0, x1, z0, z1]: [number, number, number, number]) {
+  const root = new T.Group();
+  root.name = 'Yard';
+  const cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  k.castShadow = false;
+  const props = new T.Group();
+  const tree = (x: number, z: number, seed: number, s = 1) => {
+    place(props, k.cyl(.16 * s, .22 * s, 1.5 * s, '#8A6243', 'wood', 9), x, .75 * s - .5, z);
+    const crown = place(props, bush(k, seed, 2.1 * s), x, 1.05 * s - .5, z);
+    crown.scale.y = 1.2;
+  };
+  tree(x0 + 1.2, z0 - 1.7, 31, 1.15);
+  tree(cx + .8, z0 - 2.4, 37, 1.3);
+  tree(x1 - .6, z0 - 1.5, 41, 1.05);
+  tree(x0 - 1.9, cz - 1, 43, 1.2);
+  tree(x0 - 2.3, z1 - .4, 47, .95);
+  tree(x1 + 2.1, z0 + .8, 53, 1.1);
+  for (const [x, z, seed] of [[x1 + 1.3, cz + 1.4, 11], [x0 - 1.1, z1 + 1.1, 15], [x1 + .9, z1 + 1.9, 21], [x0 + .6, z1 + 3.4, 25]] as const) {
+    place(props, bush(k, seed, .9), x, -.5, z);
+  }
+  place(props, tulipPatch(k, 5), x1 - 1.4, -.5, z1 + 1.3);
+  place(props, tulipPatch(k, 9), x0 + 1.6, -.5, z1 + 2.2);
+  place(props, lavender(k, 3), x1 + .2, -.5, z1 + .9);
+  place(props, fern(k, 7, 1.1), x0 - .6, -.5, z1 + .4);
+  for (const [x, z, seed] of [[x1 - 2.6, z1 + 2.7, 2], [x0 + 3, z1 + 1.1, 6]] as const) place(props, flowerClump(k, seed, linen), x, -.48, z);
+  // Path from the front step down toward the viewer, with a fence across the front yard either side of it.
+  const pathX = cx - .9;
+  place(props, stonePath(k, [pathX, z1 + .25], [pathX + .9, z1 + 8.4], 1.1, 9), 0, -.53, 0);
+  // Front garden past the fence: mailbox by the path, beds and bushes, so a tall phone screen shows a yard, not a void.
+  place(props, mailbox(k), pathX + 1.75, -.5, z1 + 5.3, -.4);
+  for (const [x, z, seed] of [[x0 + .2, z1 + 5.8, 61], [x1 - .3, z1 + 6.3, 67], [x0 + 2.4, z1 + 7.6, 71], [x1 + 1.4, z1 + 4.8, 73]] as const) {
+    place(props, bush(k, seed, 1.05), x, -.5, z);
+  }
+  place(props, tulipPatch(k, 13, ['#E58FB0', '#F2C14E', '#F7F0E0']), cx + 2.3, -.5, z1 + 5.4);
+  place(props, lavender(k, 17), x0 + 1.3, -.5, z1 + 5.1);
+  place(props, tulipPatch(k, 19), x1 - 2, -.5, z1 + 7.4);
+  place(props, fern(k, 23, 1.2), pathX - 1.2, -.5, z1 + 6.6);
+  for (const [x, z, seed] of [[cx + .6, z1 + 6.8, 8], [x0 + 3.3, z1 + 4.9, 12]] as const) place(props, flowerClump(k, seed, linen), x, -.48, z);
+  place(props, fence(k, Math.max(1, Math.floor((pathX - .9 - (x0 - 1)) / .9))), x0 - 1, -.5, z1 + 3.9);
+  const rightRun = Math.max(1, Math.floor((x1 + 1 - (pathX + 1.6)) / .9));
+  place(props, fence(k, rightRun), pathX + 1.6, -.5, z1 + 3.9);
+  place(props, fence(k, Math.max(1, Math.floor((z1 + 3.9 - (z0 + 1)) / .9))), x1 + 1.75, -.5, z1 + 3.9, Math.PI / 2);
+  root.add(bakeStatic(props, k));
+  const lawn = new T.Mesh(k.own(new T.CircleGeometry(Math.max(x1 - x0, z1 - z0) * 1.75, 48)),
+    k.own(new T.MeshStandardMaterial({ color: '#A3B985', roughness: 1, alphaMap: k.own(lawnTexture()), transparent: true, depthWrite: false })));
+  lawn.rotation.x = -Math.PI / 2;
+  lawn.position.set(cx, -.54, cz + 3);
+  lawn.receiveShadow = true;
+  lawn.renderOrder = -1;
+  root.add(lawn);
+  return root;
 }
 
 /**

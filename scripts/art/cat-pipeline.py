@@ -419,33 +419,6 @@ def export(path, selected, animations=False):
     )
 
 
-def fur_variants(body):
-    # Blend in color shifts on saturated ginger pixels. Preserve the original
-    # cream, pink pads and dark face lines in the texture.
-    import numpy as np
-    nodes = body.data.materials[0].node_tree.nodes
-    shader = next(n for n in nodes if n.type == "BSDF_PRINCIPLED")
-    original = shader.inputs["Base Color"].links[0].from_node.image
-    width, height = original.size
-    pixels = np.empty(width * height * 4, dtype=np.float32)
-    original.pixels.foreach_get(pixels)
-    rgba = pixels.reshape(-1, 4)
-    r, g, b = rgba[:, 0], rgba[:, 1], rgba[:, 2]
-    strength = np.clip((r - b - .17) / .3, 0, 1) * np.clip((g - b - .055) / .18, 0, 1)
-    for name, factors in {
-        "caramel-tabby": (.74, .82, 1.15),
-        "ginger-tabby": (.96, .68, .69),
-    }.items():
-        data = rgba.copy()
-        data[:, :3] *= 1 + strength[:, None] * (np.array(factors) - 1)
-        variant = bpy.data.images.new(name, width=width, height=height, alpha=False)
-        variant.pixels.foreach_set(data.ravel())
-        variant.filepath_raw = str(OUTPUT / f"{name}.jpg")
-        variant.file_format = "JPEG"
-        variant.save()
-        bpy.data.images.remove(variant)
-
-
 def preview(body, rig, cap, apron):
     scene = bpy.context.scene
     scene.render.engine = "CYCLES"
@@ -480,17 +453,6 @@ def preview(body, rig, cap, apron):
     apron.hide_render, cap.hide_render = False, True
     render("post-office-apron")
     apron.hide_render = True
-
-    material = body.data.materials[0]
-    shader = next(n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-    tex = shader.inputs["Base Color"].links[0].from_node
-    original = tex.image
-    for name in ("caramel-tabby", "ginger-tabby"):
-        variant = bpy.data.images.load(str(OUTPUT / f"{name}.jpg"))
-        tex.image = variant
-        render(name)
-        tex.image = original
-        bpy.data.images.remove(variant)
 
     parcel = import_mesh(ART / "parcel.glb")
     saved_transform = parcel.matrix_basis.copy()
@@ -580,7 +542,6 @@ def build(blend_path):
     export(OUTPUT / "courier-cap.glb", [cap])
     cap.parent = bpy.data.objects["Socket_Head"]
     cap.matrix_basis = Matrix.Identity(4)
-    fur_variants(body)
     preview(body, rig, cap, apron)
     if blend_path:
         active(rig)

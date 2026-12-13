@@ -820,3 +820,144 @@
 /* D121: while a stage is being built (or waits for its unveiling) that block leads the plan column, so the
    progress and the Unveil button are on screen without scrolling. */
 .house-plan .house-building { order: -1; }
+
+/* ===== V7 mobile layout (docs/MOBILE_V7.md) =====
+   Cards carry no buy button; one action bar under the grid buys / equips the selected product.
+   Phone portrait: the catalogue is a three-stop bottom sheet (peek / shop / browse) whose height drives the
+   canvas size, and the camera refits through the canvas ResizeObserver. */
+.cat-product-status { display: flex; align-items: center; justify-content: center; min-height: 22px; margin-top: 2px; }
+.cat-product-status small { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: 800;
+  color: #5f5233; background: #f3e6c9; border: 1px solid #e0cfa6; white-space: nowrap; }
+.cat-product[data-selected=true] .cat-product-status small { color: #31543b; background: #e1e7c2; border-color: #c7cf9f; }
+.cat-product[data-locked=true] img { filter: grayscale(.55); opacity: .72; }
+.cat-product[data-locked=true] .cat-product-status small { color: #7a6a55; background: #efe8da; }
+.cat-product-preview strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cat-action-bar { align-items: stretch; }
+.cat-room .cat-action-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; font-size: 15px; }
+.cat-room .cat-action-bar .cat-primary { flex: 1; }
+.cat-room .cat-action-bar .cat-buy .cat-price { color: inherit; }
+.cat-room .cat-action-bar .cat-buy .cat-price svg { width: 14px; height: 14px; }
+.cat-room .cat-action-bar .cat-reset { flex: none; padding-inline: 12px; }
+
+/* Day / dusk / night as three icons */
+.cat-light-switch { display: inline-flex; gap: 2px; padding: 2px; border-radius: 12px; background: #f1e3c4; border: 1px solid #d8bf8f; }
+.cat-room .cat-light-switch button { min-width: 34px; min-height: 32px; padding: 0; border: 0; box-shadow: none; background: transparent; color: #7b5d36; display: grid; place-items: center; }
+.cat-room .cat-light-switch button[aria-checked=true] { background: var(--paper-grain), linear-gradient(#4a7757, #315442); color: #fff5da; border-radius: 10px; }
+
+/* House: interaction drawer + four-way nav (互動 / 布置 / 換裝 / 擴建) */
+.cat-room .cat-life-sheet { flex-direction: column; align-items: stretch; gap: 8px; }
+.cat-interact { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+.cat-life-nav { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.cat-room .cat-life-nav button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 64px; padding: 5px 4px;
+  font-size: 15px; border-radius: 16px; border: 2px solid #dcc394; background: var(--paper-grain), linear-gradient(#fffaf0, #f4e4c2);
+  box-shadow: inset 0 0 0 2px #fffbeb, 0 3px #b8935f; }
+.cat-room .cat-life-nav button[aria-expanded=true] { background: var(--paper-grain), linear-gradient(#f6d585, #e8b552); color: var(--dark-cocoa); border-color: #c08d3c; box-shadow: inset 0 0 0 2px #fff3c870, 0 3px #a8772a; }
+.cat-nav-art { display: grid; place-items: center; width: 34px; height: 34px; color: #b0742e; }
+.cat-life-nav .cat-ui-icon { width: 34px; height: 34px; object-fit: contain; }
+@media (min-width: 820px) and (min-height: 581px) and (min-aspect-ratio: 1/1) {
+  .cat-room[data-mode=life] .cat-life-sheet { width: min(720px, calc(100% - 24px)); }
+  .cat-room .cat-life-nav button { min-height: 58px; flex-direction: row; gap: 8px; font-size: 16px; }
+  .cat-room .cat-life-nav .cat-ui-icon, .cat-nav-art { width: 30px; height: 30px; }
+}
+@media (max-height: 580px) and (min-aspect-ratio: 1/1) {
+  .cat-room[data-mode=life] .cat-showcase { grid-template-columns: minmax(0, 1fr) 176px; }
+  .cat-life-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px; }
+  .cat-room .cat-life-nav button { min-height: 52px; font-size: 13px; }
+  .cat-life-nav .cat-ui-icon, .cat-nav-art { width: 26px; height: 26px; }
+  .cat-interact { order: 2; }
+}
+
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  /* Sheet stops. The grid rows set the canvas size; nothing here uses fixed pixel heights for the sheet. */
+  .cat-room .cat-room-layout { grid-template-rows: minmax(0, 1fr) auto; }
+  .cat-room[data-place=shop][data-snap=shop] .cat-room-layout { grid-template-rows: minmax(150px, 35fr) minmax(0, 65fr); }
+  .cat-room[data-place=shop][data-snap=browse] .cat-room-layout { grid-template-rows: minmax(96px, 13fr) minmax(0, 87fr); }
+  .cat-room[data-mode=decorate][data-snap=shop] .cat-room-layout { grid-template-rows: minmax(0, 66fr) minmax(0, 34fr); }
+  .cat-room[data-mode=decorate][data-snap=browse] .cat-room-layout { grid-template-rows: minmax(0, 40fr) minmax(0, 60fr); }
+  .cat-room[data-mode] .cat-panel { height: auto; min-height: 0; display: flex; flex-direction: column; }
+  .cat-room[data-sheet=false] .cat-panel-inner, .cat-room[data-mode=decorate][data-sheet=false] .cat-panel-inner { display: flex; }
+  .cat-room[data-sheet=false] .cat-catalog-heading, .cat-room[data-sheet=false] .cat-catalog-scroll { display: none; }
+  .cat-room[data-mode=decorate][data-sheet=false] .cat-panel-footer:not(:has(.cat-notice)) { display: none; }
+  .cat-room .cat-sheet-handle { touch-action: none; cursor: grab; min-height: 32px; padding: 9px 12px 3px; }
+  .cat-sheet-handle::before { width: 40px; height: 4px; top: 5px; left: calc(50% - 20px); }
+  .cat-panel-inner { min-height: 0; }
+
+  /* Shop catalogue: chips scroll sideways, the grid scrolls on its own, three columns */
+  .cat-room[data-mode=shop] .cat-filters button, .cat-room[data-mode=wardrobe] .cat-filters button { min-height: 36px; padding: 2px 10px; font-size: 12px; border-radius: 18px; flex: none; }
+  .cat-slot-filters { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cat-room[data-place=shop] .cat-products { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; }
+  .cat-room[data-place=shop] .cat-product-preview { padding: 6px 3px 5px; font-size: 12px; }
+  .cat-room[data-place=shop] .cat-product-preview img { width: 100%; height: clamp(44px, 7.5dvh, 70px); }
+  .cat-product-status { min-height: 20px; }
+  .cat-product-status .cat-price { font-size: 12px; }
+  .cat-product-status .cat-price svg { width: 11px; height: 11px; padding: 2px; }
+
+  /* One action row, buttons ≥ 44px; the status line sits above it */
+  .cat-panel-footer { padding: 6px 8px calc(6px + env(safe-area-inset-bottom) * .25); }
+  .cat-room .cat-panel-footer .cat-action-bar button { min-height: 44px; font-size: 14px; border-radius: 13px; }
+  .cat-room .cat-action-bar .cat-reset { padding-inline: 10px; }
+  .cat-room .cat-action-bar .cat-reset span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* House: the scene is the screen. Softer frame, no backdrop slab; nav sits under it. */
+  .cat-room[data-mode=life] .cat-window { border-width: 0; border-radius: 18px; box-shadow: 0 2px 0 #a8895c40; }
+  .cat-room[data-mode=life] .cat-life-sheet { padding: 0; border: 0; background: none; box-shadow: none; gap: 6px; }
+  .cat-interact { padding: 6px; border-radius: 14px; border: 1px solid var(--cat-border); background: var(--paper-grain), #fff5dcf2; justify-content: flex-start; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .cat-interact .cat-life-title { display: none; }
+  .cat-room .cat-interact .cat-zones button { min-height: 52px; min-width: 56px; font-size: 11px; }
+  .cat-interact .cat-zones img { height: 28px; }
+  .cat-room .cat-interact .cat-biscuit { flex: none; min-height: 44px; }
+  .cat-life-nav { gap: 6px; }
+  .cat-room .cat-life-nav button { min-height: 62px; font-size: 13px; border-radius: 14px; }
+  .cat-life-nav .cat-ui-icon, .cat-nav-art { width: 30px; height: 30px; }
+
+  /* Camera tools: small round icon buttons, extras behind ⋯ */
+  .cat-room .cat-camera-tools > button, .cat-room .cat-camera-tools .cat-tools-toggle { min-width: 40px; min-height: 40px; border-radius: 50%; font-size: 17px; }
+  .cat-tools-more[data-open=true] { min-width: 132px; }
+  .cat-room .cat-tools-more .cat-light-switch { width: 100%; justify-content: space-between; }
+  .cat-room .cat-tools-more .cat-light-switch button { width: auto; flex: 1; }
+}
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) and (max-height: 600px) {
+  .cat-room[data-place=shop][data-snap=shop] .cat-room-layout { grid-template-rows: minmax(130px, 32fr) minmax(0, 68fr); }
+  .cat-room[data-place=shop] .cat-product-preview img { height: 40px; }
+  .cat-room[data-place=shop] .cat-product-preview { padding: 4px 2px 3px; font-size: 11px; }
+  .cat-room[data-place=shop] .cat-product-preview strong { -webkit-line-clamp: 1; }
+  .cat-room .cat-life-nav button { min-height: 54px; }
+}
+.cat-room[data-mode=life] .cat-life-sheet { display: flex; justify-content: flex-start; }
+.cat-room[data-mode=life] .cat-life-nav { width: 100%; }
+
+/* V7 phones held sideways (≤ 500px tall): one header row, chip filters, five short cards per row, so at least
+   one full row of products shows above the action bar. */
+@media (max-height: 500px) and (min-aspect-ratio: 1/1) {
+  .cat-room .cat-top { flex-wrap: nowrap; min-height: 0; gap: 8px; padding: 0 4px; }
+  .cat-room .cat-top .kit-iconbtn { width: 38px; height: 38px; }
+  .cat-room .cat-heading { flex: none; margin-right: 0; padding: 3px 9px; }
+  .cat-room .cat-heading > img, .cat-room .cat-heading span { display: none; }
+  .cat-room .cat-top h1 { font-size: 17px; }
+  .cat-room .cat-tabs { order: 0; flex: 1; width: auto; display: flex; justify-content: center; }
+  .cat-room .cat-tabs button { min-height: 34px !important; font-size: 13px; }
+  .cat-room .cat-wallet { padding: 4px 10px; }
+  .cat-room[data-place=shop] .cat-filters { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 5px 8px 0; }
+  .cat-room[data-place=shop] .cat-filters button { display: inline-flex; align-items: center; gap: 3px; flex: none; min-height: 32px; padding: 2px 9px; font-size: 12px; border-radius: 16px; }
+  .cat-room[data-place=shop] .cat-filters .cat-ui-icon, .cat-room[data-place=shop] .cat-filters .kit-icon { width: 16px; height: 16px; }
+  .cat-room[data-place=shop] .cat-catalog-title { padding-top: 4px; }
+  .cat-room[data-place=shop] .cat-shop-tabs { margin-top: 0; }
+  .cat-room[data-place=shop] .cat-shop-tabs button { min-height: 30px; font-size: 12px; }
+  .cat-room[data-place=shop] .cat-products { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .cat-room[data-place=shop] .cat-product-preview { padding: 4px 2px 3px; font-size: 11px; }
+  .cat-room[data-place=shop] .cat-product-preview img { height: 42px; }
+  .cat-room[data-place=shop] .cat-product-preview strong { -webkit-line-clamp: 1; }
+  .cat-room .cat-panel-footer { padding: 4px 8px; }
+  .cat-room .cat-panel-footer .cat-notice { font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cat-room .cat-action-bar button { min-height: 40px; font-size: 14px; }
+  .cat-room .cat-current-look h2 { display: none; }
+  .cat-room .cat-current-look img { width: 30px; height: 30px; }
+}
+@media (max-height: 580px) and (min-aspect-ratio: 1/1) {
+  .cat-room[data-mode=life] .cat-life-sheet { justify-content: center; }
+}
+/* V7: labelled placement bubble (旋轉 / 收納 / 確認 / 取消) */
+.cat-room .house-float { border-radius: 16px; padding: 5px; gap: 4px; }
+.cat-room .house-float button { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 46px; min-height: 46px; padding: 3px 5px; }
+.cat-room .house-float button small { font-size: 10.5px; font-weight: 800; line-height: 1; }
+.house-float-x { font-size: 18px; line-height: 1; }

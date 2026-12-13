@@ -40,7 +40,6 @@ export async function renderMerchandise(collectionOnly = false, only: string[] =
     }
     for (const id of only.length ? [] : variants) {
       const item = ITEMS_BY_ID.get(id)!;
-      if (item.mode === 'material') continue;
       const { scene } = await loader.loadAsync(item.model);
       scene.traverse(object => {
         if (object instanceof T.Mesh) object.geometry = recolorUniform(object.geometry, item.tint!);
@@ -50,7 +49,7 @@ export async function renderMerchandise(collectionOnly = false, only: string[] =
   }
   const collectionIds = new Set<string>();
   for (const item of ITEMS) {
-    if ((only.length && !only.includes(item.id)) || item.mode === 'material' || !item.model.startsWith('/art/cat/collection/')) continue;
+    if ((only.length && !only.includes(item.id)) || !item.model.startsWith('/art/cat/collection/')) continue;
     collectionIds.add(item.id);
     catalog.set(item.id, (await loader.loadAsync(item.model)).scene);
   }
