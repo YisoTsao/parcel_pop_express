@@ -13,6 +13,8 @@ import { expansionStatus, type ExpansionStatus } from '../cat/houseSave';
 import { t, useLocale, useT } from '../../shared/i18n';
 import { featureUnlockedBy, isUnlocked, unlockCopy, type Feature } from '../cat/unlocks';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
+import { seriesLaunchedBy, type Series } from '../cat/series';
+import { ITEMS } from '../cat/catalog';
 
 const FEATURE_ICON = { shop: 'art/ui/icons/shop.webp', house: 'art/ui/icons/cat-house.webp', daily: null } as const;
 
@@ -31,6 +33,23 @@ function UnlockCard({ feature }: { feature: Feature }) {
         <small>{copy.body}</small>
       </span>
       <button className="kit-modal-btn unlock-go" onClick={go}>{copy.cta}</button>
+    </section>
+  );
+}
+
+/** FOREST_STORE_PLAN §6.4: a clothing series goes on sale — same NEW card, once, on that level's first clear. */
+function SeriesCard({ series }: { series: Series }) {
+  useT();
+  const icon = ITEMS.find(item => item.series === series.id && item.price > 0)?.thumbnail;
+  return (
+    <section className="unlock-card" data-testid={`series-${series.id}`} aria-label={t('{name}系列到貨了！', { name: series.name })}>
+      <span className="unlock-new" aria-hidden>NEW</span>
+      <span className="unlock-icon" aria-hidden>{icon ? <img src={icon} alt="" width="48" height="48" /> : <Icon name="parcel" size={32} />}</span>
+      <span className="unlock-text">
+        <strong>{t('{name}系列到貨了！', { name: series.name })}</strong>
+        <small>{t('森林百貨上架了新衣服，到「精選」看看。')}</small>
+      </span>
+      <button className="kit-modal-btn unlock-go" onClick={() => goThroughCabinDoor('shop')}>{t('去逛逛')}</button>
     </section>
   );
 }
@@ -185,6 +204,7 @@ export function ResultModal() {
   const construction = status?.construction ?? save.town.construction;
   const missing = status && !status.construction && !status.ready && isUnlocked('house', save.completedLevelIds) ? missingText(status) : '';
   const unlocked = won && !daily && reward?.firstClear ? featureUnlockedBy(game.levelId) : null;
+  const launched = won && !daily && reward?.firstClear && !unlocked ? seriesLaunchedBy(game.levelId) : null;
 
   const rows = (
     <ul className="result-rows">
@@ -232,6 +252,7 @@ export function ResultModal() {
         <>
           {reward && <MoveBonus reward={reward} instant={reduced} />}
           {unlocked && <UnlockCard feature={unlocked} />}
+          {launched && <SeriesCard series={launched} />}
           {loot && <ParcelLoot loot={loot.loot} stamps={loot.stamps} instant={reduced} />}
           <details className="result-more">
             <summary>{t('詳細資料')}</summary>

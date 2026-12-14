@@ -831,6 +831,13 @@
 .cat-product[data-selected=true] .cat-product-status small { color: #31543b; background: #e1e7c2; border-color: #c7cf9f; }
 .cat-product[data-locked=true] img { filter: grayscale(.55); opacity: .72; }
 .cat-product[data-locked=true] .cat-product-status small { color: #7a6a55; background: #efe8da; }
+.cat-product[data-short=true] .cat-product-status .cat-price { color: #b4432f; }
+/* FOREST_STORE_PLAN §6.2 即將到貨: silhouette, dashed frame, not selectable */
+.cat-room .cat-product.cat-coming { border: 2px dashed #d8c39a; background: #f6f0e3; box-shadow: none; }
+.cat-coming .cat-product-preview { cursor: default; }
+.cat-coming img { filter: brightness(0) opacity(.22); }
+.cat-coming strong { color: #7a6a55; }
+.cat-coming .cat-product-status small { color: #7a5a1f; background: #fbe7b5; border-color: #e7c579; }
 .cat-product-preview strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .cat-action-bar { align-items: stretch; }
 .cat-room .cat-action-bar button { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 46px; font-size: 15px; }

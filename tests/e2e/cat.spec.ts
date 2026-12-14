@@ -39,7 +39,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: /鞋/ })).toHaveCount(0);
   await page.getByRole('button', { name: '立即裝備' }).click();
 
-  await page.getByRole('button', { name: '全部', exact: true }).click();
+  await page.getByRole('button', { name: '精選', exact: true }).click();
   await expect(page.getByRole('navigation', { name: '商品分類' }).getByRole('button', { name: /^(玩具|消耗品|鞋子)$/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: /^(預覽|試穿).*(毛線球|餅乾|鞋|靴)/ })).toHaveCount(0);
 
@@ -116,7 +116,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   await expect(page.getByRole('button', { name: '放大預覽' })).toHaveCount(0);
   await expect(page.getByRole('button', { name: '縮小預覽' })).toHaveCount(0);
   await expect(canvas).toBeVisible();
-  await page.getByRole('button', { name: '全部', exact: true }).click();
+  await page.getByRole('button', { name: '精選', exact: true }).click();
   await capture(page, `${key}-shop`);
 
   await page.getByRole('button', { name: '衣櫃', exact: true }).click();
@@ -167,7 +167,7 @@ test('the collection fits all eight items and saves a raincoat and backpack toge
   test.setTimeout(90_000);
   await page.addInitScript(key => {
     if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify({
-      schemaVersion: 1, completedLevelIds: [1, 2, 3, 4], graphicsQuality: 'medium', reducedMotion: true, wardrobe: { coins: 900 },
+      schemaVersion: 1, completedLevelIds: Array.from({ length: 12 }, (_, i) => i + 1), graphicsQuality: 'medium', reducedMotion: true, wardrobe: { coins: 900 },
     }));
   }, saveKey);
   const errors: string[] = [];
@@ -325,7 +325,7 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
 
 test('V2 shop uses distinct previews for furniture, finishes and clothing', async ({ page }) => {
   await page.addInitScript(key => localStorage.setItem(key, JSON.stringify({
-    schemaVersion: 1, completedLevelIds: [1, 2, 3, 4], graphicsQuality: 'medium', reducedMotion: true,
+    schemaVersion: 1, completedLevelIds: [1, 2, 3, 4, 5, 6], graphicsQuality: 'medium', reducedMotion: true,
   })), saveKey);
   await page.goto('/?e2e=1');
   await page.getByRole('button', { name: '森林百貨', exact: true }).click();

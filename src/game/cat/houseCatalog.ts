@@ -24,6 +24,8 @@ export const SHOP_CATEGORIES: Record<ShopCategory, string> = {
 localizeRecord(SHOP_CATEGORIES);
 
 type HouseProduct = { id: string; name: string; description: string; price: number; houseLevel?: number; unlock?: number;
+  /** Outfit sets go on sale with their clothing series (FOREST_STORE_PLAN §6.3). */
+  series?: string;
   /** D99: sold once this town building reaches the level (花店溫室 → 植栽系列). */
   town?: { building: BuildingId; level: number } } & (
   | { kind: 'furniture'; slot: FurnitureSlot; placement?: 'Rug' | 'Wall' | 'Surface' | 'Hanging' }

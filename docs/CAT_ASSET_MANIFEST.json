@@ -23,6 +23,51 @@
     "head": "courier-cap",
     "outfit": "post-office-apron"
   },
+  "series": [
+    {
+      "id": "postal",
+      "name": "郵務制服",
+      "unlock": 2
+    },
+    {
+      "id": "rainy-day",
+      "name": "居家與雨天",
+      "unlock": 6
+    },
+    {
+      "id": "harbor",
+      "name": "海港水手",
+      "unlock": 12
+    },
+    {
+      "id": "expedition",
+      "name": "森林探險",
+      "unlock": 20
+    },
+    {
+      "id": "academy",
+      "name": "貓掌學院",
+      "unlock": 30
+    },
+    {
+      "id": "winter",
+      "name": "暖冬小屋",
+      "unlock": 45,
+      "season": [
+        12
+      ]
+    },
+    {
+      "id": "festival",
+      "name": "和風祭典",
+      "unlock": 60
+    },
+    {
+      "id": "fairy-tale",
+      "name": "童話冒險",
+      "unlock": 80
+    }
+  ],
   "items": [
     {
       "id": "courier-cap",
@@ -31,6 +76,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 0,
+      "series": "postal",
       "model": "art/cat/courier-cap.glb",
       "thumbnail": "art/cat/courier-cap.png"
     },
@@ -63,6 +109,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 0,
+      "series": "postal",
       "model": "art/cat/post-office-apron.glb",
       "thumbnail": "art/cat/post-office-apron.png"
     },
@@ -73,6 +120,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 45,
+      "series": "postal",
       "model": "art/cat/courier-cap.glb",
       "thumbnail": "art/cat/house/honey-cap.png",
       "tint": "#ECB85C"
@@ -84,6 +132,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 55,
+      "series": "postal",
       "model": "art/cat/post-office-apron.glb",
       "thumbnail": "art/cat/house/honey-apron.png",
       "tint": "#E8B05D"
@@ -94,6 +143,7 @@
       "description": "為橘貓製作的獨立郵務配件。",
       "slot": "face",
       "price": 60,
+      "series": "postal",
       "unlock": 2,
       "mode": "rigid",
       "model": "art/cat/house/round-glasses.glb",
@@ -105,6 +155,7 @@
       "description": "為橘貓製作的獨立郵務配件。",
       "slot": "neck",
       "price": 45,
+      "series": "postal",
       "unlock": 1,
       "mode": "rigid",
       "model": "art/cat/house/bell-collar.glb",
@@ -117,6 +168,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 320,
+      "series": "rainy-day",
       "model": "art/cat/collection/star-pajamas.glb",
       "thumbnail": "art/cat/collection/star-pajamas.png",
       "hideBody": [
@@ -131,6 +183,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 320,
+      "series": "rainy-day",
       "model": "art/cat/collection/moon-pajamas.glb",
       "thumbnail": "art/cat/collection/moon-pajamas.png",
       "hideBody": [
@@ -145,6 +198,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 320,
+      "series": "rainy-day",
       "model": "art/cat/collection/honey-raincoat.glb",
       "thumbnail": "art/cat/collection/honey-raincoat.png",
       "hideBody": [
@@ -159,6 +213,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 320,
+      "series": "rainy-day",
       "model": "art/cat/collection/sage-raincoat.glb",
       "thumbnail": "art/cat/collection/sage-raincoat.png",
       "hideBody": [
@@ -173,6 +228,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 500,
+      "series": "harbor",
       "model": "art/cat/collection/navy-sailor.glb",
       "thumbnail": "art/cat/collection/navy-sailor.png",
       "hideBody": [
@@ -187,6 +243,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 500,
+      "series": "harbor",
       "model": "art/cat/collection/coral-sailor.glb",
       "thumbnail": "art/cat/collection/coral-sailor.png",
       "hideBody": [
@@ -201,6 +258,7 @@
       "slot": "back",
       "mode": "rigid",
       "price": 280,
+      "series": "postal",
       "model": "art/cat/collection/moss-backpack.glb",
       "thumbnail": "art/cat/collection/moss-backpack.png"
     },
@@ -211,6 +269,7 @@
       "slot": "back",
       "mode": "rigid",
       "price": 280,
+      "series": "postal",
       "model": "art/cat/collection/cream-backpack.glb",
       "thumbnail": "art/cat/collection/cream-backpack.png"
     },
@@ -221,6 +280,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 360,
+      "series": "winter",
       "model": "art/cat/collection/reindeer-knit.glb",
       "thumbnail": "art/cat/collection/reindeer-knit.webp",
       "hideBody": [
@@ -234,6 +294,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 440,
+      "series": "winter",
       "model": "art/cat/collection/alpine-puffer.glb",
       "thumbnail": "art/cat/collection/alpine-puffer.webp",
       "hideBody": [
@@ -247,6 +308,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 440,
+      "series": "winter",
       "model": "art/cat/collection/vanilla-sherpa.glb",
       "thumbnail": "art/cat/collection/vanilla-sherpa.webp",
       "hideBody": [
@@ -260,6 +322,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 340,
+      "series": "winter",
       "model": "art/cat/collection/daisy-knit.glb",
       "thumbnail": "art/cat/collection/daisy-knit.webp",
       "hideBody": [
@@ -273,6 +336,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 460,
+      "series": "winter",
       "model": "art/cat/collection/scarlet-duffle.glb",
       "thumbnail": "art/cat/collection/scarlet-duffle.webp",
       "hideBody": [
@@ -286,6 +350,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 480,
+      "series": "winter",
       "model": "art/cat/collection/honey-snowflake-coat.glb",
       "thumbnail": "art/cat/collection/honey-snowflake-coat.webp",
       "hideBody": [
@@ -300,6 +365,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 360,
+      "series": "harbor",
       "model": "art/cat/collection/pleated-sailor.glb",
       "thumbnail": "art/cat/collection/pleated-sailor.webp",
       "hideBody": [
@@ -314,6 +380,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 480,
+      "series": "academy",
       "model": "art/cat/collection/academy-blazer.glb",
       "thumbnail": "art/cat/collection/academy-blazer.webp",
       "hideBody": [
@@ -328,6 +395,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 520,
+      "series": "festival",
       "model": "art/cat/collection/sakura-kimono.glb",
       "thumbnail": "art/cat/collection/sakura-kimono.webp",
       "hideBody": [
@@ -342,6 +410,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 520,
+      "series": "festival",
       "model": "art/cat/collection/firework-yukata.glb",
       "thumbnail": "art/cat/collection/firework-yukata.webp",
       "hideBody": [
@@ -356,6 +425,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 500,
+      "series": "festival",
       "model": "art/cat/collection/crimson-shrine.glb",
       "thumbnail": "art/cat/collection/crimson-shrine.webp",
       "hideBody": [
@@ -370,6 +440,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 500,
+      "series": "festival",
       "model": "art/cat/collection/charcoal-dojo.glb",
       "thumbnail": "art/cat/collection/charcoal-dojo.webp",
       "hideBody": [
@@ -384,6 +455,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 450,
+      "series": "academy",
       "model": "art/cat/collection/postal-officer-cap.glb",
       "thumbnail": "art/cat/collection/postal-officer-cap.webp"
     },
@@ -394,6 +466,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 300,
+      "series": "winter",
       "model": "art/cat/collection/aviator-goggles-cap.glb",
       "thumbnail": "art/cat/collection/aviator-goggles-cap.webp"
     },
@@ -404,6 +477,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 300,
+      "series": "academy",
       "model": "art/cat/collection/pastry-chef-toque.glb",
       "thumbnail": "art/cat/collection/pastry-chef-toque.webp"
     },
@@ -414,6 +488,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 420,
+      "series": "expedition",
       "model": "art/cat/collection/lantern-miner-helmet.glb",
       "thumbnail": "art/cat/collection/lantern-miner-helmet.webp"
     },
@@ -424,6 +499,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 650,
+      "series": "fairy-tale",
       "model": "art/cat/collection/starlight-witch-hat.glb",
       "thumbnail": "art/cat/collection/starlight-witch-hat.webp"
     },
@@ -434,6 +510,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 650,
+      "series": "fairy-tale",
       "model": "art/cat/collection/feather-musketeer-hat.glb",
       "thumbnail": "art/cat/collection/feather-musketeer-hat.webp"
     },
@@ -444,6 +521,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 750,
+      "series": "fairy-tale",
+      "unlock": 90,
       "model": "art/cat/collection/plumed-knight-helm.glb",
       "thumbnail": "art/cat/collection/plumed-knight-helm.webp"
     },
@@ -454,6 +533,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 320,
+      "series": "expedition",
       "model": "art/cat/collection/forest-explorer-hat.glb",
       "thumbnail": "art/cat/collection/forest-explorer-hat.webp"
     },
@@ -464,6 +544,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 750,
+      "series": "fairy-tale",
+      "unlock": 90,
       "model": "art/cat/collection/clockwork-top-hat.glb",
       "thumbnail": "art/cat/collection/clockwork-top-hat.webp"
     },
@@ -474,6 +556,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 850,
+      "series": "fairy-tale",
+      "unlock": 100,
       "model": "art/cat/collection/woodland-gem-tiara.glb",
       "thumbnail": "art/cat/collection/woodland-gem-tiara.webp"
     },
@@ -484,6 +568,8 @@
       "slot": "head",
       "mode": "rigid",
       "price": 850,
+      "series": "fairy-tale",
+      "unlock": 100,
       "model": "art/cat/collection/winged-star-circlet.glb",
       "thumbnail": "art/cat/collection/winged-star-circlet.webp"
     },
@@ -494,6 +580,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 340,
+      "series": "winter",
       "model": "art/cat/collection/sherpa-cat-ear-hood.glb",
       "thumbnail": "art/cat/collection/sherpa-cat-ear-hood.webp"
     },
@@ -504,6 +591,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "postal",
       "model": "art/cat/collection/forest-post-shoes.glb",
       "thumbnail": "art/cat/collection/forest-post-shoes.webp"
     },
@@ -514,6 +602,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "postal",
       "model": "art/cat/collection/honey-post-shoes.glb",
       "thumbnail": "art/cat/collection/honey-post-shoes.webp"
     },
@@ -524,6 +613,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "academy",
       "model": "art/cat/collection/academy-loafers.glb",
       "thumbnail": "art/cat/collection/academy-loafers.webp"
     },
@@ -534,6 +624,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "harbor",
       "model": "art/cat/collection/navy-deck-shoes.glb",
       "thumbnail": "art/cat/collection/navy-deck-shoes.webp"
     },
@@ -544,6 +635,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "festival",
       "model": "art/cat/collection/sakura-festival-shoes.glb",
       "thumbnail": "art/cat/collection/sakura-festival-shoes.webp"
     },
@@ -554,6 +646,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "festival",
       "model": "art/cat/collection/crimson-festival-shoes.glb",
       "thumbnail": "art/cat/collection/crimson-festival-shoes.webp"
     },
@@ -564,6 +657,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "festival",
       "model": "art/cat/collection/dojo-practice-shoes.glb",
       "thumbnail": "art/cat/collection/dojo-practice-shoes.webp"
     },
@@ -574,6 +668,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "winter",
       "model": "art/cat/collection/vanilla-winter-boots.glb",
       "thumbnail": "art/cat/collection/vanilla-winter-boots.webp"
     },
@@ -584,6 +679,7 @@
       "slot": "shoes",
       "mode": "skinned",
       "price": 0,
+      "series": "expedition",
       "model": "art/cat/collection/forest-trail-boots.glb",
       "thumbnail": "art/cat/collection/forest-trail-boots.webp"
     },
@@ -594,6 +690,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
+      "series": "harbor",
       "model": "art/cat/collection/navy-deck-cap.glb",
       "thumbnail": "art/cat/collection/navy-deck-cap.webp"
     },
@@ -604,6 +701,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
+      "series": "festival",
       "model": "art/cat/collection/sakura-hairpiece.glb",
       "thumbnail": "art/cat/collection/sakura-hairpiece.webp"
     },
@@ -614,6 +712,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
+      "series": "festival",
       "model": "art/cat/collection/crimson-head-knot.glb",
       "thumbnail": "art/cat/collection/crimson-head-knot.webp"
     },
@@ -624,6 +723,7 @@
       "slot": "head",
       "mode": "rigid",
       "price": 160,
+      "series": "festival",
       "model": "art/cat/collection/dojo-headband.glb",
       "thumbnail": "art/cat/collection/dojo-headband.webp"
     },
@@ -634,6 +734,7 @@
       "slot": "outfit",
       "mode": "skinned",
       "price": 450,
+      "series": "expedition",
       "model": "art/cat/collection/field-explorer-outfit.glb",
       "thumbnail": "art/cat/collection/field-explorer-outfit.webp",
       "hideBody": [
@@ -649,6 +750,7 @@
       "name": "森林郵務套裝",
       "description": "森林郵務帽與工作圍裙。",
       "price": 0,
+      "series": "postal",
       "contains": [
         "courier-cap",
         "post-office-apron"
@@ -659,6 +761,7 @@
       "name": "蜂蜜郵差套裝",
       "description": "蜂蜜郵務帽與蜂蜜工作圍裙。",
       "price": 55,
+      "series": "postal",
       "contains": [
         "honey-cap",
         "honey-apron"
@@ -669,6 +772,7 @@
       "name": "貓掌學院套裝",
       "description": "金信封官帽與學院制服。",
       "price": 840,
+      "series": "academy",
       "contains": [
         "postal-officer-cap",
         "academy-blazer"
@@ -679,6 +783,7 @@
       "name": "海軍水手套裝",
       "description": "甲板帽與百褶水手服。",
       "price": 470,
+      "series": "harbor",
       "contains": [
         "navy-deck-cap",
         "pleated-sailor"
@@ -689,6 +794,7 @@
       "name": "櫻花和服套裝",
       "description": "櫻花髮飾與櫻花和服。",
       "price": 610,
+      "series": "festival",
       "contains": [
         "sakura-hairpiece",
         "sakura-kimono"
@@ -699,6 +805,7 @@
       "name": "紅白祭典套裝",
       "description": "朱紅花結與祭典袴。",
       "price": 590,
+      "series": "festival",
       "contains": [
         "crimson-head-knot",
         "crimson-shrine"
@@ -709,6 +816,7 @@
       "name": "墨黑道場套裝",
       "description": "道場頭帶與貓掌道服。",
       "price": 590,
+      "series": "festival",
       "contains": [
         "dojo-headband",
         "charcoal-dojo"
@@ -719,6 +827,7 @@
       "name": "香草暖冬套裝",
       "description": "暖絨貓耳兜帽與羊羔絨外套。",
       "price": 700,
+      "series": "winter",
       "contains": [
         "sherpa-cat-ear-hood",
         "vanilla-sherpa"
@@ -729,6 +838,7 @@
       "name": "森林探險套裝",
       "description": "森林探險帽與探險外套。",
       "price": 690,
+      "series": "expedition",
       "contains": [
         "forest-explorer-hat",
         "field-explorer-outfit"

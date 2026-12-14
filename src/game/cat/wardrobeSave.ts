@@ -1,4 +1,5 @@
 import { cleanLook, DEFAULT_LOOK, ITEMS_BY_ID, STARTER_ITEMS, type Loadout } from './catalog';
+import { itemLock } from './series';
 
 export const COINS_PER_MOVE = 10;
 /** D84: replays still pay, but less than pushing ahead. */
@@ -70,9 +71,9 @@ export function sanitizeWardrobe(input: unknown): WardrobeSave {
   };
 }
 
-export function purchase(wardrobe: WardrobeSave, id: string, completed: readonly number[] = []): WardrobeSave | null {
+export function purchase(wardrobe: WardrobeSave, id: string, completed: readonly number[] = [], now = new Date()): WardrobeSave | null {
   const item = ITEMS_BY_ID.get(id);
-  if (!item || wardrobe.owned.includes(id) || wardrobe.coins < item.price || (item.unlock && !completed.includes(item.unlock))) return null;
+  if (!item || wardrobe.owned.includes(id) || wardrobe.coins < item.price || itemLock(item, completed, now)) return null;
   return { ...wardrobe, coins: wardrobe.coins - item.price, owned: [...wardrobe.owned, id] };
 }
 

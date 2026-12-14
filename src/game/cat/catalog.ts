@@ -1,5 +1,6 @@
 import manifest from '../../../docs/CAT_ASSET_MANIFEST.json';
 import { localizeFields, localizeRecord } from '../../shared/i18n';
+import { SERIES_BY_ID } from './series';
 
 export const CHARACTER = manifest.character;
 export const CABIN = manifest.cabin;
@@ -15,7 +16,7 @@ localizeRecord(SLOT_LABELS as Record<string, string>);
 
 export type Slot = keyof typeof SLOT_LABELS;
 export type Loadout = Partial<Record<Slot, string>>;
-type ItemInfo = { id: string; name: string; description: string; price: number; thumbnail?: string; unlock?: number; tint?: string };
+type ItemInfo = { id: string; name: string; description: string; price: number; thumbnail?: string; unlock?: number; series?: string; tint?: string };
 export type Item = ItemInfo & (
   | { mode: 'rigid'; slot: keyof typeof SOCKETS; model: string; position?: number[]; rotation?: number[]; scale?: number }
   | { mode: 'skinned'; slot: 'outfit'; model: string; coversHead?: boolean; legHem?: number; hideBody?: (keyof typeof CHARACTER.bodyMasks)[] }
@@ -27,6 +28,7 @@ function validateItem(raw: (typeof manifest.items)[number]): Item {
   if (!/^[a-z0-9-]+$/.test(item.id) || !Number.isSafeInteger(item.price) || item.price < 0) {
     throw new Error('Invalid cat catalog id or price');
   }
+  if (item.series !== undefined && !SERIES_BY_ID.has(item.series)) throw new Error(`Unknown series for ${item.id}`);
   switch (item.mode) {
     case 'rigid':
       if (Object.hasOwn(SOCKETS, item.slot) && item.model) return item;
@@ -44,7 +46,7 @@ export const ITEMS_BY_ID = new Map(ITEMS.map(item => [item.id, item]));
 if (ITEMS_BY_ID.size !== ITEMS.length) throw new Error('Duplicate cat catalog id');
 for (const set of manifest.outfitSets) {
   const slots = new Set(set.contains.map(id => ITEMS_BY_ID.get(id)?.slot));
-  if (set.contains.length !== 2 || !slots.has('head') || !slots.has('outfit')) {
+  if (!SERIES_BY_ID.has(set.series) || set.contains.length !== 2 || !slots.has('head') || !slots.has('outfit')) {
     throw new Error(`Outfit set ${set.id} must contain a hat and outfit`);
   }
 }
