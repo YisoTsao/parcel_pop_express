@@ -219,4 +219,12 @@ export const DATA: Record<string, string> = {
   "地板、櫃子、庭院": "Floors, cabinets, gardens",
   "燈飾五金": "Lamps & Hardware",
   "燈、門把、裝飾": "Lamps, handles, decorations",
+  "郵務制服": "Postal Uniforms",
+  "居家與雨天": "Home & Rainy Day",
+  "海港水手": "Harbor Sailors",
+  "森林探險": "Forest Expedition",
+  "貓掌學院": "Paw Academy",
+  "暖冬小屋": "Cozy Winter",
+  "和風祭典": "Festival Garden",
+  "童話冒險": "Fairy-Tale Adventure",
 };

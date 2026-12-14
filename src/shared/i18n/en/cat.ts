@@ -132,4 +132,10 @@ export const CAT: Record<string, string> = {
   "收納": "Store",
   "確認": "OK",
   "取消": "Cancel",
+  "精選": "Featured",
+  "第 {n} 關到貨": "Arrives at level {n}",
+  "即將到貨：{name}，第 {n} 關到貨": "Coming soon: {name}, arrives at level {n}",
+  "還差 {n} 金幣": "Need {n} more coins",
+  "{name}系列到貨了！": "New in store: {name}!",
+  "森林百貨上架了新衣服，到「精選」看看。": "New outfits just arrived. Check out Featured.",
 };

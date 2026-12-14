@@ -33,7 +33,7 @@ it('refunds a removed fur colour once and drops it from the save (D122)', () => 
 
 it('charges once, handles simultaneous slots, and keeps outfit snapshots separate from equipped items', () => {
   const parcel = purchase(defaultWardrobe(), 'delivery-parcel')!;
-  const mixed = purchase(parcel, 'bell-collar', [1])!;
+  const mixed = purchase(parcel, 'bell-collar', [1, 2])!;
   expect(mixed.coins).toBe(25);
   expect(purchase(mixed, 'delivery-parcel')).toBeNull();
   expect(purchase(mixed, 'post-office-apron')).toBeNull();
@@ -56,7 +56,7 @@ it('buys and saves the two outfit pieces while retaining shoes already owned in 
   const wardrobe = defaultWardrobe();
   expect(wardrobe.owned).not.toContain('forest-post-shoes');
   expect(wardrobe.equipped.shoes).toBeUndefined();
-  const bought = purchaseHouse(house, wardrobe, bundle, [])!.wardrobe;
+  const bought = purchaseHouse(house, wardrobe, bundle, [1, 2])!.wardrobe;
   expect(bought.coins).toBe(65);
   expect(bought.owned).not.toContain('honey-post-shoes');
   expect(isHouseOwned(bundle, house, bought)).toBe(true);
