@@ -35,6 +35,7 @@ export const TOWN: Record<string, string> = {
   "更多視角工具": "More view tools",
   "光影時段": "Time of day",
   "拍照": "Photo",
+  "聚焦橘貓": "Focus on the cat",
   "恢復預設視角": "Reset view",
   "縮小預覽": "Zoom out",
   "放大預覽": "Zoom in",

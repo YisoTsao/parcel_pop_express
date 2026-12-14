@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { TOWN_BUILDINGS } from '../town/townProgression';
+import { townUnlocked } from '../town/townSave';
 import { useGame } from '../state/gameStore';
 import { LEVELS } from '../data/levels';
 import { objectiveProgress } from '../engine';
@@ -83,7 +84,7 @@ function MoveBonus({ reward, instant }: { reward: WinReward; instant: boolean })
     <div className="move-bonus" data-testid="move-bonus" data-first-clear={firstClear} aria-label={label}>
       <span className="mb-coins">
         <span key={n} className={`coin ${instant ? '' : 'pop'}`} aria-hidden>
-          ✦
+          <Icon name="cat" size={21} />
         </span>
         +{base + n * perMove}
       </span>
@@ -113,7 +114,7 @@ function missingText(status: ExpansionStatus) {
 
 /** One progress strip: name, bar, count — and a call to action once it is ready. */
 function GoalStrip({ name, done, total, ready, action, testId, barLabel }: {
-  name: string; done: number; total: number; ready: boolean; action?: { label: string; icon: 'home' | 'sparkle'; onClick: () => void }; testId?: string; barLabel: string;
+  name: string; done: number; total: number; ready: boolean; action?: { label: string; icon: 'home' | 'sparkle'; onClick: () => void; primary?: boolean }; testId?: string; barLabel: string;
 }) {
   return (
     <div className="loot-goal" data-ready={ready} data-testid={testId}>
@@ -126,7 +127,7 @@ function GoalStrip({ name, done, total, ready, action, testId, barLabel }: {
         <span className="kit-progress-fill" style={{ width: `${(done / Math.max(1, total)) * 100}%` }} />
       </div>
       {action && (
-        <button className="kit-modal-btn primary loot-build" onClick={action.onClick}>
+        <button className={`kit-modal-btn ${action.primary === false ? 'secondary' : 'primary'} loot-build`} onClick={action.onClick}>
           <Icon name={action.icon} size={18} />{action.label}
         </button>
       )}
@@ -161,11 +162,14 @@ function ParcelLoot({ loot, stamps, instant }: { loot: Loot; stamps: number; ins
         ))}
         {items.length === 0 && <li className="loot-empty">{t('這次沒有材料：同色貨箱每清 5 個換 1 份')}</li>}
       </ul>
+      {items.length > 0 && <p className="loot-purpose">{t('材料、加急章和郵票可用於小屋擴建與小鎮建設。')}</p>}
       {houseOpen && status?.construction && (
         <GoalStrip name={t(status.construction.remaining > 0 ? '{name}施工中' : '{name}完工了！', { name: status.name })}
           done={status.construction.total - status.construction.remaining} total={status.construction.total}
           ready={status.construction.remaining === 0} barLabel={t('施工進度')}
-          action={status.construction.remaining === 0 ? { label: t('回小屋揭幕'), icon: 'sparkle', onClick: openHouseOverview } : undefined} />
+          action={status.construction.remaining === 0
+            ? { label: t('回小屋揭幕'), icon: 'sparkle', onClick: openHouseOverview }
+            : { label: t('查看擴建需求'), icon: 'home', onClick: openHouseOverview, primary: false }} />
       )}
       {townBuild && (
         <GoalStrip name={t(townBuild.remaining > 0 ? '{name}施工中' : '{name}完工了！', { name: TOWN_BUILDINGS[townBuild.building].name })}
@@ -173,10 +177,15 @@ function ParcelLoot({ loot, stamps, instant }: { loot: Loot; stamps: number; ins
           barLabel={t('小鎮施工進度')} testId="town-construction"
           action={townBuild.remaining === 0 ? { label: t('回小鎮揭幕'), icon: 'sparkle', onClick: openTownMap } : undefined} />
       )}
+      {!townBuild && townUnlocked(save.house.level) && (
+        <button className="kit-modal-btn secondary loot-build" onClick={openTownMap}>
+          <Icon name="map" size={18} />{t('查看小鎮建設')}
+        </button>
+      )}
       {houseOpen && status && !status.construction && (
         <GoalStrip name={t('下一個擴建・{name}', { name: status.name })}
           done={status.materialProgress.have} total={status.materialProgress.need} ready={status.ready} barLabel={t('擴建材料進度')}
-          action={status.ready ? { label: t('回小屋擴建'), icon: 'home', onClick: openHouseOverview } : undefined} />
+          action={{ label: t(status.ready ? '回小屋擴建' : '查看擴建需求'), icon: 'home', onClick: openHouseOverview, primary: status.ready }} />
       )}
     </section>
   );

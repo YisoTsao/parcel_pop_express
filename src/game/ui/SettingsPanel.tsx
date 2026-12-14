@@ -1,6 +1,5 @@
 import { useGame } from '../state/gameStore';
 import { HAS_MUSIC } from '../../shared/music';
-import { RULE_VERSION } from '../engine';
 import type { Quality } from '../../shared/storage';
 import { LOCALES, useT } from '../../shared/i18n';
 
@@ -41,14 +40,20 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
-        {HAS_MUSIC && <label className="row-setting">
-          <span>{t('背景音樂')}</span>
-          <input type="checkbox" data-testid="music" checked={save.musicEnabled} onChange={(e) => setSettings({ musicEnabled: e.target.checked })} />
-        </label>}
-        <label className="row-setting">
-          <span>{t('音效')}</span>
-          <input type="checkbox" checked={save.soundEnabled} onChange={(e) => setSettings({ soundEnabled: e.target.checked })} />
-        </label>
+        {HAS_MUSIC && <div className="row-setting">
+          <label htmlFor="music-volume">{t('背景音樂')}</label>
+          <input id="music-volume" type="range" min={0} max={100} value={Math.round(save.musicVolume * 100)}
+            disabled={!save.musicEnabled} onChange={e => setSettings({ musicVolume: e.target.valueAsNumber / 100 })} />
+          <input type="checkbox" data-testid="music" aria-label={t('開啟背景音樂')} checked={save.musicEnabled}
+            onChange={e => setSettings({ musicEnabled: e.target.checked })} />
+        </div>}
+        <div className="row-setting">
+          <label htmlFor="sound-volume">{t('音效')}</label>
+          <input id="sound-volume" type="range" min={0} max={100} value={Math.round(save.soundVolume * 100)}
+            disabled={!save.soundEnabled} onChange={e => setSettings({ soundVolume: e.target.valueAsNumber / 100 })} />
+          <input type="checkbox" aria-label={t('開啟音效')} checked={save.soundEnabled}
+            onChange={e => setSettings({ soundEnabled: e.target.checked })} />
+        </div>
         <label className="row-setting">
           <span>{t('手機震動')}</span>
           <input type="checkbox" data-testid="haptics" checked={save.haptics} onChange={(e) => setSettings({ haptics: e.target.checked })} />
@@ -85,15 +90,15 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
-        <p className="version credits">
+        {HAS_MUSIC && <details className="version credits">
+          <summary>{t('背景音樂來源')}</summary>
           {t('背景音樂：')}"Space Jazz" Kevin MacLeod (incompetech.com)
           <br />
           Licensed under Creative Commons: By Attribution 4.0 License
           <br />
           {/* plain text, not a link: portals restrict outbound links (D119); the URL alone satisfies CC BY attribution */}
           <span className="credits-url">creativecommons.org/licenses/by/4.0</span>
-        </p>
-        <p className="version">{t('Web Demo v2.6 · 規則 {v}', { v: RULE_VERSION })}</p>
+        </details>}
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>
             {t('完成')}

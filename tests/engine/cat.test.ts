@@ -1,9 +1,10 @@
 import { readFileSync } from 'node:fs';
-import { AnimationClip, Group, Object3D, VectorKeyframeTrack } from 'three';
+import { AnimationClip, Group, MeshStandardMaterial, Object3D, VectorKeyframeTrack } from 'three';
 import { expect, it } from 'vitest';
 import { sanitize } from '../../src/shared/storage';
 import { CatAnimation, CAT_CLIPS } from '../../src/game/cat/catAnimation';
-import { CHARACTER, ITEMS, SOCKETS, STARTER_ITEMS } from '../../src/game/cat/catalog';
+import { CHARACTER, ITEMS, ITEMS_BY_ID, SOCKETS, STARTER_ITEMS } from '../../src/game/cat/catalog';
+import { recolorUniformMaterial } from '../../src/game/cat/equipmentColor';
 import { commitLook, defaultWardrobe, purchase } from '../../src/game/cat/wardrobeSave';
 
 it('migrates existing progress and sanitizes slots and ownership independently', () => {
@@ -196,4 +197,26 @@ it('lets idle utility choose a reachable type by need and cooldown without requi
   expect(chooseHouseActivity(layout, 22, new Map())?.activity).toBe('playing');
   expect(chooseHouseActivity(layout, 22, new Map([['playing', 21]]))?.activity).toBe('sitting');
   expect(chooseHouseActivity([], 80, new Map())).toBeUndefined();
+});
+
+it('changes the honey apron fabric exported in the GLB without recoloring the stitching or source', () => {
+  const item = ITEMS_BY_ID.get('honey-apron')!;
+  const glb = readFileSync(`public/${item.model}`);
+  const { materials } = JSON.parse(glb.toString('utf8', 20, 20 + glb.readUInt32LE(12))) as {
+    materials: { pbrMetallicRoughness: { baseColorFactor: [number, number, number, number] } }[];
+  };
+  const [fabric, trim, thread, rivet] = materials.map(({ pbrMetallicRoughness: { baseColorFactor: [r, g, b] } }) => {
+    const material = new MeshStandardMaterial();
+    material.color.setRGB(r, g, b);
+    return material;
+  });
+  for (const source of [fabric!, trim!]) {
+    const honey = recolorUniformMaterial(source, item.tint!);
+    expect(honey).not.toBe(source);
+    expect(honey.color.r).toBeGreaterThan(honey.color.g);
+    expect(honey.color.g).toBeGreaterThan(honey.color.b);
+    expect(source.color.g).toBeGreaterThan(source.color.r);
+  }
+  expect(recolorUniformMaterial(thread!, item.tint!)).toBe(thread);
+  expect(recolorUniformMaterial(rivet!, item.tint!)).toBe(rivet);
 });

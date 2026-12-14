@@ -95,7 +95,7 @@ class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boole
 }
 
 function Price({ value }: { value: number }) {
-  return <span className="cat-price"><Icon name="paw" size={15} />{value.toLocaleString(getLocale())}</span>;
+  return <span className="cat-price"><Icon name="cat" size={15} />{value.toLocaleString(getLocale())}</span>;
 }
 
 function RoomArt({ name, size = 28 }: { name: string; size?: number }) {
@@ -115,7 +115,7 @@ function Product({ thumbnail, name, description, selected, highlight = selected,
     <button type="button" className="cat-product-preview" title={description} aria-label={actionLabel} aria-pressed={selected} onClick={onAction}>
       <img src={thumbnail} alt="" width="120" height="92" loading="lazy" />
       <strong>{name}</strong>
-      {highlight && <span className="cat-check"><Icon name="check" size={15} /></span>}
+      {selected && highlight && <span className="cat-check"><Icon name="check" size={15} /></span>}
       <span className="cat-product-status">
         {tag ? <small>{locked && <Icon name="lock" size={12} />}{tag}</small>
           : price !== undefined && !owned ? price > 0 ? <Price value={price} /> : <small>{t('免費')}</small> : null}
@@ -247,7 +247,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const preview = (item: Item, remove = false) => {
     setFurnishing(null);
     setPreviewError(false);
-    setFocusedProduct(item);
+    setFocusedProduct(remove ? null : item);
     setDraft(before => {
       const next = { ...before };
       if (remove) delete next[item.slot];
@@ -260,15 +260,21 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
       ? t('目前外套的帽兜蓋住了帽子，卸下外套後即可看見試戴效果。')
       : t('正在試穿{name}', { name: item.name }));
   };
-  const previewHouse = (product: HouseProduct) => {
-    setFocusedProduct(product);
-    setFurnishing(product.kind === 'bundle' ? null : product);
+  const bundleActive = (product: HouseProduct) => fitting && !draft.shoes && product.kind === 'bundle' &&
+    product.contains.every(id => Object.values(draft).includes(id));
+  const previewHouse = (product: HouseProduct, remove = false) => {
+    setFocusedProduct(remove ? null : product);
+    setFurnishing(remove || product.kind === 'bundle' ? null : product);
+    setPreviewError(false);
+    setNotice(remove ? t('已取消預覽{name}', { name: product.name }) : '');
     if (product.kind === 'bundle') setDraft(before => {
       const next = { ...before };
-      delete next.shoes;
+      if (!remove) delete next.shoes;
       for (const id of product.contains) {
         const item = ITEMS_BY_ID.get(id);
-        if (item) next[item.slot] = id;
+        if (!item) continue;
+        if (!remove) next[item.slot] = id;
+        else if (next[item.slot] === id) delete next[item.slot];
       }
       return next;
     });
@@ -321,7 +327,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     notice || (showProductDetail ? '' : detail) || (fitting && unowned ? t('購入試穿中的商品後即可儲存。') : '');
 
   const place = placeOf(mode);
-  const sameLook = JSON.stringify(cleanLook(draft)) === JSON.stringify(cleanLook(wardrobe.equipped));
+  const sameLook = Object.keys(SLOT_LABELS).every(slot => draft[slot as Slot] === wardrobe.equipped[slot as Slot]);
   /** The one purchase the action bar offers: the selected product, when it can still be bought. */
   const buyOffer = (() => {
     if (mode !== 'shop' || !focusedProduct) return null;
@@ -392,7 +398,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
         <div className="cat-window" data-fitting={fitting}>
           {show3d ? <PreviewBoundary>
             <Suspense fallback={<Portrait label={t('正在載入 3D 場景…')} />}>
-              <CatPreview key={house.activeRoom} width={width} look={mode === 'life' || mode === 'decorate' ? wardrobe.equipped : draft} studio={fitting} life={mode === 'life'}
+              <CatPreview key={house.activeRoom} width={width} look={fitting ? draft : wardrobe.equipped} studio={fitting} life={mode === 'life'}
                 furniture={shown} selected={selected} request={request} layout={layout}
                 edit={mode === 'decorate' ? { ...editor, project } : undefined} showGrid={showGrid} photo={photo} onPhoto={() => setPhoto(value => !value)}
                 onStatus={reportStatus} onFurniture={interact} onCat={() => {
@@ -556,8 +562,8 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                   const lockedItem = !!lockText;
                   return <Product key={product.id} name={product.name} description={product.description} thumbnail={product.thumbnail!}
                     price={mode === 'shop' ? product.price : undefined} short={wardrobe.coins < product.price}
-                    selected={active} highlight={active || (mode === 'shop' && focusedProduct?.id === product.id)} owned={owned} locked={lockedItem}
-                    tag={owned ? wardrobe.equipped[product.slot] === product.id ? t('已裝備') : mode === 'wardrobe' ? undefined : t('已擁有') : lockText ?? undefined}
+                    selected={active} owned={owned} locked={lockedItem}
+                    tag={owned ? active ? t('試穿中') : mode === 'wardrobe' ? undefined : t('已擁有') : lockText ?? undefined}
                     actionLabel={t(active ? '卸下{name}' : '試穿{name}', { name: product.name })} onAction={() => preview(product, active)} />;
                 }
                 const owned = isHouseOwned(product, house, wardrobe);
@@ -565,16 +571,16 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 const localStock = furniture ? inventory[product.id] ?? 0 : 0;
                 const inRoom = furniture ? countPlaced(layout, product.id) : 0;
                 const active = mode === 'decorate' ? furniture ? inRoom > 0 :
-                  product.kind === 'surface' && house.placed[product.slot] === product.id : furnishing?.id === product.id || focusedProduct?.id === product.id;
+                  product.kind === 'surface' && house.placed[product.slot] === product.id : furnishing?.id === product.id || bundleActive(product);
                 const lock = productLock(product, house.level, completedLevelIds, townLevels, now);
                 return <Product key={product.id} name={product.name} description={product.description} thumbnail={houseThumbnail(product.id)}
                   price={mode === 'shop' ? product.price : undefined} short={wardrobe.coins < product.price}
                   selected={active} highlight={mode === 'decorate' ? editor.candidate?.productId === product.id : active}
                   owned={owned && !furniture} locked={!!lock && mode === 'shop'} tag={mode === 'shop' ? lock ?? (owned && !furniture ? t('已擁有') : undefined)
                     : furniture ? t('倉庫 {n} · 房內 {room}', { n: localStock - inRoom, room: inRoom }) : undefined}
-                  actionLabel={t(mode === 'decorate' ? '布置{name}' : '預覽{name}', { name: product.name })}
+                  actionLabel={t(mode === 'decorate' ? '布置{name}' : active ? '取消預覽{name}' : '預覽{name}', { name: product.name })}
                   onAction={() => {
-                    if (mode !== 'decorate') previewHouse(product);
+                    if (mode !== 'decorate') previewHouse(product, active);
                     else if (furniture) {
                       const roomItem = editor.layout.find(item => item.productId === product.id);
                       if (localStock === inRoom && roomItem) editor.select(roomItem);

@@ -1,4 +1,4 @@
-import { BufferAttribute, Color, type BufferGeometry } from 'three';
+import { BufferAttribute, Color, MeshPhysicalMaterial, MeshStandardMaterial, type BufferGeometry } from 'three';
 
 /** Replace green cloth vertex colors, preserving embroidery and the garment's shading. */
 export function recolorUniform(source: BufferGeometry, tint: string) {
@@ -10,7 +10,7 @@ export function recolorUniform(source: BufferGeometry, tint: string) {
   const pixel = new Color();
   for (let i = 0; i < colors.count; i++) {
     pixel.setRGB(colors.getX(i), colors.getY(i), colors.getZ(i));
-    if (pixel.g > pixel.r * 1.08 && pixel.g > pixel.b * 1.08) {
+    if (greenCloth(pixel)) {
       pixel.copy(tone).multiplyScalar(Math.min(1.27, .5 + pixel.g * 2.65));
     }
     result.push(pixel.r, pixel.g, pixel.b);
@@ -18,4 +18,19 @@ export function recolorUniform(source: BufferGeometry, tint: string) {
   }
   geo.setAttribute('color', new BufferAttribute(new Float32Array(result), colors.itemSize));
   return geo;
+}
+
+function greenCloth(color: Color) {
+  return color.g > color.r * 1.08 && color.g > color.b * 1.08;
+}
+
+/** The apron export uses solid fabric materials with normal maps instead of vertex colors. */
+export function recolorUniformMaterial(source: MeshStandardMaterial, tint: string) {
+  if (!greenCloth(source.color)) return source;
+  const material = source.clone();
+  material.color.set(tint).multiplyScalar(Math.min(1.27, .64 + source.color.g * 2.65));
+  if (material instanceof MeshPhysicalMaterial && greenCloth(material.sheenColor)) {
+    material.sheenColor.copy(material.color).multiplyScalar(.18);
+  }
+  return material;
 }

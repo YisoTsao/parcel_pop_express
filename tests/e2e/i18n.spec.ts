@@ -23,6 +23,32 @@ test.describe('language', () => {
     await expect(page.getByTestId('continue')).toHaveText('開始配送');
   });
 
+  test('settings keeps independent volumes and folds away music credits', async ({ page }) => {
+    await page.goto('/');
+    const settings = page.getByRole('button', { name: 'Settings' });
+    await expect(settings.locator('svg')).toHaveCount(1);
+    await settings.click();
+    const music = page.getByRole('slider', { name: 'Music', exact: true });
+    const sound = page.getByRole('slider', { name: 'Sound effects' });
+    await music.fill('35');
+    await sound.fill('65');
+    await page.getByRole('checkbox', { name: 'Enable background music' }).uncheck();
+    await expect(music).toBeDisabled();
+    await expect(sound).toBeEnabled();
+    const credits = page.locator('.credits-url');
+    await expect(credits).toBeHidden();
+    await page.getByText('Music credits', { exact: true }).click();
+    await expect(credits).toBeVisible();
+    await expect(page.getByText(/Web Demo/)).toHaveCount(0);
+
+    await page.reload();
+    await settings.click();
+    await expect(music).toHaveValue('35');
+    await expect(sound).toHaveValue('65');
+    await page.getByRole('checkbox', { name: 'Enable background music' }).check();
+    await expect(music).toBeEnabled();
+  });
+
   test('the playing HUD and tools are translated', async ({ page }) => {
     await page.goto('/?e2e=1');
     await page.evaluate(() => localStorage.clear());

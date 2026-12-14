@@ -28,7 +28,6 @@ export function CommissionBoard({ today }: { today: string }) {
   return (
     <section className="commission-board" data-open={open} aria-label={t('委託板')}>
       <button type="button" className="commission-toggle" aria-expanded={open} aria-controls="commission-list" onClick={() => setOpen(value => !value)}>
-        <span className="commission-pin" aria-hidden />
         <h2>{t('委託板')}</h2>
         {ready > 0 && <span className="commission-count" aria-label={t('{n} 件可以處理', { n: ready })}>{ready}</span>}
         <Icon name="chevron" size={16} className="kit-icon commission-chevron" />
