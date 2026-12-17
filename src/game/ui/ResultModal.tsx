@@ -192,6 +192,7 @@ export function ResultModal() {
   const stars = useGame((s) => s.lastStars);
   const reward = useGame((s) => s.lastReward);
   const loot = useGame((s) => s.lastLoot);
+  const streak = useGame((s) => s.failStreak);
   const locale = useLocale();
   const { restart, nextLevel, goto } = useGame.getState();
   useT();
@@ -277,7 +278,12 @@ export function ResultModal() {
       ) : (
         <div className="result-sheet">
           {rows}
-          <p className="result-note">{t('再試一次，一定可以完成的！')}</p>
+          {/* §5.5: after two losses in a row the next attempt starts with an extra free hint */}
+          {!daily && streak.levelId === game.levelId && streak.n >= 2 ? (
+            <p className="result-note result-assist" data-testid="assist">{t('這關有點難！下一次挑戰多送你 1 次免費提示。')}</p>
+          ) : (
+            <p className="result-note">{t('再試一次，一定可以完成的！')}</p>
+          )}
         </div>
       )}
       <div className="result-actions">

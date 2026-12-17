@@ -1,5 +1,6 @@
 /** Swipe decision (UI_UX_SPEC §2 + TECH_ARCHITECTURE §4). Pure, unit-tested. */
-export const SWIPE_THRESHOLD_PX = 28;
+/** §5.4: ≤ 24 px. A short flick on a small phone board still counts. */
+export const SWIPE_THRESHOLD_PX = 22;
 export const SWIPE_DOMINANCE = 1.3;
 
 export type SwipeDir = 'left' | 'right' | 'up' | 'down';

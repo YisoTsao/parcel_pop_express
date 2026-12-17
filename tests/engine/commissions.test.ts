@@ -8,12 +8,13 @@ import { defaultTown } from '../../src/game/town/townSave';
 
 const base = () => ({
   house: defaultHouse(), wardrobe: { ...defaultWardrobe(), coins: 999 }, progression: defaultProgression(), town: defaultTown(),
-  stars: {} as Record<string, number>, completedLevelIds: [] as number[], lastLevelId: 4, dailyDone: [] as string[],
+  stars: {} as Record<string, number>, completedLevelIds: [1, 2, 3] as number[], lastLevelId: 1, dailyDone: [] as string[],
 });
 const range = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
 
 describe('commission board', () => {
   it('always shows the main route, the house and today\'s order, pointing at the next milestone', () => {
+    // §3.3: the main route follows the cleared list (next level 4), not the last level played (1)
     const board = commissions(base(), '2026-12-10');
     expect(board.map(c => c.id)).toEqual(['main', 'house', 'daily']);
     expect(board[0]).toMatchObject({ action: { type: 'level', id: 4 }, detail: expect.stringContaining('第 10 關') });

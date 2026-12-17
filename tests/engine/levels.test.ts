@@ -38,10 +38,10 @@ describe('E17 bundled generated levels (1–50 main ramp + v2.2 band previews)',
     for (const id of [96, 97, 98, 99, 100]) expect(get(id).board.join('')).toContain('#');
     for (const id of range(51, 100)) expect(get(id).objectives.some((o) => o.type === 'collectColor')).toBe(true);
   });
-  it('follows the ramp: 1–5 are 5×5 with 3 colours, 6–50 are 6×6 with 4 colours', () => {
+  it('follows the ramp: 1–5 are 5×5, 6–50 are 6×6, all with 4 colours (§5.1)', () => {
     for (const l of MAIN) {
       const small = l.id <= 5;
-      expect([l.width, l.height, l.colors ?? 4]).toEqual(small ? [5, 5, 3] : [6, 6, 4]);
+      expect([l.width, l.height, l.colors ?? 4]).toEqual(small ? [5, 5, 4] : [6, 6, 4]);
       expect(l.board).toHaveLength(l.height);
       expect(l.board.every((r) => r.length === l.width)).toBe(true);
     }

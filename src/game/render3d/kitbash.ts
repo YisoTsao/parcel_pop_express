@@ -12,6 +12,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { makeCanvas, toTexture, vrand } from './handcraft';
 import { getLocale } from '../../shared/i18n';
+import { BRAND_NAME, BRAND_NAME_ZH } from '../../shared/brand';
 
 export type Finish = 'wood' | 'paint' | 'card' | 'metal' | 'fabric' | 'clay' | 'stone' | 'leaf' | 'glass' | 'glow';
 
@@ -245,14 +246,14 @@ export function brandSignTexture(): THREE.CanvasTexture {
   pawPath(ctx, 904, 196, 40);
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  // D105: one language per sign, following the UI language
+  // one brand (CRAZYGAMES_FIX_SPEC §3.2), lettered in the UI language
   ctx.fillStyle = '#F6E7C8';
   if (getLocale() === 'en') {
-    ctx.font = `900 116px ${LATIN}`;
-    ctx.fillText('MEOW EXPRESS', 512, 200, 680);
+    ctx.font = `900 96px ${LATIN}`;
+    ctx.fillText(BRAND_NAME.toUpperCase(), 512, 200, 680);
   } else {
     ctx.font = `900 128px ${HAN}`;
-    ctx.fillText('轉轉物流局', 512, 198, 680);
+    ctx.fillText(BRAND_NAME_ZH, 512, 198, 680);
   }
   return toTexture(cv, { aniso: 8 });
 }

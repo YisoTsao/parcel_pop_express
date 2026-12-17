@@ -39,6 +39,26 @@ import type { Loadout } from '../cat/catalog';
 import { commitLook, purchase, winReward, type WardrobeSave, type WinReward } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
 import { setLocale } from '../../shared/i18n';
+import { tipsForLevel, type TipId } from '../tips';
+import { sameMove, tutorialMoves } from '../tutorial';
+
+/** §5.3: one free hint per attempt, then one every 30 s. */
+export const HINT_COOLDOWN_MS = 30_000;
+
+export interface TutorialState {
+  /** 1 = drag the row, 2 = drag the column, 3 = goal card (tap to play). */
+  step: 1 | 2 | 3;
+  moves: [Move, Move];
+  /** Bumped on every wrong drag (the overlay shakes; no move is spent). */
+  nudge: number;
+}
+
+export interface HintState {
+  used: number;
+  free: number;
+  /** Epoch ms when the next paid (cooldown) hint is allowed. */
+  readyAt: number;
+}
 
 export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat' | 'shop';
 export type Phase = 'idle' | 'resolving' | 'result';
@@ -82,6 +102,23 @@ export interface GameStore {
   engineError: string | null;
   save: SaveData;
   showSettings: boolean;
+  /** §4.1 level-1 tutorial in progress. */
+  tutorial: TutorialState | null;
+  /** §4.2 mechanic cards still to show before this level starts (input waits for them). */
+  tipQueue: TipId[];
+  hint: HintState;
+  /** §5.5: consecutive losses on one level (a 2nd loss earns an extra free hint next attempt). */
+  failStreak: { levelId: number; n: number };
+  dismissTip(): void;
+  /** Close the tutorial's goal card and let the player play on. */
+  finishTutorial(): void;
+  /** Settings → replay the tutorial: restarts level 1 with it. */
+  replayTutorial(): void;
+  hintAvailable(now?: number): boolean;
+  /** Spend a hint (free first, then cooldown). False when none is available. */
+  takeHint(now?: number): boolean;
+  /** Input is held by an overlay (tutorial goal card, mechanic card). */
+  inputBlocked(): boolean;
 
   goto(screen: Screen): void;
   startLevel(id: number): void;
@@ -147,7 +184,16 @@ setLocale(initialSave.locale);
 export const useGame = create<GameStore>((set, get) => {
   const begin = (level: LevelDefinition, dailyDate: string | null, save: SaveData) => {
     const game = createGameState(level);
+    const shipped = !dailyDate && level.id !== visualTestLevel.id;
+    const taught = shipped && level.id === 1 && !save.tutorialDone ? tutorialMoves(level) : null;
+    const streak = get().failStreak;
+    const tutorial: TutorialState | null = taught ? { step: 1, moves: taught, nudge: 0 } : null;
+    // the tutorial row/column starts selected so the arrow keys teach the same move
+    const sel = taught ? { r: taught[0].index, c: taught[1].index } : null;
     set({
+      tutorial,
+      tipQueue: shipped && !taught ? tipsForLevel(level.id, save.seenTips) : [],
+      hint: { used: 0, free: 1 + (streak.levelId === level.id && streak.n >= 2 ? 1 : 0), readyAt: 0 },
       previous: null,
       screen: 'playing',
       levelId: level.id,
@@ -165,7 +211,7 @@ export const useGame = create<GameStore>((set, get) => {
       lastLoot: null,
       save,
       showSettings: false,
-      selected: { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
+      selected: sel ?? { r: Math.min(get().selected.r, game.height - 1), c: Math.min(get().selected.c, game.width - 1) },
     });
   };
   const updateWardrobe = (wardrobe: WardrobeSave) => {
@@ -200,9 +246,53 @@ export const useGame = create<GameStore>((set, get) => {
   townIntent: false,
   save: initialSave,
   showSettings: false,
+  tutorial: null,
+  tipQueue: [],
+  hint: { used: 0, free: 1, readyAt: 0 },
+  failStreak: { levelId: 0, n: 0 },
+
+  inputBlocked() {
+    const { tipQueue, tutorial } = get();
+    return tipQueue.length > 0 || tutorial?.step === 3;
+  },
+
+  dismissTip() {
+    const [id, ...rest] = get().tipQueue;
+    if (!id) return;
+    const save = get().save.seenTips.includes(id) ? get().save : { ...get().save, seenTips: [...get().save.seenTips, id] };
+    if (save !== get().save) writeSave(save);
+    set({ tipQueue: rest, save });
+  },
+
+  finishTutorial() {
+    if (!get().tutorial) return;
+    const save = { ...get().save, tutorialDone: true };
+    writeSave(save);
+    set({ tutorial: null, save });
+  },
+
+  replayTutorial() {
+    const save = { ...get().save, tutorialDone: false };
+    writeSave(save);
+    set({ save });
+    get().startLevel(1);
+  },
+
+  hintAvailable(now = Date.now()) {
+    const { hint, tutorial, phase, game } = get();
+    if (tutorial || get().inputBlocked() || phase !== 'idle' || game?.status !== 'ready') return false;
+    return hint.used < hint.free || now >= hint.readyAt;
+  },
+
+  takeHint(now = Date.now()) {
+    if (!get().hintAvailable(now)) return false;
+    const { hint } = get();
+    set({ hint: { ...hint, used: hint.used + 1, readyAt: now + HINT_COOLDOWN_MS } });
+    return true;
+  },
 
   goto(screen) {
-    set({ screen, pending: null, phase: 'idle', session: get().session + 1, combo: null, showSettings: false });
+    set({ screen, pending: null, phase: 'idle', session: get().session + 1, combo: null, showSettings: false, tutorial: null, tipQueue: [] });
   },
 
   startLevel(id) {
@@ -239,8 +329,13 @@ export const useGame = create<GameStore>((set, get) => {
   },
 
   submitMove(move) {
-    const { game, phase, session } = get();
-    if (!game || phase !== 'idle' || game.status !== 'ready' || game.remainingMoves <= 0) return false;
+    const { game, phase, session, tutorial } = get();
+    if (!game || phase !== 'idle' || game.status !== 'ready' || game.remainingMoves <= 0 || get().inputBlocked()) return false;
+    // §4.1: during the tutorial only the taught move goes through; anything else is a gentle nudge, no move spent
+    if (tutorial && tutorial.step < 3 && !sameMove(move, tutorial.moves[tutorial.step - 1]!)) {
+      set({ tutorial: { ...tutorial, nudge: tutorial.nudge + 1 } });
+      return false;
+    }
     try {
       const { nextState, events } = applyMove(game, move);
       const id = get().turnSeq + 1;
@@ -318,6 +413,15 @@ export const useGame = create<GameStore>((set, get) => {
       lastLoot = { loot, stamps: earnedStamps(nextSave) - earnedStamps(save), construction: house.construction, ...(depot ? { depot: depot.bonus } : {}) };
       writeSave(nextSave);
     }
+    const tutorial = get().tutorial;
+    // a level that ends while the tutorial is still up counts the tutorial as done
+    if (tutorial && game.status !== 'ready' && !nextSave.tutorialDone) {
+      nextSave = { ...nextSave, tutorialDone: true };
+      writeSave(nextSave);
+    }
+    let failStreak = get().failStreak;
+    if (!daily && game.status === 'lost') failStreak = { levelId: game.levelId, n: failStreak.levelId === game.levelId ? failStreak.n + 1 : 1 };
+    else if (game.status === 'won') failStreak = { levelId: 0, n: 0 };
     set({
       pending: null,
       hud: hudFrom(game),
@@ -326,6 +430,9 @@ export const useGame = create<GameStore>((set, get) => {
       lastStars,
       lastReward,
       lastLoot,
+      failStreak,
+      tutorial: tutorial && game.status === 'ready' ? { ...tutorial, step: (tutorial.step + 1) as 2 | 3, nudge: 0 } : null,
+      selected: tutorial?.step === 1 && game.status === 'ready' ? { r: tutorial.moves[0].index, c: tutorial.moves[1].index } : get().selected,
     });
   },
 

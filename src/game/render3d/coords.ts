@@ -33,6 +33,21 @@ export function worldToCell(x: number, z: number): { r: number; c: number } | nu
   return { r: r + 0, c: c + 0 };
 }
 
+/**
+ * Pointer picking (§5.4): like worldToCell, but a press up to `margin` cells outside the tray snaps to the
+ * nearest edge cell. The camera looks down at an angle, so the visible front face of the bottom row (and
+ * the side faces of the edge columns) project past the tray's top-face rectangle; without this margin the
+ * lower half of those faces was a dead zone.
+ */
+export function worldToCellNear(x: number, z: number, margin = 0.75): { r: number; c: number } | null {
+  const hx = (W - 1) / 2;
+  const hz = (H - 1) / 2;
+  if (Math.abs(x) > (hx + 0.5 + margin) * CELL || Math.abs(z) > (hz + 0.5 + margin) * CELL) return null;
+  const c = Math.min(W - 1, Math.max(0, Math.round(x / CELL + hx)));
+  const r = Math.min(H - 1, Math.max(0, Math.round(z / CELL + hz)));
+  return { r, c };
+}
+
 let ASPECT = 0.6;
 /** Canvas width / height, published by the camera rig so the props can pick a layout. */
 export function setViewAspect(a: number): void {

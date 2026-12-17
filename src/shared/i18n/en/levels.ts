@@ -305,7 +305,7 @@ export const LEVELS: Record<string, string> = {
   "一次連 4 個會做出火箭，消除時清掉整排！": "Match 4 in a line to make a rocket that clears a whole row!",
   "連 5 個或 L/T 形會做出炸彈，清掉 3×3。": "Match 5, or an L or T shape, to make a bomb that clears a 3×3 area.",
   "棋盤變成 6×6，連鎖的機會也變多了！": "The board is now 6×6, with more chances for chains!",
-  "第 4 種顏色登場，留意綠色葉片箱。": "A fourth color arrives. Watch for the green leaf parcels.",
+  "先看清楚訂單要哪一色，再決定滑哪一排。": "Check which color the order wants before you pick a row.",
   "橫滑、直滑交替使用，找出更多連線。": "Mix sideways and vertical slides to find more matches.",
   "從底部消除最容易引發連鎖。": "Clearing near the bottom is the easiest way to start chains.",
   "這關比較輕鬆，練習連鎖吧。": "An easy one. Practice your chains.",

@@ -10,6 +10,7 @@
  */
 import { create } from 'zustand';
 import { EN } from './en';
+import { documentTitle } from '../brand';
 
 export type Locale = 'zh-TW' | 'en';
 export const LOCALES: { id: Locale; label: string }[] = [
@@ -21,19 +22,17 @@ export function isLocale(x: unknown): x is Locale {
   return x === 'zh-TW' || x === 'en';
 }
 
-/** First-run language: Chinese browsers get zh-TW, everyone else English. */
+/**
+ * First-run language (CRAZYGAMES_FIX_SPEC §3.1): the browser's primary language decides —
+ * `zh…` gets zh-TW, everything else English. Saved choices always win over this.
+ */
 export function detectLocale(): Locale {
   try {
-    const langs = typeof navigator === 'undefined' ? [] : navigator.languages?.length ? navigator.languages : [navigator.language];
-    for (const l of langs) {
-      const tag = l?.toLowerCase() ?? '';
-      if (tag.startsWith('zh')) return 'zh-TW';
-      if (tag.startsWith('en')) return 'en';
-    }
+    const tag = (typeof navigator === 'undefined' ? '' : navigator.language || navigator.languages?.[0] || '').toLowerCase();
+    return tag.startsWith('zh') ? 'zh-TW' : 'en';
   } catch {
-    /* no navigator: default below */
+    return 'en';
   }
-  return 'en';
 }
 
 const useLocaleStore = create<{ locale: Locale }>(() => ({ locale: 'zh-TW' }));
@@ -43,7 +42,10 @@ export function getLocale(): Locale {
 }
 
 export function setLocale(locale: Locale): void {
-  if (typeof document !== 'undefined') document.documentElement.lang = locale;
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = locale;
+    document.title = documentTitle(locale);
+  }
   if (getLocale() !== locale) useLocaleStore.setState({ locale });
 }
 

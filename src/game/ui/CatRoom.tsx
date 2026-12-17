@@ -18,6 +18,7 @@ import { productLock } from '../cat/productLock';
 import { itemLock, newArrivals, nextSeries, seriesOpen, SERIES_BY_ID, weeklyPicks, type Series } from '../cat/series';
 import '../../styles/cat.css';
 import { getLocale, localizeFields, localizeRecord, t } from '../../shared/i18n';
+import { BRAND_NAME, BRAND_NAME_ZH } from '../../shared/brand';
 
 const CatPreview = lazy(() => import('../cat/CatPreview'));
 type Snap = 'peek' | 'shop' | 'browse';
@@ -375,7 +376,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
       <div className="cat-heading">
         <RoomArt name={place === 'shop' ? 'shop' : mode === 'decorate' ? 'decorate' : 'cat-house'} size={44} />
         <div>
-          <span>{getLocale() === 'en' ? 'MEOW EXPRESS' : '轉轉物流局'}</span>
+          <span>{getLocale() === 'en' ? BRAND_NAME : BRAND_NAME_ZH}</span>
           <h1>{TITLES[mode]}</h1>
         </div>
       </div>

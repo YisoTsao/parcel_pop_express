@@ -1,0 +1,273 @@
+{
+  "file": "/private/tmp/claude-501/s/413601088967/scratchpad/levels.before.json",
+  "runs": 400,
+  "rows": [
+    {
+      "id": 1,
+      "board": "5×5/3",
+      "moves": 8,
+      "goal": "G×44",
+      "randomWin": 0.055,
+      "casualWin": 0.7875,
+      "casual3": 0.1975,
+      "casualUsed": 6.349206349206349,
+      "gainMean": 6.315671641791044,
+      "gainSd": 4.574872226869417,
+      "hintWon": true,
+      "hintUsed": 4,
+      "hintRatio": 0.5,
+      "hintGains": [
+        21,
+        10,
+        10,
+        3
+      ]
+    },
+    {
+      "id": 2,
+      "board": "5×5/3",
+      "moves": 9,
+      "goal": "R×50",
+      "randomWin": 0.1025,
+      "casualWin": 0.735,
+      "casual3": 0.1875,
+      "casualUsed": 7.316326530612245,
+      "gainMean": 6.208695652173913,
+      "gainSd": 4.711952978878995,
+      "hintWon": true,
+      "hintUsed": 2,
+      "hintRatio": 0.2222222222222222,
+      "hintGains": [
+        14,
+        36
+      ]
+    },
+    {
+      "id": 3,
+      "board": "5×5/3",
+      "moves": 9,
+      "goal": "G×52",
+      "randomWin": 0.0425,
+      "casualWin": 0.665,
+      "casual3": 0.145,
+      "casualUsed": 7.556390977443609,
+      "gainMean": 6.068407960199005,
+      "gainSd": 4.572622613436569,
+      "hintWon": true,
+      "hintUsed": 4,
+      "hintRatio": 0.4444444444444444,
+      "hintGains": [
+        9,
+        12,
+        23,
+        8
+      ]
+    },
+    {
+      "id": 4,
+      "board": "5×5/3",
+      "moves": 10,
+      "goal": "B×61",
+      "randomWin": 0.0375,
+      "casualWin": 0.5875,
+      "casual3": 0.1175,
+      "casualUsed": 8.472340425531915,
+      "gainMean": 6.157099697885196,
+      "gainSd": 5.136803005517911,
+      "hintWon": true,
+      "hintUsed": 4,
+      "hintRatio": 0.4,
+      "hintGains": [
+        11,
+        11,
+        23,
+        16
+      ]
+    },
+    {
+      "id": 5,
+      "board": "5×5/3",
+      "moves": 10,
+      "goal": "R×66",
+      "randomWin": 0.0475,
+      "casualWin": 0.6325,
+      "casual3": 0.1775,
+      "casualUsed": 8.292490118577074,
+      "gainMean": 6.9184417040358746,
+      "gainSd": 5.872984496750212,
+      "hintWon": true,
+      "hintUsed": 5,
+      "hintRatio": 0.5,
+      "hintGains": [
+        6,
+        19,
+        14,
+        25,
+        2
+      ]
+    },
+    {
+      "id": 6,
+      "board": "6×6/4",
+      "moves": 10,
+      "goal": "B×26",
+      "randomWin": 0.0525,
+      "casualWin": 0.9925,
+      "casual3": 0.67,
+      "casualUsed": 6.8740554156171285,
+      "gainMean": 3.767306995288148,
+      "gainSd": 2.2999606888689774,
+      "hintWon": true,
+      "hintUsed": 3,
+      "hintRatio": 0.3,
+      "hintGains": [
+        10,
+        9,
+        7
+      ]
+    },
+    {
+      "id": 7,
+      "board": "6×6/4",
+      "moves": 10,
+      "goal": "R×28",
+      "randomWin": 0.03,
+      "casualWin": 0.995,
+      "casual3": 0.8425,
+      "casualUsed": 5.922110552763819,
+      "gainMean": 4.710138830458561,
+      "gainSd": 3.439560834679171,
+      "hintWon": true,
+      "hintUsed": 5,
+      "hintRatio": 0.5,
+      "hintGains": [
+        9,
+        3,
+        7,
+        8,
+        1
+      ]
+    },
+    {
+      "id": 8,
+      "board": "6×6/4",
+      "moves": 11,
+      "goal": "Y×32",
+      "randomWin": 0,
+      "casualWin": 0.855,
+      "casual3": 0.1225,
+      "casualUsed": 9.076023391812866,
+      "gainMean": 3.3679850347407805,
+      "gainSd": 2.0189034896905818,
+      "hintWon": true,
+      "hintUsed": 6,
+      "hintRatio": 0.5454545454545454,
+      "hintGains": [
+        7,
+        6,
+        6,
+        2,
+        8,
+        3
+      ]
+    },
+    {
+      "id": 9,
+      "board": "6×6/4",
+      "moves": 11,
+      "goal": "Y×26",
+      "randomWin": 0.0325,
+      "casualWin": 0.9975,
+      "casual3": 0.585,
+      "casualUsed": 7.223057644110276,
+      "gainMean": 3.594538541306602,
+      "gainSd": 2.030138771626441,
+      "hintWon": true,
+      "hintUsed": 8,
+      "hintRatio": 0.7272727272727273,
+      "hintGains": [
+        3,
+        3,
+        3,
+        1,
+        9,
+        3,
+        3,
+        1
+      ]
+    },
+    {
+      "id": 10,
+      "board": "6×6/4",
+      "moves": 12,
+      "goal": "G×32",
+      "randomWin": 0,
+      "casualWin": 0.7875,
+      "casual3": 0.055,
+      "casualUsed": 10.387301587301588,
+      "gainMean": 2.918685927306617,
+      "gainSd": 1.712476922697442,
+      "hintWon": true,
+      "hintUsed": 8,
+      "hintRatio": 0.6666666666666666,
+      "hintGains": [
+        3,
+        9,
+        2,
+        6,
+        2,
+        3,
+        6,
+        1
+      ]
+    },
+    {
+      "id": 11,
+      "board": "6×6/4",
+      "moves": 12,
+      "goal": "Y×38+G×41",
+      "randomWin": 0.0025,
+      "casualWin": 0.29,
+      "casual3": 0.025,
+      "casualUsed": 10.724137931034482,
+      "gainMean": 5.893594153052451,
+      "gainSd": 4.5414478201387825,
+      "hintWon": true,
+      "hintUsed": 7,
+      "hintRatio": 0.5833333333333334,
+      "hintGains": [
+        10,
+        12,
+        3,
+        20,
+        16,
+        13,
+        5
+      ]
+    },
+    {
+      "id": 12,
+      "board": "6×6/4",
+      "moves": 13,
+      "goal": "R×41+B×38",
+      "randomWin": 0.0025,
+      "casualWin": 0.4425,
+      "casual3": 0.0625,
+      "casualUsed": 11.288135593220339,
+      "gainMean": 5.83336736777619,
+      "gainSd": 4.674498348650752,
+      "hintWon": true,
+      "hintUsed": 7,
+      "hintRatio": 0.5384615384615384,
+      "hintGains": [
+        6,
+        12,
+        17,
+        12,
+        10,
+        15,
+        7
+      ]
+    }
+  ]
+}

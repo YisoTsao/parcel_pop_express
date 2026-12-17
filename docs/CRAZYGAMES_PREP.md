@@ -71,3 +71,20 @@
 | D122 | 森林百貨定價與品項 | 原 400 金幣的 27 件服飾依稀有度分三級：普通 300–360（9 件）、稀有 420–520（12 件）、珍藏 650–850（6 頂奇幻帽）；7 組套裝改為單品合計 9 折；鞋子不單賣、單價歸零；移除毛色（焦糖虎斑、蜜柑虎斑），舊存檔載入時退回 70／95 金幣且只退一次（`RETIRED_ITEMS`）。季節限定過季後常駐；每日特價不做 | 使用者 2026-12-13 定案；完整規劃與清單見 `docs/FOREST_STORE_PLAN.md` |
 | D123 | V7 手機版商店與小屋 | 商品卡不再各自帶購買鈕，改為底部單一操作列（購買／立即裝備／儲存造型／布置）；手機直式商品區為三段抽屜；小屋底部改為互動／布置／換裝／擴建；攝影機改用 7 種預設＋動態正交取景，直式手機允許側邊裁切；房間外圍加 3D 庭院；原生 select 改為圖示鈕與篩選鈕 | 細節與驗收見 `docs/MOBILE_V7.md`，前後對照截圖 `docs/screenshots/mobile-v7/compare-*.jpg` |
 | D124 | 服裝分批上架 | 服飾與套裝分 8 個系列（郵務 2、居家雨天 6、海港水手 12、森林探險 20、貓掌學院 30、暖冬 45、和風祭典 60、童話冒險 80；後兩頂奇幻帽另有 90／100 關門檻），首次通過該關才上架，結算出現 NEW 卡片（第 2、6 關由開店／每日挑戰的卡片代表）；未到貨的商品不列出，最後一格放「即將到貨」剪影卡；「全部」改為「精選」＝新到貨＋每週 6 件（UTC 週、所有玩家相同）；金幣不足時價格轉紅、操作列寫「還差 N 金幣」。暖冬系列 12 月提前開放，過季後回到第 45 關門檻；已擁有的商品一律保留，存檔格式不變 | 規則 `src/game/cat/series.ts`，資料在 `CAT_ASSET_MANIFEST.json` 的 `series`；見 `docs/FOREST_STORE_PLAN.md` §6 |
+| D125 | 送審前修正規格（`docs/PARCEL_POP_EXPRESS_CRAZYGAMES_FIX_SPEC.md`）P0 | **語言**：首次開啟只看 `navigator.language` 的主要語言，`zh*` → 繁中，其餘一律英文；`document.title` 隨語言切換。**品牌**：名稱集中在 `src/shared/brand.ts`（`Parcel Pop Express`／`轉轉物流局`），Logo、3D 招牌、小屋頁首、`index.html`（Vite 外掛替換 `%BRAND_NAME%`）共用，`MEOW EXPRESS` 已無殘留。**Continue**：根因是首頁與委託板用 `lastLevelId`（最後遊玩關卡）；改為 `continueLevelId(completed)`＝最高已解鎖且未通關的關卡（全破時指向最後一關並顯示「再玩一次」），只由已通關清單推導，舊存檔載入即自動修正 | 規格 §3 |
+| D126 | 互動教學、機制卡、提示限制 | **教學**（`src/game/tutorial.ts`、`Coach.tsx`）：沒有 `tutorialDone` 的存檔進第 1 關時，依盤面算出「一橫一直」兩步（必須能消除、不能直接過關），手指動畫＋虛線框指示；做錯不扣步數，只出現提示文字；兩步後出現目標卡。已過關的舊存檔視為已學會。**機制卡**（`src/game/tips.ts`）：10 種機制於首次出現的關卡開局時彈出一次（`seenTips` 存檔），設定→遊戲說明可隨時重看並重播教學。**提示**：每關 1 次免費，之後冷卻 30 秒；同一關連敗 2 次時下一局多 1 次免費提示並在失敗畫面告知（取代「+3 步」，不需要新貨幣或廣告） | 規格 §4、§5.3、§5.5 |
+| D127 | 前 10 關難度 | 第 1～5 關 3 色改 4 色並重設目標量／步數，第 6～10 關重設目標量／步數；數據與理由見 `docs/DIFFICULTY_TUNING.md`。產生器第 1～5 關設定同步改 4 色（`ramp.ts`） | 規格 §5.1 |
+| D128 | 連鎖節奏與操作 | 連鎖 ≥ 6 輪時每輪動畫依剩餘時間預算壓縮（一般 2.6 秒、長連鎖 4.2 秒上限），連鎖中點擊／按鍵 5 倍速快轉；實測 11 輪連鎖 3.3～3.4 秒，快轉後 1.1～1.5 秒。拖曳起點落在盤面外緣 0.75 格內會歸到最近的邊緣格（修底排與角落拖不動），手勢門檻 22px | 規格 §5.2、§5.4 |
+| D129 | 載入、地圖、平台介接 | **載入**：`index.html` 內嵌品牌載入畫面與進度條（Three.js `DefaultLoadingManager` 回報進度），首頁 3D 首幀前先顯示首頁靜態圖（`public/art/ui/home-placeholder-*.webp`），不再出現空白或建築逐一跳出。**地圖**：章節縮圖改用專用小圖（原本是 1920px 地板圖中央裁切，看起來是空白圓圈）；寬度 ≥ 1100 時三欄：左「本章明信片＋進度」、中路線、右「下一站」可直接開始，手機版不變。**favicon**：補 `favicon.svg`（原本 `favicon.ico` 404 是主控台唯一錯誤）。**§7.3 介接層**見下節 | 規格 §6、§7 |
+
+## §7.3 平台介接層（`src/shared/platform.ts`）
+
+Basic Launch 不接廣告。Full Launch 只需改這些函式的實作，呼叫點不動。
+
+| 介面 | 目前實作 | 呼叫點 |
+|---|---|---|
+| `onGameplayStart()` / `onGameplayStop()` | SDK `gameplayStart/Stop`（去重）；沒有 SDK 時不做事 | `src/boot.tsx` `syncGameplay`：store 每次變化時判斷（遊玩中、非結算、非設定、無機制卡／教學目標卡、未暫停才算 gameplay） |
+| `onMuteChange(fn)` | 平台靜音設定（SDK settings listener） | `src/shared/music.ts`（`onPlatformMute`，同一函式）；音效 `src/shared/audio.ts` 透過 `isPlatformMuted()` |
+| `onPause(fn)` | 分頁隱藏（`visibilitychange`）；Full Launch 再加廣告開始／結束 | `src/boot.tsx`：暫停時停止 gameplay，恢復時把提示冷卻往後順延（遊戲內唯一的計時） |
+| `saveData(key, value)` / `loadData(key)` | SDK data 模組；沒有 SDK 時 localStorage | `src/shared/storage.ts` `loadSave`／`writeSave`；相簿 `src/game/town/album.ts` 仍用 `storage`（同一實作） |
+| `requestRewardedAd(placement)` | 一律回傳 `false`，不顯示任何按鈕 | 無（Basic Launch 不呼叫） |

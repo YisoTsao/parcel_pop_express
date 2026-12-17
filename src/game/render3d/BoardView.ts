@@ -136,6 +136,10 @@ function burstTexture(): THREE.CanvasTexture {
   }
   return toTexture(cv);
 }
+/** §5.2 pacing: seconds one clear round (pop + fall + refill) takes at chainSpeed 1, and the turn's fixed tail. */
+const ROUND_S = 0.62;
+const TURN_TAIL_S = 0.3;
+
 /** Rocket streak: speed lines (horizontal along u). */
 function streakTexture(): THREE.CanvasTexture {
   const [cv, ctx] = makeCanvas(256, 64);
@@ -699,10 +703,20 @@ export class BoardView {
 
   /** Long chains speed up round by round so a x8 cascade never drags (feel, not rules). */
   private chainSpeed = 1;
+  /** §5.2 fast-forward: >1 while the player has tapped to hurry the current turn (scales the board timeline). */
+  private timeScale = 1;
 
   private dur(s: number): number {
     return (this.reducedMotion ? s * 0.12 : s) * this.chainSpeed;
   }
+
+  /** Tap during a turn (§5.2): play the rest of it at 5× speed. Scoring is untouched (already committed). */
+  fastForward(): void {
+    if (!this.playing) return;
+    this.timeScale = 5;
+    this.hitstop = 0;
+  }
+  private playing = false;
 
   // ---------- turn playback ----------
   async play(events: TurnEvent[], startProgress: Progress, hooks: PlayHooks): Promise<'done' | 'cancelled'> {
@@ -710,7 +724,16 @@ export class BoardView {
     const token = ++this.token;
     const alive = () => token === this.token;
     this.chainSpeed = 1;
+    this.timeScale = 1;
+    this.playing = true;
     const { steps, grid } = buildTimeline(this.grid, events, this.ids);
+    // §5.2 pacing budget: a whole turn settles within ~2.6 s (≤ 3 s), or ~4.2 s for chains of 6+ (≤ 5 s).
+    // Each clear round gets an equal share of what is left; the early rounds keep their full juice.
+    const totalRounds = steps.filter((st) => st.kind === 'remove').length;
+    const budget = totalRounds >= 6 ? 4.2 : 2.6;
+    const t0 = performance.now();
+    let round = 0;
+    try {
     const startOffset = this.reducedMotion ? this.dragOffset : this.dragVis;
     const dragged = this.drag;
     this.setPreview(null);
@@ -739,8 +762,12 @@ export class BoardView {
             await this.animShift(b.move, b.slides, 0, 0.26);
           }
           break;
-        case 'remove':
-          this.chainSpeed = Math.max(0.4, Math.pow(0.8, Math.max(0, step.cascadeIndex - 1)));
+        case 'remove': {
+          round++;
+          const decay = Math.max(0.4, Math.pow(0.8, Math.max(0, step.cascadeIndex - 1)));
+          const elapsed = (performance.now() - t0) / 1000;
+          const fit = (budget - elapsed - TURN_TAIL_S) / ((totalRounds - round + 1) * ROUND_S);
+          this.chainSpeed = Math.max(0.12, Math.min(decay, fit));
           if (step.cascadeIndex >= 2) {
             hooks.onCombo(step.cascadeIndex);
           }
@@ -752,6 +779,7 @@ export class BoardView {
           running.locksOpened += step.unlocked.length;
           hooks.onProgress(cloneProgress(running));
           break;
+        }
         case 'fall':
           pendingFall = this.animFall(step);
           if (step.moves.length > 0) await this.tw.wait(this.dur(0.05));
@@ -786,6 +814,12 @@ export class BoardView {
       }
     }
     return alive() ? 'done' : 'cancelled';
+    } finally {
+      if (alive()) {
+        this.playing = false;
+        this.timeScale = 1;
+      }
+    }
   }
 
   /** Slides pieces one place along the line loop; the wrapping piece leaves one end and re-enters at the other. */
@@ -856,7 +890,7 @@ export class BoardView {
     // tiered juice: x2 ring + push, x3 adds hit-stop + shake + tape, x4 adds ink splats + more of everything
     if (!this.reducedMotion) {
       if (chain >= 2 || big) this.shockwave(0, 0, 3 + tier);
-      if (chain === 3 || chain === 4 || big) {
+      if ((chain === 3 || chain === 4 || big) && this.chainSpeed > 0.6 && this.timeScale === 1) {
         // the freeze marks reaching a new tier; later rounds of a long chain just keep flowing
         this.hitstop = chain === 4 ? 0.1 : 0.065;
       }
@@ -1160,7 +1194,7 @@ export class BoardView {
     this.clock += d;
     // hit-stop freezes the board timeline only; particles, props and camera keep going
     if (this.hitstop > 0) this.hitstop -= d;
-    else this.tw.update(d);
+    else this.tw.update(d * this.timeScale);
     this.layoutProps();
     this.truck.update(d);
     this.propShadows.truck.position.x = this.truck.root.position.x;

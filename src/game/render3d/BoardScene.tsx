@@ -9,7 +9,8 @@ import { BoardView } from './BoardView';
 import { TRUCK_MODEL_URL } from './props';
 import { useFlyers } from '../ui/GoalFlyers';
 import { decideSwipe, previewOffset } from './gesture';
-import { PARCEL_H, worldToCell } from './coords';
+import { setFastForwardHandler } from './fastForward';
+import { PARCEL_H, worldToCellNear } from './coords';
 import type { QualityProfile } from './quality';
 import { unlockAudio, playSfx } from '../../shared/audio';
 
@@ -28,6 +29,10 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
     view.dispose();
     assets.dispose();
   }, [view, assets]);
+  useEffect(() => {
+    setFastForwardHandler(() => view.fastForward());
+    return () => setFastForwardHandler(null);
+  }, [view]);
 
   useEffect(() => view.setQuality(profile), [view, profile]);
   useEffect(() => view.setReducedMotion(reducedMotion), [view, reducedMotion]);
@@ -133,7 +138,7 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
       ndc.set(((e.clientX - rect.left) / rect.width) * 2 - 1, -((e.clientY - rect.top) / rect.height) * 2 + 1);
       ray.setFromCamera(ndc, camera);
       if (!ray.ray.intersectPlane(plane, hit)) return null;
-      const cell = worldToCell(hit.x, hit.z);
+      const cell = worldToCellNear(hit.x, hit.z);
       return cell ? { ...cell, x: hit.x, z: hit.z } : { r: -1, c: -1, x: hit.x, z: hit.z };
     };
     const canInput = () => {

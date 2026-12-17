@@ -68,7 +68,7 @@ describe('rules v2.1: board size and palette', () => {
 describe('difficulty ramp', () => {
   it('matches the producer plan per band', () => {
     const at = (n: number) => levelProfile(n);
-    expect([at(1).width, at(1).colors, at(1).allowColumnMoves]).toEqual([5, 3, true]); // D100
+    expect([at(1).width, at(1).colors, at(1).allowColumnMoves]).toEqual([5, 4, true]); // D100; §5.1 four colours
     expect([at(6).width, at(6).colors, at(6).allowColumnMoves]).toEqual([6, 4, true]);
     expect(at(20).specialsFocus).toBe(true);
     expect(at(31).crates).not.toBeNull();

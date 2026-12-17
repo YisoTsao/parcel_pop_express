@@ -102,7 +102,7 @@ test('home commission board points at the next step and opens the house when a s
   await page.goto('/?e2e=1');
   const toggle = page.getByRole('region', { name: '委託板' }).getByRole('button', { name: /委託板/ });
   if (await toggle.getAttribute('aria-expanded') === 'false') await toggle.click();
-  await expect(page.getByTestId('commission-main')).toContainText('第 4 關');
+  await expect(page.getByTestId('commission-main')).toContainText('第 5 關'); // §3.3: the next uncleared stop
   await expect(page.getByTestId('commission-house')).toContainText('完工了');
   await page.getByTestId('commission-house').click();
   await expect(page.getByRole('button', { name: '完工揭幕' })).toBeVisible({ timeout: 15_000 });

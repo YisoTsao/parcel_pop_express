@@ -1,8 +1,10 @@
 import { useLocale } from '../../../shared/i18n';
+import { BRAND_NAME, BRAND_NAME_ZH, brandLabel } from '../../../shared/brand';
 
 /**
  * Brand mark (ART_003 左上): arched tagline, paw dome, forest-green arched banner, airmail
- * envelope. One language at a time (D105): MEOW EXPRESS in English, 轉轉物流局 in zh-TW.
+ * envelope. One brand (CRAZYGAMES_FIX_SPEC §3.2): English shows only PARCEL POP EXPRESS; zh-TW shows
+ * 轉轉物流局 on the banner with PARCEL POP EXPRESS on the arc, as the same brand's Chinese name.
  * Pure SVG so it stays sharp at any size; text is real text (no baked bitmap).
  * `compact` drops the arc text and envelope for the in-game corner badge.
  */
@@ -10,7 +12,6 @@ const LATIN = "'Arial Rounded MT Bold', 'Nunito', 'Varela Round', 'Trebuchet MS'
 const HAN = "'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', sans-serif";
 
 export function GameLogo({ compact = false, width = 320, className = '' }: { compact?: boolean; width?: number; className?: string }) {
-  // D105: one language only — English shows MEOW EXPRESS, zh-TW shows 轉轉物流局
   const en = useLocale() === 'en';
   return (
     <svg
@@ -18,7 +19,7 @@ export function GameLogo({ compact = false, width = 320, className = '' }: { com
       width={width}
       viewBox={compact ? '8 54 344 126' : '0 0 360 188'}
       role="img"
-      aria-label={en ? 'MEOW EXPRESS' : '轉轉物流局'}
+      aria-label={brandLabel(en ? 'en' : 'zh-TW')}
     >
       <defs>
         <path id="logo-arc" d="M54 88 Q180 0 306 88" />
@@ -27,9 +28,9 @@ export function GameLogo({ compact = false, width = 320, className = '' }: { com
         </filter>
       </defs>
       {!compact && (
-        <text fontFamily={en ? LATIN : HAN} fontSize={en ? 13.5 : 15} fontWeight="700" letterSpacing={en ? 1.6 : 8} fill="#513F33">
+        <text fontFamily={LATIN} fontSize={en ? 13.5 : 14.5} fontWeight="700" letterSpacing={en ? 1.6 : 2.4} fill="#513F33">
           <textPath href="#logo-arc" startOffset="50%" textAnchor="middle">
-            {en ? 'LITTLE TOWN POSTAL SERVICE' : '森林小鎮郵務'}
+            {en ? 'LITTLE TOWN POSTAL SERVICE' : BRAND_NAME.toUpperCase()}
           </textPath>
         </text>
       )}
@@ -52,19 +53,19 @@ export function GameLogo({ compact = false, width = 320, className = '' }: { com
       <text
         x="180"
         // optical centre of the banner (between its curved edges) sits at y ≈ 121
-        y={en ? 135 : 136}
+        y={en ? 133 : 136}
         textAnchor="middle"
         fontFamily={en ? LATIN : HAN}
-        fontSize={en ? 38 : 40}
+        fontSize={en ? 32 : 40}
         fontWeight="900"
         fill="#FAEED8"
         stroke="#183A31"
         strokeWidth="1.2"
         paintOrder="stroke"
-        textLength={en ? 232 : 196}
+        textLength={en ? 282 : 196}
         lengthAdjust="spacingAndGlyphs"
       >
-        {en ? 'MEOW EXPRESS' : '轉轉物流局'}
+        {en ? BRAND_NAME.toUpperCase() : BRAND_NAME_ZH}
       </text>
       {!compact && (
         <g transform="translate(300 28) rotate(14) scale(0.8)">

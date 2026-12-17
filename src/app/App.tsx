@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { music } from '../shared/music';
 import { hasWebGL } from '../game/render3d/webgl';
 import { useGame } from '../game/state/gameStore';
@@ -8,9 +8,35 @@ import { LevelSelect } from '../game/ui/LevelSelect';
 import { SettingsPanel } from '../game/ui/SettingsPanel';
 import { DailyCalendar } from '../game/ui/DailyCalendar';
 import { t, useLocale } from '../shared/i18n';
+import { useLayout } from '../game/render3d/layoutStore';
+import { hideBootLoader } from '../shared/bootLoader';
 
 const CatRoom = lazy(() => import('../game/ui/CatRoom'));
 const HomeDiorama = lazy(() => import('../game/render3d/HomeDiorama'));
+
+/**
+ * §6.1: a still of the home diorama (blurred, with a spinner) holds its place until the 3D scene draws its
+ * first frame, then fades out, so the town never pops in over an empty green field.
+ */
+function HomePlaceholder() {
+  const ready = useLayout((s) => s.homeSceneReady);
+  const [gone, setGone] = useState(false);
+  useEffect(() => {
+    if (!ready) return setGone(false);
+    const id = window.setTimeout(() => setGone(true), 600);
+    return () => window.clearTimeout(id);
+  }, [ready]);
+  if (gone) return null;
+  return (
+    <div className="home-placeholder" data-ready={ready || undefined} aria-hidden>
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcSet="art/ui/home-placeholder-tall.webp" />
+        <img src="art/ui/home-placeholder-wide.webp" alt="" onLoad={hideBootLoader} onError={hideBootLoader} />
+      </picture>
+      <span className="home-placeholder-spin"><span className="spinner-box" /></span>
+    </div>
+  );
+}
 
 export function App() {
   const screen = useGame((s) => s.screen);
@@ -18,6 +44,12 @@ export function App() {
   // re-render the whole DOM tree on a language change (components read t() during render)
   const locale = useLocale();
   useEffect(() => music.setScene(screen === 'playing' ? 'play' : 'menu'), [screen]);
+  const home3d = screen === 'home' && quality !== '2d' && hasWebGL();
+  // Boot screen: menus without a 3D scene have nothing left to load once mounted (the playing screen
+  // waits for its board in boot.tsx; the home screen for its placeholder still).
+  useEffect(() => {
+    if (screen !== 'playing' && !home3d) hideBootLoader();
+  }, [screen, home3d]);
   return (
     <div className="app" data-screen={screen} data-locale={locale}>
       <div className="bg" aria-hidden>
@@ -25,8 +57,11 @@ export function App() {
         <span className="cloud c2" />
         <span className="hill" />
       </div>
-      {screen === 'home' && quality !== '2d' && hasWebGL() && (
-        <Suspense fallback={null}><HomeDiorama /></Suspense>
+      {home3d && (
+        <>
+          <Suspense fallback={null}><HomeDiorama /></Suspense>
+          <HomePlaceholder />
+        </>
       )}
       <div className="frame">
         {screen === 'home' && <HomeScreen />}

@@ -5,7 +5,7 @@ import { buildingStatus, canClaimBakery, townUnlocked } from '../town/townSave';
 import { expansionStatus } from '../cat/houseSave';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { useGame } from '../state/gameStore';
-import { LEVELS } from '../data/levels';
+import { LEVELS, allLevelsCleared, continueLevelId } from '../data/levels';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
 import { levelName, useT } from '../../shared/i18n';
@@ -31,7 +31,9 @@ export function HomeScreen() {
   const [townOpen, setTownOpen] = useState(false);
   const townIntent = useGame(s => s.townIntent);
   useEffect(() => { if (townIntent && useGame.getState().takeTownIntent()) setTownOpen(true); }, [townIntent]);
-  const last = useGame((s) => s.save.lastLevelId);
+  // §3.3: Continue always points at the highest unlocked level not yet cleared (never the last one played)
+  const last = useGame((s) => continueLevelId(s.save.completedLevelIds));
+  const allDone = useGame((s) => allLevelsCleared(s.save.completedLevelIds));
   const done = useGame((s) => s.save.completedLevelIds.length);
   const dailyDone = useGame((s) => s.save.dailyDone);
   const { startLevel, goto, toggleSettings } = useGame.getState();
@@ -71,7 +73,7 @@ export function HomeScreen() {
         <CommissionBoard today={today} />
       </div>
       {townOpen && <Suspense fallback={null}><TownMap close={() => setTownOpen(false)} /></Suspense>}
-      <section className="signboard" aria-label={t('轉轉物流局 主選單')}>
+      <section className="signboard" aria-label={t('主選單')}>
         <span className="sign-rope l" aria-hidden />
         <span className="sign-rope r" aria-hidden />
         <div className="sign-board">
@@ -81,7 +83,7 @@ export function HomeScreen() {
             </h1>
             <p className="menu-tagline">{t('滑動貨箱・完成配送・讓小鎮的訂單準時抵達！')}</p>
             <PrimaryGameButton data-testid="continue" onClick={() => startLevel(last)}>
-              {done > 0 ? t('繼續配送') : t('開始配送')}
+              {allDone ? t('再玩一次') : done > 0 ? t('繼續配送') : t('開始配送')}
             </PrimaryGameButton>
             <div className="menu-progress" aria-label={t('目前第 {n} 關，已完成 {done} / {total} 關', { n: last, done, total: LEVELS.length })}>
               <span className="menu-progress-flag" aria-hidden />

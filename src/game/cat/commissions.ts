@@ -1,5 +1,5 @@
 import { levelName as localLevelName, t } from '../../shared/i18n';
-import { LEVELS } from '../data/levels';
+import { LEVELS, continueLevelId } from '../data/levels';
 import type { Color } from '../engine/types';
 import { HOUSE_STAGES } from './houseProgression';
 import { expansionStatus, type HouseSave } from './houseSave';
@@ -47,9 +47,12 @@ export function levelForColor(color: Color, source: Pick<CommissionSource, 'comp
   return candidates.length ? candidates[candidates.length - 1]!.id : null;
 }
 
+/** Main-line target: the Continue level (§3.3), not the last level played. */
+const mainLevel = (source: Pick<CommissionSource, 'completedLevelIds'>) => continueLevelId(source.completedLevelIds);
+
 function houseCommission(source: CommissionSource): Commission {
   const status = expansionStatus(source);
-  const last = source.lastLevelId;
+  const last = mainLevel(source);
   const play = { type: 'level', id: last } as const;
   if (!status && townUnlocked(source.house.level)) return townCommission(source);
   if (!status) return { id: 'house', tag: t('小屋'), title: t('小屋已全部完工'), detail: t('去布置新房間，或替橘貓換套衣服'), action: { type: 'house' }, ready: false };
@@ -79,7 +82,7 @@ function houseCommission(source: CommissionSource): Commission {
 
 /** D97: after house Lv.6 the house ticket follows the town's next building. */
 function townCommission(source: CommissionSource): Commission {
-  const play = { type: 'level', id: source.lastLevelId } as const;
+  const play = { type: 'level', id: mainLevel(source) } as const;
   const build = source.town.construction;
   if (build) {
     const name = TOWN_BUILDINGS[build.building].name;
@@ -95,13 +98,13 @@ function townCommission(source: CommissionSource): Commission {
   if (!status.dailies.met) return { id: 'house', tag: t('小鎮'), title: t('每日訂單 {have}/{need}', { have: status.dailies.have, need: status.dailies.need }), detail: t('完成每日訂單才能興建{name}', { name: label }), action: { type: 'daily' }, ready: false };
   if (!status.stars.met) {
     const retry = [...source.completedLevelIds].sort((a, b) => a - b).find(id => (source.stars[String(id)] ?? 0) < 3);
-    return { id: 'house', tag: t('小鎮'), title: t('星星 {have}/{need}', { have: status.stars.have, need: status.stars.need }), detail: retry ? t('把第 {n} 關打到 3★', { n: retry }) : t('重玩關卡補星星'), action: { type: 'level', id: retry ?? source.lastLevelId }, ready: false };
+    return { id: 'house', tag: t('小鎮'), title: t('星星 {have}/{need}', { have: status.stars.have, need: status.stars.need }), detail: retry ? t('把第 {n} 關打到 3★', { n: retry }) : t('重玩關卡補星星'), action: { type: 'level', id: retry ?? mainLevel(source) }, ready: false };
   }
   return { id: 'house', tag: t('小鎮'), title: t('準備興建{name}', { name: label }), detail: t('收集材料、郵票與金幣'), action: { type: 'town' }, ready: false };
 }
 
 export function commissions(source: CommissionSource, today: string): Commission[] {
-  const last = source.lastLevelId;
+  const last = mainLevel(source);
   const upcoming = HOUSE_STAGES.find(stage => stage.milestone > 0 && !source.completedLevelIds.includes(stage.milestone));
   const main: Commission = {
     id: 'main', tag: t('主線'), title: t('第 {n} 關', { n: last }) + (levelName(last) ? `・${levelName(last)}` : ''),
