@@ -33,6 +33,8 @@ export interface SaveData {
   parallax: boolean;
   /** Background music (separate from sound effects). */
   musicEnabled: boolean;
+  musicVolume: number;
+  soundVolume: number;
   /** D102: UI language. Missing in older saves → detected from the browser. */
   locale: Locale;
   /** §4.1: the level-1 drag tutorial was finished. Missing → true once any level was cleared. */
@@ -82,6 +84,8 @@ export function defaultSave(): SaveData {
     haptics: true,
     parallax: true,
     musicEnabled: true,
+    musicVolume: 1,
+    soundVolume: 1,
     locale: detectLocale(),
     tutorialDone: false,
     seenTips: [],
@@ -98,6 +102,10 @@ function sanitizeStars(raw: unknown): Record<string, Stars> {
     out[key] = Math.max(out[key] ?? 0, v) as Stars;
   }
   return out;
+}
+
+function volume(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : fallback;
 }
 
 export function sanitize(raw: unknown): SaveData {
@@ -125,6 +133,8 @@ export function sanitize(raw: unknown): SaveData {
     haptics: typeof o.haptics === 'boolean' ? o.haptics : d.haptics,
     parallax: typeof o.parallax === 'boolean' ? o.parallax : d.parallax,
     musicEnabled: typeof o.musicEnabled === 'boolean' ? o.musicEnabled : d.musicEnabled,
+    musicVolume: volume(o.musicVolume, d.musicVolume),
+    soundVolume: volume(o.soundVolume, d.soundVolume),
     locale: isLocale(o.locale) ? o.locale : d.locale,
     // players who already cleared a level know how to drag; only brand-new saves get the tutorial
     tutorialDone: typeof o.tutorialDone === 'boolean' ? o.tutorialDone : Array.isArray(o.completedLevelIds) && o.completedLevelIds.length > 0,

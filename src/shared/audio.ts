@@ -20,9 +20,17 @@ let ctx: AudioContext | null = null;
 let bus: AudioNode | null = null;
 let noiseBuf: AudioBuffer | null = null;
 let enabled = true;
+let volume = 1;
+let output: GainNode | null = null;
 
 export function setSoundEnabled(on: boolean): void {
   enabled = on;
+  setSoundVolume(volume);
+}
+
+export function setSoundVolume(value: number): void {
+  volume = value;
+  if (output) output.gain.value = enabled ? volume * 0.9 : 0;
 }
 
 /** Master bus: gentle compressor so stacked chain sounds never clip. */
@@ -35,7 +43,8 @@ function master(c: AudioContext): AudioNode {
   comp.attack.value = 0.003;
   comp.release.value = 0.2;
   const g = c.createGain();
-  g.gain.value = 0.9;
+  output = g;
+  setSoundVolume(volume);
   comp.connect(g).connect(c.destination);
   bus = comp;
   return bus;

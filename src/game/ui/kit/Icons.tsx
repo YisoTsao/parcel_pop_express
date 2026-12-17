@@ -7,6 +7,7 @@ import type { SVGProps } from 'react';
 export type IconName =
   | 'back'
   | 'gear'
+  | 'cat'
   | 'undo'
   | 'sparkle'
   | 'paw'
@@ -69,9 +70,13 @@ export function Icon({ name, size = 22, ...rest }: { name: IconName; size?: numb
       {...rest}
     >
       {name === 'paw' && <Paw />}
+      {name === 'cat' && <>
+        <path d="M4 12V4l5 3a12 12 0 0 1 6 0l5-3v8c0 4-3 7-8 7s-8-3-8-7Z" fill="currentColor" stroke="none" />
+        <path d="M8 12h.1m7.8 0h.1m-5 3h2" stroke="var(--kit-icon-hole, #FAEED8)" strokeWidth="1.8" />
+      </>}
       {name === 'gear' && (
         <>
-          <path d="M12 2.8l1.7 2.3 2.8-.6.6 2.8 2.6 1.2-1.1 2.6 1.6 2.4-2.4 1.6.3 2.8-2.8.4-1.3 2.5-2.6-1.2-2.6 1.2-1.3-2.5-2.8-.4.3-2.8-2.4-1.6 1.6-2.4L3.7 9.3l2.6-1.2.6-2.8 2.8.6z" fill="currentColor" stroke="none" />
+          <path d="M9.5 2h5l.6 3 1.6.9 2.9-1 2.5 4.3-2.3 2v1.7l2.3 2-2.5 4.3-2.9-1-1.6.9-.6 3h-5l-.6-3-1.6-.9-2.9 1-2.5-4.3 2.3-2v-1.7l-2.3-2 2.5-4.3 2.9 1 1.6-.9z" fill="currentColor" stroke="none" />
           <circle cx="12" cy="12" r="3.4" fill="var(--kit-icon-hole, #FAEED8)" stroke="none" />
         </>
       )}

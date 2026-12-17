@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { recolorMaterial, recolorUniform } from './equipmentColor';
+import { recolorUniform, recolorUniformMaterial } from './equipmentColor';
 import { CatAnimation, type CatActivity } from './catAnimation';
 import { CHARACTER, ITEMS_BY_ID, SOCKETS, type Item, type Loadout, type Slot } from './catalog';
 
@@ -104,20 +104,21 @@ export class CatCharacter {
         }
         geometry.setAttribute('skinIndex', new THREE.BufferAttribute(remapped, 4));
       }
-      let material = mesh.material;
-      if (tint && !geometry.getAttribute('color')) {
-        // No vertex colours: the cloth colour lives on the materials (shop spec S4: honey apron rendered green).
-        const recolor = (source: THREE.Material) => {
-          if (!materials.has(source)) materials.set(source, recolorMaterial(source, tint));
-          return materials.get(source)!;
-        };
-        material = Array.isArray(material) ? material.map(recolor) : recolor(material);
-      } else if (tint) {
+      if (tint) {
         const tinted = recolorUniform(geometry, tint);
         if (tinted !== geometry && geometry !== mesh.geometry) geometry.dispose();
         geometry = tinted;
       }
       if (geometry !== mesh.geometry) geometries.push(geometry);
+      const tintMaterial = (source: THREE.Material) => {
+        if (!tint || !(source instanceof THREE.MeshStandardMaterial)) return source;
+        const cached = materials.get(source);
+        if (cached) return cached;
+        const material = recolorUniformMaterial(source, tint);
+        if (material !== source) materials.set(source, material);
+        return material;
+      };
+      const material = Array.isArray(mesh.material) ? mesh.material.map(tintMaterial) : tintMaterial(mesh.material);
       const rebound = new THREE.SkinnedMesh(geometry, material);
       rebound.name = mesh.name;
       rebound.bind(master, new THREE.Matrix4());
@@ -125,7 +126,7 @@ export class CatCharacter {
       rebound.frustumCulled = false;
       node.add(rebound);
     });
-    return { node, geometries, materials: [...materials].filter(([source, copy]) => source !== copy).map(([, copy]) => copy) };
+    return { node, geometries, materials: [...materials.values()] };
   }
 
   private applyMask(regions: number[], legHem?: number) {
@@ -175,7 +176,7 @@ export class CatCharacter {
     // The object identity cancels older async previews. Clear removed slots immediately.
     this.requested = look;
     for (const slot of this.installed.keys()) {
-      if (!look[slot]) this.remove(slot);
+      if (this.installed.get(slot)?.item.id !== look[slot]) this.remove(slot);
     }
     const jobs = Object.entries(look).map(async ([slot, id]) => {
       const item = ITEMS_BY_ID.get(id);

@@ -22,6 +22,7 @@ import { renderPlacement } from './furniturePlacement';
 import type { HouseSave } from './houseSave';
 import { useCatLook } from './useCatLook';
 import { t } from '../../shared/i18n';
+import { Icon } from '../ui/kit/Icons';
 
 export type HouseRequest = { instanceId?: string; debug?: CatActivity; biscuit?: boolean };
 export type HouseStatus = 'idle' | 'walking' | 'eating' | 'sleeping' | 'playing' | 'sitting' | 'happy' | 'blocked';
@@ -536,12 +537,12 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
       }
     }
   });
-  const pan = life && !studio && !edit;
+  const pan = (life || edit) && !studio && !follow;
   const elevation = PRESETS[camPreset].elevation * Math.PI / 180;
   // Life mode: one finger pans, two fingers pinch (V7 §6); the mouse keeps drag-to-rotate, right-drag pans.
-  // Edit mode: one finger belongs to the furniture drag, so the camera only takes the pinch.
+  // Edit mode reserves one finger and left mouse drag for furniture. Pinch, two-finger pan and right drag move the camera.
   return <OrbitControls ref={controls} enablePan={pan} enableZoom enableRotate={!edit && !studio} enableDamping={!reduced}
-    touches={pan ? { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN } : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
+    touches={{ ONE: pan && !edit ? TOUCH.PAN : TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
     onStart={() => { if (!studio) manual.current = true; }}
     minAzimuthAngle={studio ? -Infinity : .12} maxAzimuthAngle={studio ? Infinity : 1.08}
     minPolarAngle={studio ? .58 : Math.min(.70, Math.PI / 2 - elevation - .15)} maxPolarAngle={studio ? 1.64 : 1.28}
@@ -591,7 +592,7 @@ export default function CatPreview(props: PreviewProps) {
   const capture = useRef<(() => void) | null>(null);
   const focus = useMemo(() => new Vector3(), []);
   const roomPosition = useRef<Point>(SPAWN);
-  const focused = props.life && follow;
+  const focused = (props.life || !!props.edit) && follow;
   const lighting = props.studio ? 'day' : preset;
   /** §5.6: the canvas stays hidden behind a still portrait until its first real frame, then fades in. */
   const [ready, setReady] = useState(false);
@@ -601,7 +602,7 @@ export default function CatPreview(props: PreviewProps) {
       <Canvas orthographic camera={{ position: [6.2, 6.65, 10.7], near: .05, far: 65 }}
         frameloop={reduced || props.edit ? 'demand' : 'always'} shadows={quality !== 'low' ? 'percentage' : false}
         gl={{ antialias: quality !== 'low', toneMapping: NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : quality === 'low' ? 1 : 1.25]}>
-        <HouseLighting studio={props.studio} preset={preset} quality={quality} frame={shadowFrame} windowLight={active !== 'garden' && !cutNorth} />
+        <HouseLighting studio={props.studio} preset={preset} quality={quality} frame={shadowFrame} windowLight={!props.edit && active !== 'garden' && !cutNorth} />
         <View box={box} key={String(props.studio)} studio={props.studio} zoom={zoom} reduced={reduced} follow={focused}
           reset={reset} edit={!!props.edit} life={props.life} layout={props.layout} focus={focus} preset={preset} capture={capture}
           whole={whole} aimId={props.life ? props.request?.instanceId : undefined} />
@@ -657,6 +658,8 @@ export default function CatPreview(props: PreviewProps) {
           <button type="button" onClick={() => { setMore(false); props.onPhoto(); }}>{t('拍照')}</button>
         </>}
         </div>
+        {props.edit && <button type="button" aria-label={t('聚焦橘貓')} title={t('聚焦橘貓')} aria-pressed={follow}
+          onClick={() => { setFollow(value => !value); setZoom(1); }}><Icon name="cat" size={18} /></button>}
         <button type="button" aria-label={t('恢復預設視角')} onClick={() => { setZoom(1); setFollow(false); setReset(value => value + 1); }}>↺</button>
         {<><button type="button" className="cat-zoom-btn" aria-label={t('縮小預覽')} disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
         <button type="button" className="cat-zoom-btn" aria-label={t('放大預覽')} disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}

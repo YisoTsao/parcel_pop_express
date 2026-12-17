@@ -271,6 +271,17 @@ test('V2 drag, rotate, invalid drop, undo, inventory, persistence and relocated 
   await page.getByRole('button', { name: '布置', exact: true }).click();
   const canvas = page.locator('.cat-view canvas');
   await expect(canvas).toHaveAttribute('data-editor-ready', 'true', { timeout: 15000 });
+  const focusCat = page.getByRole('button', { name: '聚焦橘貓' });
+  await focusCat.click();
+  await expect(canvas).toHaveAttribute('data-camera-preset', 'CatFollowCamera');
+  await focusCat.click();
+  await expect(canvas).toHaveAttribute('data-camera-preset', 'FurnitureEditingCamera');
+  const overflow = await page.locator('.cat-product-status small').evaluateAll(nodes => nodes.some(node => {
+    const text = node.getBoundingClientRect();
+    const card = node.closest('.cat-product')!.getBoundingClientRect();
+    return text.width > card.width || (text.width > 0 && (text.left < card.left || text.right > card.right));
+  }));
+  expect(overflow).toBe(false);
   const projectedBed = 'data-target-starter-bed';
   await expect(canvas).toHaveAttribute(projectedBed, /,/);
   const saved = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).house?.layout, saveKey);
@@ -361,6 +372,31 @@ test('V2 shop uses distinct previews for furniture, finishes and clothing', asyn
     await expect(page.locator('.cat-scene-label')).toHaveText(item!);
     await expect(page.getByRole('button', { name: '立即裝備', exact: true })).toHaveCount(0);
   }
+  await page.getByRole('button', { name: '取消預覽亞麻吊燈', exact: true }).click();
+  await expect(page.getByRole('button', { name: '預覽亞麻吊燈', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await expect(page.locator('.cat-view')).toHaveAttribute('aria-label', /橘貓 3D 試穿/);
+
+  await page.getByRole('button', { name: '服裝', exact: true }).click();
+  const honey = page.getByRole('button', { name: /^(試穿|卸下)蜂蜜工作圍裙$/ });
+  const canvas = page.locator('.cat-view canvas');
+  await honey.click();
+  await expect(honey).toHaveAttribute('aria-pressed', 'true');
+  await expect(honey.locator('.cat-check')).toHaveCount(1);
+  await expect(canvas).toHaveAttribute('data-cat-look', /"outfit":"honey-apron"/);
+  await honey.click();
+  await expect(honey).toHaveAttribute('aria-pressed', 'false');
+  await expect(honey.locator('.cat-check')).toHaveCount(0);
+  await expect(canvas).toHaveAttribute('data-cat-look', /^((?!"outfit").)*$/);
+
+  await page.getByRole('button', { name: '套裝', exact: true }).click();
+  const bundle = page.getByRole('button', { name: /^(預覽|取消預覽)蜂蜜郵差套裝$/ });
+  await bundle.click();
+  await expect(bundle).toHaveAttribute('aria-pressed', 'true');
+  await expect(canvas).toHaveAttribute('data-cat-look', /"head":"honey-cap".*"outfit":"honey-apron"/);
+  await bundle.click();
+  await expect(bundle).toHaveAttribute('aria-pressed', 'false');
+  await expect(canvas).toHaveAttribute('data-cat-look', '{}');
+
   await page.getByRole('button', { name: '服裝', exact: true }).click();
   await page.getByRole('button', { name: '試穿星星睡衣', exact: true }).click();
   await expect(page.locator('.cat-view')).toHaveAttribute('aria-label', /橘貓 3D 試穿/);

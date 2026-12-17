@@ -1098,3 +1098,25 @@
   .cat-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 4px; }
   .cat-room .cat-tools button, .cat-tools select { min-height: 28px !important; flex: none; }
 }
+
+.cat-room[data-mode=decorate] .cat-product-preview {
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  height: 100%;
+  align-content: start;
+}
+.cat-room[data-mode=decorate] .cat-product-preview strong,
+.cat-room[data-mode=decorate] .cat-product-status {
+  min-width: 0;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.cat-room[data-mode=decorate] .cat-product-status small {
+  display: block;
+  max-width: 100%;
+  padding-inline: 4px;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.2;
+}
+.cat-room[data-mode=decorate] .cat-camera-tools button svg { display: block; margin-inline: auto; }

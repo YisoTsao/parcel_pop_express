@@ -19,6 +19,8 @@ const LEVEL = { menu: 0.42, play: 0.28 } as const;
 class Music {
   private el: HTMLAudioElement | null = null;
   private enabled = true;
+  private volume = 1;
+  private gain: GainNode | null = null;
   private unlocked = false;
   private scene: keyof typeof LEVEL = 'menu';
   private duckUntil = 0;
@@ -27,6 +29,11 @@ class Music {
 
   setEnabled(on: boolean): void {
     this.enabled = on;
+    this.sync();
+  }
+
+  setVolume(value: number): void {
+    this.volume = value;
     this.sync();
   }
 
@@ -48,6 +55,7 @@ class Music {
     this.raf = 0;
     this.vol = 0;
     this.el?.pause();
+    if (this.gain) this.gain.gain.value = 0;
   }
 
   /** Lower the music for a short jingle. */
@@ -64,15 +72,25 @@ class Music {
       a.preload = 'auto';
       a.volume = 0;
       this.el = a;
+      // Media element volume is fixed on iOS. Route it through a Web Audio gain when available.
+      const AudioClass = window.AudioContext ?? (window as Window & { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (AudioClass) {
+        const context = new AudioClass();
+        const gain = context.createGain();
+        gain.gain.value = 0;
+        context.createMediaElementSource(a).connect(gain).connect(context.destination);
+        a.volume = 1;
+        this.gain = gain;
+      }
     } catch {
-      this.el = null;
+      // If Web Audio is unavailable, keep the element and use its own volume control.
     }
     return this.el;
   }
 
   private target(): number {
     if (!TRACK || !this.enabled || isPlatformMuted() || !this.unlocked || (typeof document !== 'undefined' && document.hidden)) return 0;
-    return LEVEL[this.scene] * (performance.now() < this.duckUntil ? 0.3 : 1);
+    return this.volume * LEVEL[this.scene] * (performance.now() < this.duckUntil ? 0.3 : 1);
   }
 
   /** Fade toward the current target volume; play/pause at the ends. */
@@ -84,6 +102,7 @@ class Music {
     const want = this.target();
     if (want > 0) {
       const a = this.audio();
+      if (this.gain?.context.state === 'suspended') void (this.gain.context as AudioContext).resume().catch(() => undefined);
       if (a && a.paused) void a.play().catch(() => undefined);
     }
     if (this.raf) return;
@@ -94,7 +113,8 @@ class Music {
       const goal = this.target();
       this.vol += Math.sign(goal - this.vol) * Math.min(Math.abs(goal - this.vol), 0.02);
       try {
-        a.volume = Math.max(0, Math.min(1, this.vol));
+        if (this.gain) this.gain.gain.value = this.vol;
+        else a.volume = this.vol;
       } catch {
         /* iOS: volume is read-only; on/off still works through play/pause */
       }

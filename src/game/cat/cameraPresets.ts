@@ -53,8 +53,8 @@ export interface PresetContext {
 
 export function pickPreset({ studio, edit, follow, whole, width, height }: PresetContext): CameraPreset {
   if (studio) return 'ShopPreviewCamera';
-  if (edit) return 'FurnitureEditingCamera';
   if (follow) return 'CatFollowCamera';
+  if (edit) return 'FurnitureEditingCamera';
   if (whole) return 'StreetOverviewCamera';
   const portrait = height > width;
   if (portrait && width < 700) return 'MobilePortraitLivingCamera';
