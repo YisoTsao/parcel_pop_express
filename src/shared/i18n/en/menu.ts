@@ -3,7 +3,7 @@ export const MENU: Record<string, string> = {
   "森林小鎮": "Forest Town",
   "貓咪小屋": "Cat Cottage",
   "森林百貨": "Forest Store",
-  "轉轉物流局 主選單": "Meow Express main menu",
+  "主選單": "Main menu",
   "滑動貨箱・完成配送・讓小鎮的訂單準時抵達！": "Slide parcels, fill orders, and get the town's mail delivered on time!",
   "繼續配送": "Continue",
   "開始配送": "Play",

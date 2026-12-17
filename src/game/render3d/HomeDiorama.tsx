@@ -15,6 +15,8 @@ import { CAT_HEIGHT, CharacterController, GIRL_HEIGHT, GIRL_POSE, type GirlState
 import { Kit, PAL, bakeStatic, brandSignTexture, bush, fence, fern, flowerClump, flowerPot, handCart, lavender, loadingShed, lampPost, mailbox, mushrooms, parcel, stonePath, sunflowers, tulipPatch, wallLantern } from './kitbash';
 import { t, useLocale } from '../../shared/i18n';
 import { platformLoadingDone } from '../../shared/platform';
+import { useLayout } from './layoutStore';
+import './loadProgress';
 
 /**
  * Main-menu diorama (ART_001 / docs/SCENE_LAYOUT.md §主選單): the forest post office GLB
@@ -120,6 +122,7 @@ function PostOffice() {
     if (gl.domElement.dataset.sceneReady) return;
     if (gl.info.render.calls > 0) {
       gl.domElement.dataset.sceneReady = 'true';
+      useLayout.setState({ homeSceneReady: true });
       platformLoadingDone();
     } else invalidate();
   });
@@ -342,6 +345,8 @@ function PostOffice() {
 
 export default function HomeDiorama() {
   const reduced = useGame((s) => s.save.reducedMotion);
+  // the placeholder (App) covers the scene again on every mount until this canvas draws
+  useEffect(() => () => useLayout.setState({ homeSceneReady: false }), []);
   return (
     <div className="home-diorama" aria-label={t('森林郵局與貓咪住宅 3D 場景')}>
       <Canvas

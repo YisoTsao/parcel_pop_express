@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { PARCEL_H } from './coords';
 import { useGame } from '../state/gameStore';
 import { BoardScene } from './BoardScene';
+import './loadProgress';
 import { CameraRig } from './CameraRig';
 import { LightingRig } from './LightingRig';
 import { QUALITY, type Quality3D } from './quality';

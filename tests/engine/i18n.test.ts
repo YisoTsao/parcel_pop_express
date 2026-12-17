@@ -12,6 +12,7 @@ import { TOWN_BUILDINGS } from '../../src/game/town/townProgression';
 import { MATERIAL_INFO } from '../../src/game/cat/materials';
 import { CHAPTERS } from '../../src/shared/theme';
 import { PARCEL_NAME } from '../../src/shared/parcelStyle';
+import { TIPS } from '../../src/game/tips';
 
 const HAN = /[一-鿿]/;
 const placeholders = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -56,6 +57,7 @@ describe('D102 i18n: English dictionary coverage', () => {
       ...Object.values(MATERIAL_INFO).flatMap((m) => [m.name, m.use]),
       ...CHAPTERS.flatMap((c) => [c.title, c.subtitle]),
       ...Object.values(PARCEL_NAME),
+      ...TIPS.flatMap((tip) => [tip.title, tip.body]),
     ];
     expect(texts.filter((s) => HAN.test(s) && !(s in EN))).toEqual([]);
   });

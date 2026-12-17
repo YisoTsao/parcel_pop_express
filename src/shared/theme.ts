@@ -11,16 +11,18 @@ export interface Chapter {
   subtitle: string;
   from: number;
   to: number;
+  /** Round badge on the map's chapter header (a square crop that reads at 56 px). */
+  icon: string;
 }
 
 export const CHAPTERS: Chapter[] = [
-  { theme: 'warehouse', title: '第一章・總倉', subtitle: '牛皮紙與木棧板的老倉庫', from: 1, to: 50 },
-  { theme: 'dock', title: '第二章・碼頭', subtitle: '輸送帶把貨送上船', from: 51, to: 75 },
-  { theme: 'freezer', title: '第三章・冷凍庫', subtitle: '結冰、上鎖與不規則貨架', from: 76, to: 100 },
-  { theme: 'dock', title: '第四章・大港口', subtitle: '8×8 大倉，多目標與橫向輸送帶', from: 101, to: 150 },
-  { theme: 'freezer', title: '第五章・極光冷鏈', subtitle: '大量冰凍箱、鎖鏈與冷庫輸送帶', from: 151, to: 200 },
-  { theme: 'warehouse', title: '第六章・迷宮倉庫', subtitle: '破洞貨架、厚木箱與雙軸輸送', from: 201, to: 250 },
-  { theme: 'dock', title: '第七章・郵務總局', subtitle: '所有規則一次到齊的傳說之路', from: 251, to: 998 },
+  { theme: 'warehouse', title: '第一章・總倉', subtitle: '牛皮紙與木棧板的老倉庫', from: 1, to: 50, icon: 'art/post-office.webp' },
+  { theme: 'dock', title: '第二章・碼頭', subtitle: '輸送帶把貨送上船', from: 51, to: 75, icon: 'art/ui/chapters/dock.webp' },
+  { theme: 'freezer', title: '第三章・冷凍庫', subtitle: '結冰、上鎖與不規則貨架', from: 76, to: 100, icon: 'art/ui/chapters/freezer.webp' },
+  { theme: 'dock', title: '第四章・大港口', subtitle: '8×8 大倉，多目標與橫向輸送帶', from: 101, to: 150, icon: 'art/ui/chapters/port.webp' },
+  { theme: 'freezer', title: '第五章・極光冷鏈', subtitle: '大量冰凍箱、鎖鏈與冷庫輸送帶', from: 151, to: 200, icon: 'art/ui/chapters/aurora.webp' },
+  { theme: 'warehouse', title: '第六章・迷宮倉庫', subtitle: '破洞貨架、厚木箱與雙軸輸送', from: 201, to: 250, icon: 'art/ui/chapters/maze.webp' },
+  { theme: 'dock', title: '第七章・郵務總局', subtitle: '所有規則一次到齊的傳說之路', from: 251, to: 998, icon: 'art/ui/chapters/hq.webp' },
 ];
 
 export function chapterFor(levelId: number): Chapter {

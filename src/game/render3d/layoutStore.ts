@@ -28,6 +28,8 @@ interface LayoutState {
   rows: RowAnchor[] | null;
   cols: ColAnchor[] | null;
   boardRect: BoardRect | null;
+  /** The home 3D diorama drew its first frame (its static placeholder may fade out). */
+  homeSceneReady: boolean;
   set(rows: RowAnchor[], cols: ColAnchor[]): void;
   setBoardRect(r: BoardRect): void;
 }
@@ -36,6 +38,7 @@ export const useLayout = create<LayoutState>((set, get) => ({
   rows: null,
   cols: null,
   boardRect: null,
+  homeSceneReady: false,
   set: (rows, cols) => set({ rows, cols }),
   setBoardRect: (r) => {
     const o = get().boardRect;

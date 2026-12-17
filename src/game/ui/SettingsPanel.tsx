@@ -2,6 +2,8 @@ import { useGame } from '../state/gameStore';
 import { HAS_MUSIC } from '../../shared/music';
 import type { Quality } from '../../shared/storage';
 import { LOCALES, useT } from '../../shared/i18n';
+import { useState } from 'react';
+import { GuideModal } from './Coach';
 
 const Q: { id: Quality; label: string; title: string }[] = [
   { id: '2d', label: '2D', title: '2D 省電版（不使用 WebGL）' },
@@ -24,12 +26,21 @@ export function SettingsPanel() {
   const open = useGame((s) => s.showSettings);
   const save = useGame((s) => s.save);
   const { setSettings, toggleSettings } = useGame.getState();
+  const playing = useGame((s) => s.screen === 'playing');
+  const [guide, setGuide] = useState(false);
   const t = useT();
   if (!open) return null;
+  if (guide) return <GuideModal close={() => setGuide(false)} />;
   return (
     <div className="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="settings-title" onClick={() => toggleSettings(false)}>
       <div className="modal settings" onClick={(e) => e.stopPropagation()}>
-        <h2 id="settings-title">{t('設定')}</h2>
+        {/* §6.4: opening settings during a level pauses it — say so */}
+        <h2 id="settings-title">{playing ? t('遊戲暫停') : t('設定')}</h2>
+        {playing && <p className="settings-paused" data-testid="paused">{t('關卡已暫停，按「繼續」回到遊戲。')}</p>}
+        <div className="row-setting">
+          <span>{t('遊戲說明')}</span>
+          <button className="btn secondary small" data-testid="open-guide" onClick={() => setGuide(true)}>{t('查看')}</button>
+        </div>
         <div className="row-setting">
           <span>{t('語言')}</span>
           <div className="seg" role="radiogroup" aria-label={t('語言')} data-testid="language">
@@ -101,7 +112,7 @@ export function SettingsPanel() {
         </details>}
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>
-            {t('完成')}
+            {playing ? t('繼續') : t('完成')}
           </button>
         </div>
       </div>

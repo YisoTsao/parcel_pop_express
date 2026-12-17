@@ -2,7 +2,7 @@
  * Difficulty ramp (levels 1..∞). Pure data + math; no RNG, no DOM.
  *
  * Bands follow the producer's plan (2026-12-04):
- *   1–5     5×5, 3 colours, row + column slides (D100: columns open from level 1)
+ *   1–5     5×5, 4 colours (CRAZYGAMES_FIX_SPEC §5.1: was 3; 3 colours chained too much), row + column slides (D100)
  *   6–15    6×6, 4 colours, column slides + chains
  *   16–30   6×6, 4 colours, special crates (rockets / bombs) as the focus
  *   31–50   6×6, 4 colours, wooden (tape) crate obstacles
@@ -78,7 +78,7 @@ interface Band {
 }
 
 const BANDS: Band[] = [
-  { from: 1, to: 5, band: '1-5', chapter: '新手倉庫', size: [5, 5], colors: 3, cols: true, moves: [8, 10], goals: [1, 1], win: [0.95, 0.8], pending: [] },
+  { from: 1, to: 5, band: '1-5', chapter: '新手倉庫', size: [5, 5], colors: 4, cols: true, moves: [8, 10], goals: [1, 1], win: [0.95, 0.8], pending: [] },
   { from: 6, to: 15, band: '6-15', chapter: '縱橫轉運', size: [6, 6], colors: 4, cols: true, moves: [10, 14], goals: [1, 2], win: [0.9, 0.7], pending: [] },
   { from: 16, to: 30, band: '16-30', chapter: '特殊貨箱', size: [6, 6], colors: 4, cols: true, moves: [12, 16], goals: [1, 2], win: [0.85, 0.65], specialsFocus: true, pending: [] },
   { from: 31, to: 50, band: '31-50', chapter: '木箱障礙', size: [6, 6], colors: 4, cols: true, moves: [14, 18], goals: [1, 1], crates: { n: [4, 10], hp2From: 0.4 }, win: [0.85, 0.6], pending: [] },

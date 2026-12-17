@@ -3,7 +3,7 @@ import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/ca
 import { defaultProgression, sanitizeProgression, type Progression } from '../game/cat/materials';
 import { defaultTown, sanitizeTown, type TownSave } from '../game/town/townSave';
 import { detectLocale, isLocale, type Locale } from './i18n';
-import { storage } from './platform';
+import { loadData, saveData } from './platform';
 
 /** localStorage persistence (TECH_ARCHITECTURE §9; the CrazyGames data module when hosted there, see platform.ts). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
@@ -37,6 +37,10 @@ export interface SaveData {
   soundVolume: number;
   /** D102: UI language. Missing in older saves → detected from the browser. */
   locale: Locale;
+  /** §4.1: the level-1 drag tutorial was finished. Missing → true once any level was cleared. */
+  tutorialDone: boolean;
+  /** §4.2: mechanic cards already shown (TipId). */
+  seenTips: string[];
 }
 
 /** Upper bound for a shipped level id (v2.2 ships previews up to 155; the daily order uses 999 and is stored by date). */
@@ -83,6 +87,8 @@ export function defaultSave(): SaveData {
     musicVolume: 1,
     soundVolume: 1,
     locale: detectLocale(),
+    tutorialDone: false,
+    seenTips: [],
   };
 }
 
@@ -130,6 +136,9 @@ export function sanitize(raw: unknown): SaveData {
     musicVolume: volume(o.musicVolume, d.musicVolume),
     soundVolume: volume(o.soundVolume, d.soundVolume),
     locale: isLocale(o.locale) ? o.locale : d.locale,
+    // players who already cleared a level know how to drag; only brand-new saves get the tutorial
+    tutorialDone: typeof o.tutorialDone === 'boolean' ? o.tutorialDone : Array.isArray(o.completedLevelIds) && o.completedLevelIds.length > 0,
+    seenTips: Array.isArray(o.seenTips) ? [...new Set(o.seenTips.filter((x): x is string => typeof x === 'string' && x.length < 32))].slice(0, 64) : [],
   };
 }
 
@@ -137,19 +146,32 @@ let firstRun = false;
 /** No save existed when the game loaded (a brand-new player on this device / account). */
 export const isFirstRun = () => firstRun;
 
+/**
+ * §7.2: a missing, unreadable or corrupt save never blocks the game — it starts from a fresh save.
+ * The key is versioned by `schemaVersion` inside the JSON; `sanitize` migrates older shapes field by field.
+ */
 export function loadSave(): SaveData {
+  let s: string | null = null;
   try {
-    const s = storage.getItem(KEY);
-    firstRun = s === null;
-    return s ? sanitize(JSON.parse(s)) : defaultSave();
+    s = loadData(KEY);
   } catch {
+    /* storage blocked (private mode, sandboxed iframe): play without a save */
+  }
+  firstRun = s === null;
+  if (s === null) return defaultSave();
+  try {
+    return sanitize(JSON.parse(s));
+  } catch {
+    console.warn('[save] unreadable save ignored; starting fresh');
+    // treat as a new player so the first-run flow (tutorial, level 1) still works
+    firstRun = true;
     return defaultSave();
   }
 }
 
 export function writeSave(data: SaveData): void {
   try {
-    storage.setItem(KEY, JSON.stringify(data));
+    saveData(KEY, JSON.stringify(data));
   } catch {
     /* storage unavailable: play on without saving */
   }

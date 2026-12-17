@@ -6,7 +6,8 @@ import { useGame } from './game/state/gameStore';
 import { useLayout } from './game/render3d/layoutStore';
 import { LEVELS, setTestUnlockAll } from './game/data/levels';
 import { boardToRows } from './game/engine';
-import { happytime, platformLoadingDone, setGameplay } from './shared/platform';
+import { happytime, isPlatformPaused, onGameplayStart, onGameplayStop, onPause, platformLoadingDone } from './shared/platform';
+import { bootProgress, hideBootLoader } from './shared/bootLoader';
 
 // Note: no <StrictMode>; its dev-only double mount would dispose the imperative
 // BoardView/GPU resources created in useMemo. Effects are written to be cleanup-safe.
@@ -37,14 +38,41 @@ if (isFirstRun() && !houseTest && location.pathname !== '/visual-test' && (!para
 const houseMilestones = (s: ReturnType<typeof useGame.getState>) =>
   s.save.house.level + Object.values(s.save.town.levels).reduce<number>((n, v) => n + (v ?? 0), 0);
 let milestones = houseMilestones(useGame.getState());
+const syncGameplay = (s: ReturnType<typeof useGame.getState>) => {
+  // mechanic cards and the tutorial's goal card are menus too (§7.3: menus are not gameplay)
+  if (s.screen === 'playing' && s.phase !== 'result' && !s.showSettings && !!s.game && !s.inputBlocked() && !isPlatformPaused()) onGameplayStart();
+  else onGameplayStop();
+};
+// §7.3 platform pause (hidden tab; ads on Full Launch): stop gameplay and freeze the hint cooldown
+let pausedAt = 0;
+onPause((paused) => {
+  if (paused) pausedAt = Date.now();
+  else {
+    const away = Date.now() - pausedAt;
+    const { hint } = useGame.getState();
+    if (hint.readyAt > pausedAt) useGame.setState({ hint: { ...hint, readyAt: hint.readyAt + away } });
+  }
+  syncGameplay(useGame.getState());
+});
 useGame.subscribe((s) => {
-  setGameplay(s.screen === 'playing' && s.phase !== 'result' && !s.showSettings && !!s.game);
+  syncGameplay(s);
   const next = houseMilestones(s);
   if (next > milestones) happytime();
   milestones = next;
 });
 // Normally the home scene reports its first frame; this covers the WebGL fallback and slow devices.
 setTimeout(platformLoadingDone, 20000);
+// Boot screen (§6.1): a level opened at start-up keeps it up until its board has been laid out.
+bootProgress(0.55);
+const boardShown = () => useGame.getState().screen === 'playing' && !!useLayout.getState().rows;
+if (boardShown()) hideBootLoader();
+const stopBoot = useLayout.subscribe(() => {
+  if (boardShown()) {
+    hideBootLoader();
+    stopBoot();
+  }
+});
+setTimeout(hideBootLoader, 25000);
 
 createRoot(document.getElementById('root')!).render(<>
   <App />

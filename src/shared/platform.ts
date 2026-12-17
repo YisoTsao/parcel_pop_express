@@ -164,3 +164,48 @@ export function installEmbedGuards(): void {
 export function happytime(): void {
   call((s) => s.game.happytime());
 }
+
+/* ------------------------------------------------------------------------------------------------
+ * CRAZYGAMES_FIX_SPEC §7.3: the platform interface the game talks to. Basic Launch uses the
+ * implementations above (SDK lifecycle when present, localStorage otherwise); Full Launch only swaps
+ * the bodies here. Call sites are listed in docs/CRAZYGAMES_PREP.md (§7.3 介接層).
+ * ------------------------------------------------------------------------------------------------ */
+
+/** A level is on screen and accepting moves (menus, results, tip cards and pause are not gameplay). */
+export const onGameplayStart = (): void => setGameplay(true);
+/** Left play: menu, result sheet, pause, tip card. */
+export const onGameplayStop = (): void => setGameplay(false);
+/** Portal mute changed (also fired by the SDK settings listener); the game's own toggles stay as they are. */
+export const onMuteChange = onPlatformMute;
+
+let paused = false;
+const pauseListeners = new Set<(paused: boolean) => void>();
+function setPaused(next: boolean): void {
+  if (next === paused) return;
+  paused = next;
+  for (const fn of pauseListeners) fn(paused);
+}
+/**
+ * Platform pause: the tab is hidden today; on Full Launch also the SDK's ad start / finish. Listeners stop
+ * gameplay and freeze the game's only clock (the hint cooldown). Returns an unsubscribe.
+ */
+export function onPause(fn: (paused: boolean) => void): () => void {
+  pauseListeners.add(fn);
+  return () => pauseListeners.delete(fn);
+}
+export const isPlatformPaused = () => paused;
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => setPaused(document.visibilityState === 'hidden'));
+}
+
+/** Save slot (cloud via the SDK data module on CrazyGames, localStorage elsewhere). Throws like localStorage. */
+export const saveData = (key: string, value: string): void => storage.setItem(key, value);
+export const loadData = (key: string): string | null => storage.getItem(key);
+
+/**
+ * Rewarded ad, reserved for Full Launch. Basic Launch never calls it and shows no button for it; it resolves
+ * `false` (no reward) so a stray call cannot grant anything.
+ */
+export function requestRewardedAd(_placement: 'hint' | 'extraMoves'): Promise<boolean> {
+  return Promise.resolve(false);
+}

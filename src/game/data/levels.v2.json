@@ -6,7 +6,7 @@
       "name": "新手配送",
       "width": 5,
       "height": 5,
-      "colors": 3,
+      "colors": 4,
       "moveLimit": 8,
       "seed": 2019696417,
       "allowColumnMoves": true,
@@ -21,7 +21,7 @@
         {
           "type": "collectColor",
           "color": "G",
-          "count": 44
+          "count": 27
         }
       ],
       "witnessMoves": [
@@ -31,24 +31,14 @@
           "direction": "right"
         },
         {
-          "line": "col",
-          "index": 2,
-          "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 3,
-          "direction": "down"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "down"
+          "line": "row",
+          "index": 0,
+          "direction": "right"
         },
         {
           "line": "row",
-          "index": 2,
-          "direction": "left"
+          "index": 3,
+          "direction": "right"
         }
       ],
       "hint": "左右滑動整排、上下滑動整欄，湊 3 個同色！"
@@ -58,8 +48,8 @@
       "name": "左右開弓",
       "width": 5,
       "height": 5,
-      "colors": 3,
-      "moveLimit": 9,
+      "colors": 4,
+      "moveLimit": 10,
       "seed": 4039392867,
       "allowColumnMoves": true,
       "board": [
@@ -73,34 +63,24 @@
         {
           "type": "collectColor",
           "color": "R",
-          "count": 50
+          "count": 20
         }
       ],
       "witnessMoves": [
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
         {
           "line": "col",
           "index": 2,
           "direction": "up"
         },
         {
-          "line": "col",
-          "index": 3,
-          "direction": "down"
-        },
-        {
           "line": "row",
-          "index": 2,
+          "index": 3,
           "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "left"
         }
       ],
       "hint": "最左邊的貨箱會從右邊轉回來。"
@@ -110,8 +90,8 @@
       "name": "補貨來了",
       "width": 5,
       "height": 5,
-      "colors": 3,
-      "moveLimit": 9,
+      "colors": 4,
+      "moveLimit": 10,
       "seed": 2024200481,
       "allowColumnMoves": true,
       "board": [
@@ -125,34 +105,19 @@
         {
           "type": "collectColor",
           "color": "G",
-          "count": 52
+          "count": 25
         }
       ],
       "witnessMoves": [
         {
-          "line": "row",
+          "line": "col",
           "index": 1,
-          "direction": "right"
+          "direction": "down"
         },
         {
           "line": "col",
           "index": 3,
           "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 1,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
         },
         {
           "line": "row",
@@ -160,19 +125,9 @@
           "direction": "left"
         },
         {
-          "line": "col",
-          "index": 2,
-          "direction": "down"
-        },
-        {
-          "line": "col",
-          "index": 1,
-          "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "down"
+          "line": "row",
+          "index": 3,
+          "direction": "right"
         }
       ],
       "hint": "消除後上方會補進新貨箱，可能接著連鎖。"
@@ -182,7 +137,7 @@
       "name": "火箭出動",
       "width": 5,
       "height": 5,
-      "colors": 3,
+      "colors": 4,
       "moveLimit": 10,
       "seed": 3783818471,
       "allowColumnMoves": true,
@@ -197,29 +152,19 @@
         {
           "type": "collectColor",
           "color": "B",
-          "count": 61
+          "count": 28
         }
       ],
       "witnessMoves": [
         {
-          "line": "row",
-          "index": 2,
-          "direction": "left"
+          "line": "col",
+          "index": 0,
+          "direction": "down"
         },
         {
           "line": "col",
-          "index": 1,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "up"
+          "index": 0,
+          "direction": "down"
         },
         {
           "line": "col",
@@ -230,16 +175,6 @@
           "line": "row",
           "index": 1,
           "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 3,
-          "direction": "up"
         }
       ],
       "hint": "一次連 4 個會做出火箭，消除時清掉整排！"
@@ -249,8 +184,8 @@
       "name": "炸彈包裹",
       "width": 5,
       "height": 5,
-      "colors": 3,
-      "moveLimit": 10,
+      "colors": 4,
+      "moveLimit": 11,
       "seed": 2045481761,
       "allowColumnMoves": true,
       "board": [
@@ -264,49 +199,19 @@
         {
           "type": "collectColor",
           "color": "R",
-          "count": 66
+          "count": 25
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 3,
+          "index": 2,
           "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 1,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 4,
-          "direction": "left"
-        },
-        {
-          "line": "col",
-          "index": 4,
-          "direction": "up"
         },
         {
           "line": "col",
           "index": 2,
-          "direction": "down"
-        },
-        {
-          "line": "col",
-          "index": 1,
           "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 0,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
         },
         {
           "line": "col",
@@ -337,44 +242,29 @@
         {
           "type": "collectColor",
           "color": "B",
-          "count": 26
+          "count": 36
         }
       ],
       "witnessMoves": [
         {
           "line": "col",
-          "index": 3,
-          "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 3,
-          "direction": "down"
-        },
-        {
-          "line": "col",
           "index": 1,
           "direction": "down"
         },
         {
           "line": "row",
-          "index": 3,
+          "index": 2,
           "direction": "left"
         },
         {
-          "line": "row",
-          "index": 1,
-          "direction": "right"
-        },
-        {
           "line": "col",
-          "index": 4,
-          "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 1,
+          "index": 2,
           "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 2,
+          "direction": "right"
         }
       ],
       "hint": "棋盤變成 6×6，連鎖的機會也變多了！"
@@ -400,28 +290,13 @@
         {
           "type": "collectColor",
           "color": "R",
-          "count": 28
+          "count": 38
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 3,
-          "direction": "left"
-        },
-        {
-          "line": "row",
-          "index": 0,
-          "direction": "left"
-        },
-        {
-          "line": "col",
           "index": 2,
-          "direction": "down"
-        },
-        {
-          "line": "row",
-          "index": 1,
           "direction": "left"
         },
         {
@@ -430,22 +305,17 @@
           "direction": "left"
         },
         {
-          "line": "col",
+          "line": "row",
           "index": 3,
-          "direction": "up"
+          "direction": "left"
         },
         {
           "line": "row",
-          "index": 2,
+          "index": 3,
           "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 3,
-          "direction": "up"
         }
       ],
-      "hint": "第 4 種顏色登場，留意綠色葉片箱。"
+      "hint": "先看清楚訂單要哪一色，再決定滑哪一排。"
     },
     {
       "id": 8,
@@ -468,43 +338,18 @@
         {
           "type": "collectColor",
           "color": "Y",
-          "count": 32
+          "count": 33
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 4,
-          "direction": "left"
-        },
-        {
-          "line": "row",
           "index": 3,
           "direction": "left"
         },
         {
           "line": "col",
-          "index": 1,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 3,
-          "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 3,
-          "direction": "down"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "left"
-        },
-        {
-          "line": "col",
-          "index": 4,
+          "index": 0,
           "direction": "up"
         },
         {
@@ -514,8 +359,8 @@
         },
         {
           "line": "col",
-          "index": 3,
-          "direction": "up"
+          "index": 2,
+          "direction": "down"
         }
       ],
       "hint": "橫滑、直滑交替使用，找出更多連線。"
@@ -526,7 +371,7 @@
       "width": 6,
       "height": 6,
       "colors": 4,
-      "moveLimit": 11,
+      "moveLimit": 10,
       "seed": 2071004961,
       "allowColumnMoves": true,
       "board": [
@@ -541,53 +386,28 @@
         {
           "type": "collectColor",
           "color": "Y",
-          "count": 26
+          "count": 34
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 3,
+          "index": 2,
           "direction": "left"
         },
         {
           "line": "row",
           "index": 3,
-          "direction": "left"
+          "direction": "right"
+        },
+        {
+          "line": "row",
+          "index": 3,
+          "direction": "right"
         },
         {
           "line": "col",
           "index": 4,
-          "direction": "up"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 2,
-          "direction": "down"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 1,
-          "direction": "right"
-        },
-        {
-          "line": "col",
-          "index": 3,
-          "direction": "down"
-        },
-        {
-          "line": "col",
-          "index": 2,
           "direction": "up"
         }
       ],
@@ -599,7 +419,7 @@
       "width": 6,
       "height": 6,
       "colors": 4,
-      "moveLimit": 12,
+      "moveLimit": 13,
       "seed": 4090963555,
       "allowColumnMoves": true,
       "board": [
@@ -614,54 +434,39 @@
         {
           "type": "collectColor",
           "color": "G",
-          "count": 32
+          "count": 34
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 5,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 1,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 4,
+          "index": 3,
           "direction": "right"
         },
         {
           "line": "col",
-          "index": 2,
-          "direction": "up"
-        },
-        {
-          "line": "col",
-          "index": 4,
+          "index": 3,
           "direction": "down"
         },
         {
           "line": "row",
-          "index": 1,
-          "direction": "right"
+          "index": 2,
+          "direction": "left"
         },
         {
           "line": "col",
-          "index": 2,
-          "direction": "up"
+          "index": 3,
+          "direction": "down"
+        },
+        {
+          "line": "col",
+          "index": 1,
+          "direction": "down"
+        },
+        {
+          "line": "row",
+          "index": 0,
+          "direction": "right"
         }
       ],
       "hint": "這關比較輕鬆，練習連鎖吧。"

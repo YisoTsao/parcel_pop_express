@@ -5,6 +5,7 @@ import { getLevel, isLevelUnlocked, LEVELS, setTestUnlockAll } from '../../src/g
 import { applyMove, createGameState, type Move } from '../../src/game/engine';
 import { winReward } from '../../src/game/cat/wardrobeSave';
 import { defaultProgression, lootFor } from '../../src/game/cat/materials';
+import { TIPS } from '../../src/game/tips';
 
 const L1 = getLevel(1)!;
 const witness = L1.witnessMoves as Move[];
@@ -18,6 +19,9 @@ function play(move: Move) {
 describe('game store flow', () => {
   beforeEach(() => {
     setTestUnlockAll(false);
+    // these tests drive moves directly: skip the level-1 tutorial and the mechanic cards (tested in coach.test.ts)
+    const save = useGame.getState().save;
+    useGame.setState({ save: { ...save, tutorialDone: true, seenTips: TIPS.map((tip) => tip.id) } });
     useGame.getState().startLevel(1);
   });
 

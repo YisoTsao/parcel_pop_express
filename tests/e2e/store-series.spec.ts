@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Shop spec §4.1: every purchase goes through the confirmation dialog. */
+async function confirmBuy(page: Page) {
+  await page.getByRole('dialog', { name: '確認購買' }).getByRole('button', { name: '確認購買' }).click();
+}
+
 // FOREST_STORE_PLAN §6.3: clothing goes on sale one series at a time; the next one is teased as 即將到貨.
 const saveKey = 'parcel-pop-express.save';
 const upTo = (n: number) => Array.from({ length: n }, (_, i) => i + 1);
@@ -43,5 +48,6 @@ test('a veteran save sees every series that has arrived, and the next teaser mov
   await expect(page.getByTestId('coming-soon')).toHaveAccessibleName('即將到貨：森林探險，第 20 關到貨');
   await page.getByRole('button', { name: '試穿海軍藍水手服' }).click();
   await page.getByRole('button', { name: '購買海軍藍水手服，500 金幣' }).click();
+  await confirmBuy(page);
   await expect(page.getByLabel('400 金幣')).toBeVisible();
 });

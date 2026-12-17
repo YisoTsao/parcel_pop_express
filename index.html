@@ -1,13 +1,68 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#FFF2DD" />
     <link rel="preload" href="fonts/meow-round.woff2" as="font" type="font/woff2" crossorigin />
-    <title>轉轉物流局 Parcel Pop Express</title>
+    <title>%BRAND_NAME%</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <!-- Boot screen (CRAZYGAMES_FIX_SPEC §6.1): painted with the first byte, before any script loads,
+         so the page is never blank. src/shared/bootLoader.ts drives the bar and removes it. -->
+    <style>
+      @font-face { font-family: 'Meow Round'; src: url('fonts/meow-round.woff2') format('woff2'); font-weight: 400 900; font-display: swap; }
+      html, body { margin: 0; height: 100%; background: #f6eedc; }
+      #boot { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(circle at 50% 38%, #fff8ea, #f3e3c3 70%); font-family: 'Meow Round', 'Arial Rounded MT Bold', 'Nunito', system-ui, sans-serif; transition: opacity .4s ease; }
+      #boot.done { opacity: 0; pointer-events: none; }
+      .boot-card { display: grid; justify-items: center; gap: 14px; width: min(78vw, 380px); text-align: center; }
+      .boot-mark { position: relative; width: 100%; padding: 22px 10px 18px; color: #faeed8; background: #244d43; border: 3px solid #513f33; border-radius: 18px 18px 26px 26px / 18px 18px 40px 40px; box-shadow: 0 6px 0 #183a31; }
+      .boot-mark::before { content: ''; position: absolute; inset: 6px; border: 2px dashed rgba(250, 238, 216, .6); border-radius: inherit; }
+      .boot-name { display: block; font-size: clamp(24px, 7vw, 34px); font-weight: 900; letter-spacing: 1px; line-height: 1.05; text-shadow: 0 2px 0 #183a31; }
+      .boot-sub { display: block; margin-top: 6px; font-size: 15px; font-weight: 700; color: #e4ad48; letter-spacing: 3px; }
+      .boot-sub:empty { display: none; }
+      .boot-parcel { width: 38px; height: 32px; background: #c7a574; border: 3px solid #513f33; border-radius: 7px; box-shadow: inset 0 -6px 0 rgba(81, 63, 51, .18); animation: boot-hop .6s ease-in-out infinite alternate; }
+      .boot-bar { width: 100%; height: 14px; padding: 2px; box-sizing: border-box; background: #faeed8; border: 2.5px solid #513f33; border-radius: 99px; overflow: hidden; }
+      .boot-bar span { display: block; height: 100%; width: 4%; border-radius: 99px; background: repeating-linear-gradient(-45deg, #e4ad48 0 10px, #f0c46a 10px 20px); background-size: 28px 28px; animation: boot-stripes .8s linear infinite; transition: width .35s ease; }
+      .boot-text { margin: 0; font-size: 15px; font-weight: 800; color: #513f33; }
+      @keyframes boot-hop { from { transform: translateY(0) rotate(-4deg); } to { transform: translateY(-12px) rotate(4deg); } }
+      @keyframes boot-stripes { to { background-position: 28px 0; } }
+      @media (prefers-reduced-motion: reduce) { .boot-parcel, .boot-bar span { animation: none; } }
+    </style>
   </head>
   <body>
+    <div id="boot" role="status" aria-live="polite">
+      <div class="boot-card">
+        <span class="boot-parcel" aria-hidden="true"></span>
+        <div class="boot-mark"><span class="boot-name">%BRAND_NAME%</span><span class="boot-sub" id="boot-sub"></span></div>
+        <div class="boot-bar" aria-hidden="true"><span id="boot-fill"></span></div>
+        <p class="boot-text" id="boot-text">Loading…</p>
+      </div>
+    </div>
+    <script>
+      (function () {
+        // Same rule as the game (src/shared/i18n detectLocale), but a saved choice wins when it is readable here.
+        var zh = false;
+        try {
+          var save = JSON.parse(localStorage.getItem('parcel-pop-express.save') || 'null');
+          zh = save && save.locale ? save.locale === 'zh-TW' : String(navigator.language || '').toLowerCase().indexOf('zh') === 0;
+        } catch (e) {
+          zh = String(navigator.language || '').toLowerCase().indexOf('zh') === 0;
+        }
+        document.documentElement.lang = zh ? 'zh-TW' : 'en';
+        document.getElementById('boot-text').textContent = zh ? '正在準備貨箱…' : 'Loading parcels…';
+        if (zh) document.getElementById('boot-sub').textContent = '%BRAND_NAME_ZH%';
+        // Progress: real milestones (bootProgress) set the floor; between them the bar creeps so it never looks stuck.
+        var target = 0.3, shown = 0.04, fill = document.getElementById('boot-fill');
+        window.__bootProgress = function (p) { if (p > target) target = Math.min(1, p); };
+        (function tick() {
+          if (!document.getElementById('boot')) return;
+          shown += Math.max(0.0015, (target - shown) * 0.08);
+          if (shown > target + 0.08) shown = target + 0.08;
+          fill.style.width = Math.min(100, shown * 100).toFixed(1) + '%';
+          setTimeout(tick, 60);
+        })();
+      })();
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

@@ -95,9 +95,12 @@ async function waitIdle(page: Page) {
   await expect.poll(async () => (await snap(page)).phase, { timeout: 15_000 }).not.toBe('resolving');
 }
 
+/** A new player who has already done the drag tutorial and read every mechanic card (those have their own tests). */
+const TAUGHT = JSON.stringify({ schemaVersion: 1, tutorialDone: true, seenTips: ['belt', 'rocket', 'bomb', 'twoGoals', 'crate', 'conveyor', 'ice', 'lock', 'hole', 'bigBoard'] });
+
 test.beforeEach(async ({ page }) => {
   await page.goto('/?e2e=1');
-  await page.evaluate(() => localStorage.clear());
+  await page.evaluate((save) => { localStorage.clear(); localStorage.setItem('parcel-pop-express.save', save); }, TAUGHT);
   await page.goto('/?e2e=1');
   await page.getByTestId('continue').click();
   await expect(page.getByTestId('board-canvas').locator('canvas')).toBeVisible();
@@ -289,7 +292,10 @@ test('D83 package opening: a win stamps materials in and can send the player to 
     stars: { 2: 3, 3: 3 }, wardrobe: { coins: 400 }, progression: { materials: { brick: 4, glass: 4, wood: 4, lamp: 6 } },
   })));
   await page.goto('/?e2e=1');
-  await page.getByTestId('continue').click();
+  // boot.tsx loads after the loader, so wait for the hook before using it
+  await page.waitForFunction(() => (window as any).__ppe);
+  // Continue now points at the next uncleared stop (§3.3), so open level 1 directly
+  await page.evaluate(() => (window as any).__ppe.state().startLevel(1));
   await expect.poll(() => page.evaluate(() => !!(window as any).__ppe?.rows())).toBe(true);
   const lv1 = await page.evaluate(() => (window as any).__ppe.levels()[0]);
   for (const m of lv1.witnessMoves as Move[]) {

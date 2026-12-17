@@ -10,9 +10,11 @@ import { GoalFlyers } from '../game/ui/GoalFlyers';
 import { ResultModal } from '../game/ui/ResultModal';
 import { DispatchTools } from '../game/ui/DispatchTools';
 import { StationNote } from '../game/ui/StationNote';
-import { GameLogo, PostalIconButton } from '../game/ui/kit';
+import { GameLogo, GameModal, Icon, PostalIconButton } from '../game/ui/kit';
 import { unlockAudio } from '../shared/audio';
 import { t } from '../shared/i18n';
+import { TipCard, TutorialGoalCard, TutorialOverlay } from '../game/ui/Coach';
+import { requestFastForward } from '../game/render3d/fastForward';
 
 // Three.js / R3F / drei live in their own chunk: menus never download them.
 const GameCanvas = lazy(() => import('../game/render3d/GameCanvas'));
@@ -46,6 +48,7 @@ function Stage() {
       <div className="stage-overlay">
         <GoalFlyers />
         <ComboToast />
+        <TutorialOverlay />
       </div>
     </div>
   );
@@ -85,6 +88,13 @@ export function GameShell() {
   const session = useGame(s => s.session);
   const engineError = useGame((s) => s.engineError);
   const boardRef = useBoardRect();
+  const [confirmLeave, setConfirmLeave] = useState(false);
+  // §7.2: leaving mid-level loses the attempt, so ask first once a move has been made
+  const leave = () => {
+    const s = useGame.getState();
+    if (s.game && s.game.turn > 0 && s.game.status === 'ready' && !s.tutorial) setConfirmLeave(true);
+    else goto(s.dailyDate ? 'home' : 'select');
+  };
 
   // Keyboard (UI_UX_SPEC §4, v2): ←/→ shift the selected row; ↑/↓ shift the selected column
   // when the level allows it (otherwise they pick a row); W/A/S/D move the selection.
@@ -93,6 +103,10 @@ export function GameShell() {
       const s = useGame.getState();
       if (s.showSettings || s.phase === 'result') return;
       if (e.target instanceof HTMLElement && e.target.closest('input, .modal')) return;
+      if (s.phase === 'resolving') {
+        requestFastForward();
+        return;
+      }
       unlockAudio();
       const { r, c } = s.selected;
       const cols = s.game?.allowColumnMoves ?? false;
@@ -111,11 +125,12 @@ export function GameShell() {
   }, [select, submitMove]);
 
   return (
-    <div className="screen playing">
+    // §5.2: tapping anywhere while a chain plays hurries it along (the result is already decided)
+    <div className="screen playing" onPointerDown={() => useGame.getState().phase === 'resolving' && requestFastForward()}>
       <Stage />
       <header className="play-top">
         <div className="play-top-left">
-          <PostalIconButton icon="back" label={t('返回')} onClick={() => goto(useGame.getState().dailyDate ? 'home' : 'select')} />
+          <PostalIconButton icon="back" label={t('返回')} onClick={leave} />
           <LevelTitle />
         </div>
         <div className="hud-row">
@@ -124,7 +139,7 @@ export function GameShell() {
         </div>
         <div className="play-top-right">
           <GameLogo compact width={176} className="play-logo" />
-          <PostalIconButton icon="gear" label={t('設定')} onClick={() => toggleSettings(true)} />
+          <PostalIconButton icon="gear" label={t('暫停・設定')} data-testid="pause" onClick={() => toggleSettings(true)} />
         </div>
       </header>
       <StationNote />
@@ -133,6 +148,24 @@ export function GameShell() {
         <DispatchTools key={session + '-' + turn} />
       </div>
       <ResultModal />
+      <TipCard />
+      <TutorialGoalCard />
+      {confirmLeave && (
+        <div className="coach-layer">
+          <GameModal title={t('離開這一關？')} tone="cocoa" labelledBy="leave-title" className="coach-card" testId="leave-confirm">
+            <p className="coach-card-sub">{t('這一關的進度不會保存，下次要從頭開始。')}</p>
+            <div className="result-actions">
+              <button className="kit-modal-btn primary result-next" autoFocus onClick={() => setConfirmLeave(false)}>
+                {t('繼續遊玩')}
+                <Icon name="play" size={20} />
+              </button>
+              <button className="kit-modal-btn secondary result-map" data-testid="leave-yes" onClick={() => { setConfirmLeave(false); goto(useGame.getState().dailyDate ? 'home' : 'select'); }}>
+                {t('離開')}
+              </button>
+            </div>
+          </GameModal>
+        </div>
+      )}
       {engineError && (
         <div className="modal-backdrop" role="alertdialog">
           <div className="modal">

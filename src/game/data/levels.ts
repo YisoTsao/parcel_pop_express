@@ -28,7 +28,24 @@ export function isLevelUnlocked(id: number, completed: readonly number[]): boole
   return completed.some((c) => LEVELS.findIndex((l) => l.id === c) > idx);
 }
 
-/** The furthest level the player may start: the first one not yet cleared (or the last level). */
-export function frontierLevelId(completed: readonly number[]): number {
-  return (LEVELS.find((l) => !completed.includes(l.id)) ?? LEVELS[LEVELS.length - 1]!).id;
+/**
+ * Continue target (CRAZYGAMES_FIX_SPEC §3.3): the highest level that is unlocked and not yet cleared.
+ * It is derived from the cleared list only — never from the last level played — so replaying an old
+ * level cannot pull it back, and saves written before this fix (Continue stuck on a cleared level) are
+ * corrected on load. Once everything is cleared it is the last level (shown as Replay).
+ */
+export function continueLevelId(completed: readonly number[]): number {
+  for (let i = LEVELS.length - 1; i >= 0; i--) {
+    const id = LEVELS[i]!.id;
+    if (!completed.includes(id) && isLevelUnlocked(id, completed)) return id;
+  }
+  return LEVELS[LEVELS.length - 1]!.id;
 }
+
+/** Every shipped level is cleared (Continue becomes Replay). */
+export function allLevelsCleared(completed: readonly number[]): boolean {
+  return LEVELS.every((l) => completed.includes(l.id));
+}
+
+/** The map's "you are here" node: the same level as Continue, so the map and the home screen agree. */
+export const frontierLevelId = continueLevelId;

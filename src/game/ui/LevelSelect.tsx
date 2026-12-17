@@ -1,16 +1,15 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { useGame } from '../state/gameStore';
-import { LEVELS, frontierLevelId, isLevelUnlocked } from '../data/levels';
+import { LEVELS, frontierLevelId, getLevel, isLevelUnlocked } from '../data/levels';
 import { GoalIcon, goalName } from './ParcelIcon';
 import { StarRow } from './Stars';
 import { GameModal, Icon, PostalIconButton, ProgressBar } from './kit';
 import { MapDecor, MapTerrain } from './MapDecor';
 import { HOUSE_STAGES } from '../cat/houseProgression';
-import { CHAPTERS, type Chapter } from '../../shared/theme';
+import { CHAPTERS, chapterFor, type Chapter, type ChapterTheme } from '../../shared/theme';
 import type { LevelDefinition } from '../engine';
 import { levelName, t, useT } from '../../shared/i18n';
 
-const POSTCARD = { warehouse: 'art/post-office.webp', dock: 'art/harbor.webp', freezer: 'art/cold-store.webp' } as const;
 const STEP = 104; // px between nodes along the road (room for the stars and the replay tag under a node)
 /** D108: house-expansion milestones get a flag on the map; every 25th level is a chapter exam. */
 const MILESTONES = new Set(HOUSE_STAGES.map((s) => s.milestone).filter((m) => m > 0));
@@ -40,7 +39,7 @@ function ChapterMap({ chapter, levels, nextId, pick }: { chapter: Chapter; level
   return (
     <section className={`chapter chapter-${chapter.theme}`} aria-label={title}>
       <header className="chapter-head saga-head">
-        <img className="saga-thumb" src={POSTCARD[chapter.theme]} alt="" aria-hidden />
+        <img className="saga-thumb" src={chapter.icon} alt="" aria-hidden />
         <div className="chapter-info">
           <span className="chapter-no">{title.split('・')[0]}</span>
           <h2 title={t(chapter.subtitle)}>{title.split('・')[1] ?? title}</h2>
@@ -138,6 +137,68 @@ function LevelCard({ level, close }: { level: LevelDefinition; close: () => void
   );
 }
 
+/** §6.3 wide screens: big scenery per chapter theme for the side postcard. */
+const SCENE: Record<ChapterTheme, string> = { warehouse: 'art/ui/home-placeholder-wide.webp', dock: 'art/harbor.webp', freezer: 'art/cold-store.webp' };
+
+/** Left column on wide screens: where you are — the current chapter as a postcard, its progress and stars. */
+function ChapterPostcard({ nextId, totalStars }: { nextId: number; totalStars: number }) {
+  const done = useGame((s) => s.save.completedLevelIds);
+  useT();
+  const chapter = chapterFor(nextId);
+  const ids = LEVELS.filter((l) => l.id >= chapter.from && l.id <= chapter.to);
+  const cleared = ids.filter((l) => done.includes(l.id)).length;
+  const title = t(chapter.title);
+  return (
+    <aside className="map-side map-side-left" aria-label={title}>
+      <div className="map-postcard">
+        <img src={SCENE[chapter.theme]} alt="" />
+        <span className="map-postcard-stamp"><img src={chapter.icon} alt="" /></span>
+      </div>
+      <span className="chapter-no">{title.split('・')[0]}</span>
+      <h2>{title.split('・')[1] ?? title}</h2>
+      <p>{t(chapter.subtitle)}</p>
+      <ProgressBar value={cleared} max={ids.length} tone="gold" label={t('{chapter} 進度', { chapter: title })} />
+      <dl className="map-side-stats">
+        <div><dt>{t('本章')}</dt><dd>{cleared}/{ids.length}</dd></div>
+        <div><dt>{t('全部')}</dt><dd>{done.length}/{LEVELS.length}</dd></div>
+        <div><dt>★</dt><dd>{totalStars}</dd></div>
+      </dl>
+    </aside>
+  );
+}
+
+/** Right column on wide screens: the next delivery, ready to start without hunting for the node. */
+function NextDelivery({ level }: { level: LevelDefinition }) {
+  const startLevel = useGame((s) => s.startLevel);
+  const best = useGame((s) => s.save.stars[String(level.id)] ?? 0);
+  const done = useGame((s) => s.save.completedLevelIds.includes(level.id));
+  useT();
+  const mech = mechanics(level);
+  return (
+    <aside className="map-side map-side-right" aria-label={t('下一站')}>
+      <span className="map-side-tag">{t('下一站')}</span>
+      <h2>{t('第 {n} 關', { n: level.id })}</h2>
+      <p className="map-side-name">{levelName(level.name)}</p>
+      {done && <StarRow n={best} size={22} />}
+      <ul className="level-pop-goals" aria-label={t('配送目標')}>
+        {level.objectives.map((o) => (
+          <li key={o.type === 'collectColor' ? o.color : o.type}>
+            <GoalIcon type={o.type} color={o.type === 'collectColor' ? o.color : undefined} size={30} />
+            <b>{o.count}</b>
+            <span className="sr-only">{goalName(o.type, o.type === 'collectColor' ? o.color : undefined)}</span>
+          </li>
+        ))}
+        <li className="level-pop-moves"><span className="level-pop-clock" aria-hidden>⏱</span><b>{level.moveLimit}</b><small>{t('步')}</small></li>
+      </ul>
+      {mech.length > 0 && <p className="level-pop-mech">{mech.join('・')}</p>}
+      <button className="kit-modal-btn primary result-next" data-testid="map-next-play" onClick={() => startLevel(level.id)}>
+        {done ? t('再玩一次') : t('開始')}
+        <Icon name="play" size={20} />
+      </button>
+    </aside>
+  );
+}
+
 /** Map-style level select: chapters (warehouse → dock → freezer) as delivery roads. */
 export function LevelSelect() {
   const done = useGame((s) => s.save.completedLevelIds);
@@ -163,11 +224,15 @@ export function LevelSelect() {
           ★ {totalStars}
         </span>
       </header>
-      <div className="map-scroll" ref={scroller}>
-        {CHAPTERS.map((ch) => {
-          const levels = LEVELS.filter((l) => l.id >= ch.from && l.id <= ch.to);
-          return levels.length ? <ChapterMap key={ch.title} chapter={ch} levels={levels} nextId={nextId} pick={setPicked} /> : null;
-        })}
+      <div className="map-layout">
+        <ChapterPostcard nextId={nextId} totalStars={totalStars} />
+        <div className="map-scroll" ref={scroller}>
+          {CHAPTERS.map((ch) => {
+            const levels = LEVELS.filter((l) => l.id >= ch.from && l.id <= ch.to);
+            return levels.length ? <ChapterMap key={ch.title} chapter={ch} levels={levels} nextId={nextId} pick={setPicked} /> : null;
+          })}
+        </div>
+        {getLevel(nextId) && <NextDelivery level={getLevel(nextId)!} />}
       </div>
       {picked && <LevelCard level={picked} close={() => setPicked(null)} />}
     </div>
