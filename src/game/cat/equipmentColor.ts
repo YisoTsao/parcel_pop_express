@@ -1,4 +1,4 @@
-import { BufferAttribute, Color, type BufferGeometry } from 'three';
+import { BufferAttribute, Color, MeshStandardMaterial, MeshPhysicalMaterial, type BufferGeometry, type Material } from 'three';
 
 /** Replace green cloth vertex colors, preserving embroidery and the garment's shading. */
 export function recolorUniform(source: BufferGeometry, tint: string) {
@@ -18,4 +18,23 @@ export function recolorUniform(source: BufferGeometry, tint: string) {
   }
   geo.setAttribute('color', new BufferAttribute(new Float32Array(result), colors.itemSize));
   return geo;
+}
+
+const greenish = (color: Color) => color.g > color.r * 1.08 && color.g > color.b * 1.08;
+
+/**
+ * Material-coloured garments (no vertex colours, e.g. the postal apron) get the same recolour on their green
+ * cloth materials: a clone tinted with the brightness the vertex path would give. Thread and brass stay as they are.
+ * Returns the material to use (the source itself when nothing is green); the caller disposes clones.
+ */
+export function recolorMaterial(source: Material, tint: string): Material {
+  if (!(source instanceof MeshStandardMaterial) || !greenish(source.color)) return source;
+  const material = source.clone();
+  const tone = new Color(tint);
+  // Material colours are darker than baked vertex colours (lighting does the shading), so start brighter.
+  material.color.copy(tone).multiplyScalar(Math.min(1.2, .9 + source.color.g * 1.6));
+  if (material instanceof MeshPhysicalMaterial && source instanceof MeshPhysicalMaterial && greenish(source.sheenColor)) {
+    material.sheenColor.copy(tone).multiplyScalar(.12);
+  }
+  return material;
 }

@@ -968,3 +968,133 @@
 .cat-room .house-float button { display: grid; justify-items: center; align-content: center; gap: 1px; min-width: 46px; min-height: 46px; padding: 3px 5px; }
 .cat-room .house-float button small { font-size: 10.5px; font-weight: 800; line-height: 1; }
 .house-float-x { font-size: 18px; line-height: 1; }
+
+/* ---- Shop & wardrobe optimization (docs/PARCEL_POP_EXPRESS_SHOP_WARDROBE_OPTIMIZATION_SPEC.md) ---- */
+.cat-top { position: relative; }
+.cat-room .cat-wallet { font: inherit; cursor: pointer; }
+.cat-room .cat-wallet:hover, .cat-room .cat-wallet[aria-expanded=true] { background: #fff9e8; border-color: #8c8a52; }
+.cat-wallet-pop {
+  position: absolute; z-index: 40; top: calc(100% + 6px); right: 4px; width: min(340px, calc(100vw - 24px));
+  padding: 14px 16px 16px; border: 2px solid #deb78a; border-radius: 16px; color: #4b3727;
+  background: var(--paper-grain), linear-gradient(150deg, #fff8e8, #f6e4c2); box-shadow: 0 5px #ae784b, 0 12px 26px #3d2a1640;
+}
+.cat-wallet-pop h2 { margin: 0 0 8px; font-size: 17px; }
+.cat-wallet-pop dl { display: grid; gap: 8px; margin: 0 0 12px; }
+.cat-wallet-pop dt { font-weight: 900; display: flex; align-items: center; gap: 4px; }
+.cat-wallet-pop dd { margin: 2px 0 0; font-size: 12.5px; line-height: 1.4; color: #6a5238; }
+.cat-wallet-pop .cat-primary { width: 100%; }
+.cat-wallet-note { margin: 0; font-size: 12px; color: #7a6248; }
+.cat-room .cat-wallet-close { position: absolute; top: 6px; right: 8px; min-height: 0 !important; width: 28px; height: 28px; padding: 0; border: 0; background: none; font-size: 20px; color: #7a6248; cursor: pointer; }
+
+/* Product cards: thumbnails fade in over a placeholder; second status line; wishlist heart; guide pulse */
+.cat-product-preview img { background: radial-gradient(ellipse at 50% 55%, #f2e2c0 0 46%, transparent 47%); transition: opacity .25s ease; }
+.cat-product-preview img:not([data-loaded]) { opacity: .35; }
+.cat-product-preview img[data-loaded] { background: none; }
+.cat-product-status { flex-wrap: wrap; gap: 4px; }
+.cat-product-note { display: block; margin-top: 2px; font-size: 10.5px; font-weight: 800; color: #3e6a3f; }
+.cat-room .cat-wish {
+  position: absolute; top: 4px; right: 4px; z-index: 1; width: 28px; height: 28px; min-height: 0 !important; padding: 0;
+  display: grid; place-items: center; border-radius: 50%; border: 1px solid #e0c9a0; background: #fffaf0d9; color: #b4432f;
+  font-size: 15px; line-height: 1; cursor: pointer; box-shadow: none;
+}
+.cat-room .cat-wish[aria-pressed=true] { background: #fde4dc; border-color: #d98c78; }
+.cat-product[data-guide=true] { border-color: #e0a036; box-shadow: 0 0 0 3px #f6c35a, 0 0 18px #f3b23f99; animation: cat-guide-pulse 1.4s ease-in-out infinite; }
+.cat-room [data-guide=true].cat-primary { box-shadow: 0 0 0 3px #f6c35a, 0 0 18px #f3b23f99; animation: cat-guide-pulse 1.4s ease-in-out infinite; }
+@keyframes cat-guide-pulse { 50% { box-shadow: 0 0 0 5px #f6c35a, 0 0 26px #f3b23fcc; } }
+@media (prefers-reduced-motion: reduce) { .cat-product[data-guide=true], .cat-room [data-guide=true].cat-primary { animation: none; } }
+
+/* Category New mark and catalogue tools */
+.cat-filters button { position: relative; }
+.cat-new {
+  position: absolute; top: -5px; right: -4px; padding: 1px 5px; border-radius: 8px; font-size: 9.5px; font-weight: 900; letter-spacing: .02em;
+  color: #fff8ea; background: var(--postal-red, #c4553c); box-shadow: 0 1px #8d3c2a; pointer-events: none;
+}
+.cat-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; margin-top: 6px; }
+.cat-room .cat-tools button, .cat-tools select {
+  min-height: 30px !important; padding: 3px 10px; border-radius: 15px; border: 1px solid #cfb486; background: #fff7e2;
+  font: inherit; font-size: 12px; font-weight: 800; color: #5b4128; cursor: pointer; box-shadow: none;
+}
+.cat-room .cat-tools button[aria-pressed=true] { background: #e1e7c2; border-color: #8fa16c; color: #31543b; }
+.cat-room .cat-tools .cat-wish-goal { margin-left: auto; color: #9a3a28; background: #fdeee6; border-color: #e3b3a0; }
+.cat-room .cat-tools .cat-wish-goal[data-ready=true] { color: #31543b; background: #e1f0c8; border-color: #8fb06a; }
+
+/* Confirmation and celebration dialogs */
+.cat-modal-backdrop { position: fixed; inset: 0; z-index: 80; display: grid; place-items: center; padding: 16px; background: #2b1d1166; }
+.cat-modal {
+  width: min(340px, 100%); display: grid; justify-items: center; gap: 8px; padding: 18px 18px 16px; text-align: center; color: #4b3727;
+  border: 2px solid #deb78a; border-radius: 20px; background: var(--paper-grain), linear-gradient(150deg, #fff8e8, #f6e4c2);
+  box-shadow: inset 0 0 0 3px #fff9e5, 0 6px #ae784b, 0 18px 36px #2b1d1155;
+}
+.cat-modal h2 { margin: 0; font-size: 19px; }
+.cat-modal img { object-fit: contain; }
+.cat-confirm-name { font-size: 16px; }
+.cat-confirm-credit { margin: 0; font-size: 12.5px; font-weight: 800; color: #3e6a3f; }
+.cat-confirm-sum { width: 100%; display: grid; gap: 4px; margin: 2px 0 6px; padding: 8px 10px; border-radius: 12px; background: #f6e7c6; }
+.cat-confirm-sum div { display: flex; justify-content: space-between; align-items: center; }
+.cat-confirm-sum dt { font-size: 13px; color: #6a5238; }
+.cat-confirm-sum dd { margin: 0; }
+.cat-confirm-actions { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cat-confirm-actions button { min-height: 44px; border-radius: 14px; font: inherit; font-weight: 900; cursor: pointer; border: 1px solid #cfb486; background: #fff7e2; color: #5b4128; }
+.cat-set-reward-burst { font-size: 30px; color: #e0a036; }
+.cat-set-reward p { margin: 0; }
+.cat-set-reward-coins { font-size: 22px; font-weight: 900; display: flex; align-items: center; gap: 4px; }
+.cat-set-reward .cat-primary { min-width: 140px; min-height: 44px; }
+
+/* Set contents and first-visit guide above the action bar */
+.cat-set-parts { list-style: none; margin: 0 0 6px; padding: 6px 8px; display: grid; gap: 3px; border-radius: 12px; background: #fbf0d6; font-size: 12.5px; }
+.cat-set-parts li { display: flex; align-items: center; gap: 6px; }
+.cat-set-parts li img { object-fit: contain; }
+.cat-set-parts li > span { margin-left: auto; font-weight: 800; }
+.cat-set-parts li[data-owned=true] > span { color: #3e6a3f; }
+.cat-set-parts .cat-set-sum { display: block; font-size: 11.5px; color: #6a5238; border-top: 1px dashed #dcc59a; padding-top: 3px; }
+.cat-guide {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 6px 8px; margin: 0 0 6px; padding: 8px 10px; border-radius: 14px;
+  border: 2px solid #f0bf5c; background: #fff3cf; font-size: 13px; font-weight: 750; color: #5b4128;
+}
+.cat-guide p { flex: 1 1 160px; margin: 0; }
+.cat-guide-step { flex: none; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 50%; background: #e0a036; color: #fff; font-weight: 900; }
+.cat-room .cat-guide button { min-height: 32px !important; padding: 3px 12px; border-radius: 14px; border: 1px solid #d9a54a; background: #f6c35a; font: inherit; font-weight: 900; color: #4b3014; cursor: pointer; }
+.cat-room .cat-guide .cat-guide-skip { background: transparent; border-color: transparent; color: #7a6248; text-decoration: underline; }
+
+/* Wardrobe collection progress and saved looks */
+.cat-progress { margin: 0 0 8px; padding: 9px 11px; border-radius: 14px; border: 1px solid #d8c08f; background: #fff7e2; }
+.cat-progress-head { display: flex; justify-content: space-between; font-size: 13.5px; }
+.cat-progress-bar { height: 9px; margin: 5px 0 6px; border-radius: 6px; background: #ecdcb8; overflow: hidden; }
+.cat-progress-bar span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, #8fb06a, #4f7d4a); transition: width .4s ease; }
+.cat-progress ul { list-style: none; margin: 0 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
+.cat-progress small { font-size: 11px; color: #7a6248; }
+.cat-room .cat-look { display: inline-flex; align-items: center; gap: 6px; }
+.cat-look-parts { display: inline-flex; }
+.cat-look-parts img { object-fit: contain; margin-right: -6px; border-radius: 50%; background: #f6e7c6; }
+.cat-look-parts img:last-child { margin-right: 0; }
+.cat-collection-full { margin: 4px 0; font-size: 12px; font-weight: 800; color: #9a3a28; }
+
+/* 3D preview: still portrait until the first real frame, then the canvas fades in (no blank flash) */
+.cat-view canvas { transition: opacity .35s ease; }
+.cat-view[data-ready=false] canvas { opacity: 0; }
+.cat-view-loading {
+  position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px; pointer-events: none;
+  color: #5b4128; font-size: 13px; font-weight: 800;
+}
+.cat-view-loading img { width: min(46%, 220px); height: auto; opacity: .9; animation: cat-loading-bob 1.6s ease-in-out infinite; }
+@keyframes cat-loading-bob { 50% { transform: translateY(-5px); } }
+@media (prefers-reduced-motion: reduce) { .cat-view-loading img { animation: none; } .cat-view canvas { transition: none; } }
+
+/* Guide bubble over the fitting room; catalogue tools fold behind 篩選 on phones */
+.cat-window > .cat-guide { position: absolute; z-index: 6; left: 10px; right: 150px; bottom: 10px; margin: 0; box-shadow: 0 4px 14px #4b372733; }
+.cat-room .cat-tools-open { display: none; }
+@media (max-aspect-ratio: 1/1) and (max-width: 640px) {
+  /* phones: the guide sits at the top (beside the reset button) so the try-on strip stays visible below */
+  .cat-window > .cat-guide { left: 6px; right: 48px; top: 6px; bottom: auto; padding: 6px 8px; gap: 4px 6px; font-size: 12px; }
+  .cat-window > .cat-guide p { flex-basis: 140px; }
+  .cat-room .cat-window > .cat-guide button { min-height: 28px !important; padding: 2px 9px; }
+  .cat-room .cat-tools-open {
+    display: inline-flex; align-items: center; min-height: 28px !important; padding: 2px 10px; margin-left: auto; border-radius: 14px;
+    border: 1px solid #cfb486; background: #fff7e2; font: inherit; font-size: 12px; font-weight: 800; color: #5b4128; position: relative;
+  }
+  .cat-room .cat-tools-open[aria-expanded=true] { background: #e1e7c2; border-color: #8fa16c; }
+  .cat-room .cat-tools-open[data-active]::after { content: ''; position: absolute; top: -2px; right: -2px; width: 8px; height: 8px; border-radius: 50%; background: var(--postal-red, #c4553c); }
+  .cat-tools[data-open=false] { display: none; }
+  .cat-tools { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-top: 4px; }
+  .cat-room .cat-tools button, .cat-tools select { min-height: 28px !important; flex: none; }
+}

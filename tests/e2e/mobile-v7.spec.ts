@@ -1,5 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 
+/** Shop spec §4.1: every purchase goes through the confirmation dialog. */
+async function confirmBuy(page: Page) {
+  await page.getByRole('dialog', { name: '確認購買' }).getByRole('button', { name: '確認購買' }).click();
+}
+
 // V7 mobile layout (docs/MOBILE_V7.md): bottom-sheet shop, camera presets per viewport, no page overflow.
 const saveKey = 'parcel-pop-express.save';
 const seed = {
@@ -63,6 +68,7 @@ test('phone shop: two full rows by default, the sheet drags between stops and th
   await expect(page.locator('.cat-product .cat-buy')).toHaveCount(0);
   await page.getByRole('button', { name: '試穿蜂蜜雨衣' }).click();
   await page.getByRole('button', { name: '購買蜂蜜雨衣，320 金幣' }).click();
+  await confirmBuy(page);
   await page.getByRole('button', { name: '立即裝備' }).click();
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).wardrobe.equipped.outfit, saveKey)).toBe('honey-raincoat');
 });

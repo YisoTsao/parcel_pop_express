@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { recolorUniform } from './equipmentColor';
+import { recolorMaterial, recolorUniform } from './equipmentColor';
 import { CatAnimation, type CatActivity } from './catAnimation';
 import { CHARACTER, ITEMS_BY_ID, SOCKETS, type Item, type Loadout, type Slot } from './catalog';
 
@@ -72,6 +72,7 @@ export class CatCharacter {
   private rebindGarment(source: GLTF, tint?: string) {
     const node = new THREE.Group();
     const geometries: THREE.BufferGeometry[] = [];
+    const materials = new Map<THREE.Material, THREE.Material>();
     const master = this.body.skeleton;
     const meshes: THREE.SkinnedMesh[] = [];
     source.scene.updateMatrixWorld(true);
@@ -103,20 +104,28 @@ export class CatCharacter {
         }
         geometry.setAttribute('skinIndex', new THREE.BufferAttribute(remapped, 4));
       }
-      if (tint) {
+      let material = mesh.material;
+      if (tint && !geometry.getAttribute('color')) {
+        // No vertex colours: the cloth colour lives on the materials (shop spec S4: honey apron rendered green).
+        const recolor = (source: THREE.Material) => {
+          if (!materials.has(source)) materials.set(source, recolorMaterial(source, tint));
+          return materials.get(source)!;
+        };
+        material = Array.isArray(material) ? material.map(recolor) : recolor(material);
+      } else if (tint) {
         const tinted = recolorUniform(geometry, tint);
         if (tinted !== geometry && geometry !== mesh.geometry) geometry.dispose();
         geometry = tinted;
       }
       if (geometry !== mesh.geometry) geometries.push(geometry);
-      const rebound = new THREE.SkinnedMesh(geometry, mesh.material);
+      const rebound = new THREE.SkinnedMesh(geometry, material);
       rebound.name = mesh.name;
       rebound.bind(master, new THREE.Matrix4());
       rebound.castShadow = rebound.receiveShadow = true;
       rebound.frustumCulled = false;
       node.add(rebound);
     });
-    return { node, geometries };
+    return { node, geometries, materials: [...materials].filter(([source, copy]) => source !== copy).map(([, copy]) => copy) };
   }
 
   private applyMask(regions: number[], legHem?: number) {
@@ -216,6 +225,7 @@ export class CatCharacter {
           node = garment.node;
           node.name = item.id;
           geometries = garment.geometries;
+          materials = garment.materials;
         }
         this.remove(item.slot);
         if (item.mode === 'rigid' && node) {

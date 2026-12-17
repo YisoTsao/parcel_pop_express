@@ -14,7 +14,11 @@ import { t, useLocale, useT } from '../../shared/i18n';
 import { featureUnlockedBy, isUnlocked, unlockCopy, type Feature } from '../cat/unlocks';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { seriesLaunchedBy, type Series } from '../cat/series';
-import { ITEMS } from '../cat/catalog';
+import { HOUSE_BY_ID, houseThumbnail } from '../cat/houseCatalog';
+import { priceFor } from '../cat/shopEconomy';
+import { isHouseOwned } from '../cat/houseSave';
+import type { SaveData } from '../../shared/storage';
+import { ITEMS, ITEMS_BY_ID } from '../cat/catalog';
 
 const FEATURE_ICON = { shop: 'art/ui/icons/shop.webp', house: 'art/ui/icons/cat-house.webp', daily: null } as const;
 
@@ -50,6 +54,37 @@ function SeriesCard({ series }: { series: Series }) {
         <small>{t('森林百貨上架了新衣服，到「精選」看看。')}</small>
       </span>
       <button className="kit-modal-btn unlock-go" onClick={() => goThroughCabinDoor('shop')}>{t('去逛逛')}</button>
+    </section>
+  );
+}
+
+/**
+ * Shop spec §6.2: this win's coins made the pinned wishlist item affordable. Shown only on the win that crosses
+ * the price, so it never nags on later results.
+ */
+function wishReady(save: SaveData, earned: number) {
+  const id = save.wardrobe.wishlist;
+  const item = id ? ITEMS_BY_ID.get(id) : undefined;
+  const product = id && !item ? HOUSE_BY_ID.get(id) : undefined;
+  if (!item && !product) return null;
+  const owned = item ? save.wardrobe.owned.includes(item.id) : product!.kind !== 'furniture' && isHouseOwned(product!, save.house, save.wardrobe);
+  const price = item ? item.price : priceFor(product!, save.wardrobe.owned);
+  const coins = save.wardrobe.coins;
+  if (owned || coins < price || coins - earned >= price) return null;
+  return { name: (item ?? product)!.name, thumbnail: item ? item.thumbnail! : houseThumbnail(product!.id) };
+}
+
+function WishCard({ wish }: { wish: { name: string; thumbnail: string } }) {
+  useT();
+  return (
+    <section className="unlock-card" data-testid="wish-ready" aria-label={t('可以買心願商品了！')}>
+      <span className="unlock-new" aria-hidden>♥</span>
+      <span className="unlock-icon" aria-hidden><img src={wish.thumbnail} alt="" width="48" height="48" /></span>
+      <span className="unlock-text">
+        <strong>{t('可以買心願商品了！')}</strong>
+        <small>{t('金幣已足夠購買{name}。', { name: wish.name })}</small>
+      </span>
+      <button className="kit-modal-btn unlock-go" onClick={() => goThroughCabinDoor('shop')}>{t('去購買')}</button>
     </section>
   );
 }
@@ -206,6 +241,7 @@ export function ResultModal() {
   const missing = status && !status.construction && !status.ready && isUnlocked('house', save.completedLevelIds) ? missingText(status) : '';
   const unlocked = won && !daily && reward?.firstClear ? featureUnlockedBy(game.levelId) : null;
   const launched = won && !daily && reward?.firstClear && !unlocked ? seriesLaunchedBy(game.levelId) : null;
+  const wish = won && reward && !unlocked && !launched ? wishReady(save, reward.total) : null;
 
   const rows = (
     <ul className="result-rows">
@@ -254,6 +290,7 @@ export function ResultModal() {
           {reward && <MoveBonus reward={reward} instant={reduced} />}
           {unlocked && <UnlockCard feature={unlocked} />}
           {launched && <SeriesCard series={launched} />}
+          {wish && <WishCard wish={wish} />}
           {loot && <ParcelLoot loot={loot.loot} stamps={loot.stamps} instant={reduced} />}
           <details className="result-more">
             <summary>{t('詳細資料')}</summary>

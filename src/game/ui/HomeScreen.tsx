@@ -42,6 +42,7 @@ export function HomeScreen() {
   const streak = dailyStreak(dailyDone, today);
   const lastName = LEVELS.find((l) => l.id === last)?.name;
   const completed = useGame((s) => s.save.completedLevelIds);
+  const shopVisited = useGame((s) => s.save.wardrobe.shop.visited);
   const t = useT();
   const open = (f: Feature) => isUnlocked(f, completed);
   // D117: a locked place stays visible (so players know it exists) with the level that opens it.
@@ -63,6 +64,8 @@ export function HomeScreen() {
             <span className="home-place-icon" aria-hidden><img src="art/ui/icons/shop.webp" alt="" width="46" height="46" /></span>
             <span className="home-place-label">{t('森林百貨')}</span>
             {!open('shop') && <span className="home-place-lock">{lockedSub('shop')}</span>}
+            {/* shop spec §5.1: a New mark until the store is first opened */}
+            {open('shop') && !shopVisited && <span className="home-place-badge home-place-new" data-testid="shop-new" aria-hidden>New</span>}
           </button>
           {town && <button type="button" className="home-place" data-testid="open-town" onClick={() => setTownOpen(true)}>
             <span className="home-place-icon" aria-hidden><img src="art/ui/icons/postal-town.webp" alt="" width="46" height="46" /></span>

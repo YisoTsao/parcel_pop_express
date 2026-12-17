@@ -18,6 +18,8 @@ it('migrates existing progress and sanitizes slots and ownership independently',
   expect(save.wardrobe).toEqual({
     coins: 42, owned: [...STARTER_ITEMS, 'delivery-parcel'], equipped: { back: 'delivery-parcel' },
     collection: [{ name: '郵差', slots: { back: 'delivery-parcel' } }],
+    // the parcel prop counts as a purchase, so this older save skips the first-visit guide
+    setRewards: [], wishlist: null, shop: { visited: true, guideDone: true, seen: {} },
   });
 });
 
@@ -57,7 +59,8 @@ it('buys and saves the two outfit pieces while retaining shoes already owned in 
   expect(wardrobe.owned).not.toContain('forest-post-shoes');
   expect(wardrobe.equipped.shoes).toBeUndefined();
   const bought = purchaseHouse(house, wardrobe, bundle, [1, 2])!.wardrobe;
-  expect(bought.coins).toBe(65);
+  // shop spec §4.2: the honey set costs 85 (85% of 45 + 55)
+  expect(bought.coins).toBe(35);
   expect(bought.owned).not.toContain('honey-post-shoes');
   expect(isHouseOwned(bundle, house, bought)).toBe(true);
   expect(purchaseHouse(house, bought, bundle, [])).toBeNull();

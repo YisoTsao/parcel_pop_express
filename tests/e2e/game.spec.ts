@@ -292,6 +292,8 @@ test('D83 package opening: a win stamps materials in and can send the player to 
     stars: { 2: 3, 3: 3 }, wardrobe: { coins: 400 }, progression: { materials: { brick: 4, glass: 4, wood: 4, lamp: 6 } },
   })));
   await page.goto('/?e2e=1');
+  // boot.tsx loads after the loader, so wait for the hook before using it
+  await page.waitForFunction(() => (window as any).__ppe);
   // Continue now points at the next uncleared stop (§3.3), so open level 1 directly
   await page.evaluate(() => (window as any).__ppe.state().startLevel(1));
   await expect.poll(() => page.evaluate(() => !!(window as any).__ppe?.rows())).toBe(true);

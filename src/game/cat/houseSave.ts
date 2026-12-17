@@ -3,6 +3,7 @@ import { DEFAULT_FURNITURE, HOUSE_BY_ID, type HouseProduct } from './houseCatalo
 import { MAX_STOCK, migrateLayout, validateLayout, type FurnitureInstance } from './furniturePlacement';
 import type { WardrobeSave } from './wardrobeSave';
 import { productLock, type TownLevels } from './productLock';
+import { priceFor } from './shopEconomy';
 import { MATERIALS, payBuild, rushNeeded, stampBalance, type BuildCost, type Material, type Progression } from './materials';
 
 export interface RoomState {
@@ -105,8 +106,10 @@ export function isHouseOwned(product: HouseProduct, house: HouseSave, wardrobe: 
 }
 
 export function purchaseHouse(house: HouseSave, wardrobe: WardrobeSave, product: HouseProduct, completed: readonly number[], town: TownLevels = {}) {
-  if (productLock(product, house.level, completed, town) || wardrobe.coins < product.price) return null;
-  const nextWardrobe = { ...wardrobe, coins: wardrobe.coins - product.price };
+  // Sets credit the pieces already owned (shop spec §4.2), so they are charged their offer price.
+  const price = priceFor(product, wardrobe.owned);
+  if (productLock(product, house.level, completed, town) || wardrobe.coins < price) return null;
+  const nextWardrobe = { ...wardrobe, coins: wardrobe.coins - price };
   if (product.kind === 'furniture') {
     const count = house.inventory[product.id] ?? 0;
     if (count >= MAX_STOCK) return null;

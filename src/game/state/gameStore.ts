@@ -36,7 +36,7 @@ import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
 
 import type { Loadout } from '../cat/catalog';
-import { commitLook, purchase, winReward, type WardrobeSave, type WinReward } from '../cat/wardrobeSave';
+import { claimSetRewards, commitLook, purchase, winReward, type ShopState, type WardrobeSave, type WinReward } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
 import { setLocale } from '../../shared/i18n';
 import { tipsForLevel, type TipId } from '../tips';
@@ -169,6 +169,12 @@ export interface GameStore {
   feedBiscuit(): boolean;
   saveCatLook(look: Loadout, name?: string): boolean;
   deleteCatLook(name: string): void;
+  /** Sets completed by the last purchase (their one-time reward is already credited); the shop celebrates them. */
+  setReward: { sets: string[]; key: number } | null;
+  clearSetReward(): void;
+  /** Pin (or unpin with null) the shop's savings goal. */
+  setWishlist(id: string | null): void;
+  updateShop(patch: Partial<ShopState>): void;
 }
 
 function hudFrom(s: GameState): HudView {
@@ -219,6 +225,12 @@ export const useGame = create<GameStore>((set, get) => {
     writeSave(save);
     set({ save });
   };
+  /** After any purchase: pay out sets it completed (once each) and remember them for the celebration. */
+  const withSetRewards = (wardrobe: WardrobeSave) => {
+    const claimed = claimSetRewards(wardrobe);
+    if (claimed.sets.length) set({ setReward: { sets: claimed.sets, key: Date.now() } });
+    return claimed.wardrobe;
+  };
   return {
   previous: null,
   startVisualTest() { begin(visualTestLevel, null, get().save); },
@@ -244,6 +256,7 @@ export const useGame = create<GameStore>((set, get) => {
   lastLoot: null,
   houseIntent: null,
   townIntent: false,
+  setReward: null,
   save: initialSave,
   showSettings: false,
   tutorial: null,
@@ -468,7 +481,7 @@ export const useGame = create<GameStore>((set, get) => {
   buyCatItem(id) {
     const result = purchase(get().save.wardrobe, id, get().save.completedLevelIds);
     if (!result) return false;
-    updateWardrobe(result);
+    updateWardrobe(withSetRewards(result));
     return true;
   },
 
@@ -532,7 +545,7 @@ export const useGame = create<GameStore>((set, get) => {
     const product = HOUSE_BY_ID.get(id);
     const changes = product && purchaseHouse(current.house, current.wardrobe, product, current.completedLevelIds, current.town.levels);
     if (!changes) return false;
-    const save = { ...current, ...changes };
+    const save = { ...current, ...changes, wardrobe: withSetRewards(changes.wardrobe) };
     writeSave(save);
     set({ save });
     return true;
@@ -588,6 +601,20 @@ export const useGame = create<GameStore>((set, get) => {
   deleteCatLook(name) {
     const wardrobe = get().save.wardrobe;
     updateWardrobe({ ...wardrobe, collection: wardrobe.collection.filter(look => look.name !== name) });
+  },
+
+  clearSetReward() {
+    set({ setReward: null });
+  },
+
+  setWishlist(id) {
+    const wardrobe = get().save.wardrobe;
+    if (wardrobe.wishlist !== id) updateWardrobe({ ...wardrobe, wishlist: id });
+  },
+
+  updateShop(patch) {
+    const wardrobe = get().save.wardrobe;
+    updateWardrobe({ ...wardrobe, shop: { ...wardrobe.shop, ...patch, seen: { ...wardrobe.shop.seen, ...patch.seen } } });
   },
 
   toggleSettings(open) {

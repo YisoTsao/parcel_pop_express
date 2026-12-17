@@ -44,6 +44,8 @@ interface PreviewProps {
   onArrival: (request: HouseRequest, item: FurnitureInstance) => void;
   onStatus: (status: HouseStatus) => void;
   onAssetError: () => void;
+  /** Bumped by the shop to make the fitting cat hop happily (buying, wearing, a surprise look). */
+  cheer?: number;
 }
 
 function Architecture({ floor, wall, preset, width, options }: { width?: number; floor: string; wall: string; preset: HouseLightPreset; options?: ShellOptions }) {
@@ -200,6 +202,12 @@ function Actor({ props, reduced, focus, roomPosition, reset }: {
   hooks.current = props;
   useCatLook(cat, look, onAssetError);
   useEffect(() => () => cat.dispose(), [cat]);
+  const cheer = props.cheer ?? 0;
+  useEffect(() => {
+    if (!studio || !cheer) return;
+    cat.animation.request('happy');
+    invalidate();
+  }, [cheer, studio, cat, invalidate]);
   useEffect(() => { cat.setReducedMotion(reduced); cat.animation.setWalkRate(WALK_RATE); }, [cat, reduced]);
   useEffect(() => {
     if (!studio) return;
@@ -492,7 +500,7 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
       orbit.update();
       invalidate();
     }
-    const next = span * (studio ? 1 : zoom);
+    const next = span * zoom;
     const previous = camera.userData.buttonZoom as number | undefined;
     if (previous !== next) {
       camera.zoom = MathUtils.clamp(previous && previous > 0 ? camera.zoom * next / previous : next, span * .57, span * 2.15);
@@ -532,12 +540,12 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
   const elevation = PRESETS[camPreset].elevation * Math.PI / 180;
   // Life mode: one finger pans, two fingers pinch (V7 §6); the mouse keeps drag-to-rotate, right-drag pans.
   // Edit mode: one finger belongs to the furniture drag, so the camera only takes the pinch.
-  return <OrbitControls ref={controls} enablePan={pan} enableZoom={!studio} enableRotate={!edit && !studio} enableDamping={!reduced}
+  return <OrbitControls ref={controls} enablePan={pan} enableZoom enableRotate={!edit && !studio} enableDamping={!reduced}
     touches={pan ? { ONE: TOUCH.PAN, TWO: TOUCH.DOLLY_PAN } : { ONE: TOUCH.ROTATE, TWO: TOUCH.DOLLY_PAN }}
     onStart={() => { if (!studio) manual.current = true; }}
     minAzimuthAngle={studio ? -Infinity : .12} maxAzimuthAngle={studio ? Infinity : 1.08}
     minPolarAngle={studio ? .58 : Math.min(.70, Math.PI / 2 - elevation - .15)} maxPolarAngle={studio ? 1.64 : 1.28}
-    minZoom={span * .57} maxZoom={span * 2.15} zoomSpeed={.65} rotateSpeed={.65} />;
+    minZoom={span * (studio ? .9 : .57)} maxZoom={span * 2.15} zoomSpeed={.65} rotateSpeed={.65} />;
 }
 
 /** Remembered across room switches (CatRoom remounts the preview per room). */
@@ -585,8 +593,10 @@ export default function CatPreview(props: PreviewProps) {
   const roomPosition = useRef<Point>(SPAWN);
   const focused = props.life && follow;
   const lighting = props.studio ? 'day' : preset;
+  /** §5.6: the canvas stays hidden behind a still portrait until its first real frame, then fades in. */
+  const [ready, setReady] = useState(false);
   return <>
-    <div className="cat-view" style={props.studio || props.edit ? undefined : { backgroundImage: `linear-gradient(160deg, ${HOUSE_BACKDROPS[lighting].join(', ')})` }}
+    <div className="cat-view" data-ready={ready} style={props.studio || props.edit ? undefined : { backgroundImage: `linear-gradient(160deg, ${HOUSE_BACKDROPS[lighting].join(', ')})` }}
       aria-label={props.merchandise ? t('商品 3D 預覽') : props.studio ? t('橘貓 3D 試穿，拖曳可旋轉') : t('貓咪小屋 3D 場景')}>
       <Canvas orthographic camera={{ position: [6.2, 6.65, 10.7], near: .05, far: 65 }}
         frameloop={reduced || props.edit ? 'demand' : 'always'} shadows={quality !== 'low' ? 'percentage' : false}
@@ -612,7 +622,12 @@ export default function CatPreview(props: PreviewProps) {
           <Suspense fallback={null}><Actor props={props} reduced focus={focus} roomPosition={roomPosition} reset={reset} /></Suspense>
           <SceneReady />
         </> : <Actor props={props} reduced={reduced} focus={focus} roomPosition={roomPosition} reset={reset} />}
+        <FirstFrame onReady={setReady} />
       </Canvas>
+      {!ready && <div className="cat-view-loading" aria-hidden>
+        <img src={CHARACTER.portrait} alt="" />
+        <span>{t('正在載入 3D 場景…')}</span>
+      </div>}
       {showTags && <nav className="house-room-tags" aria-label={t('切換房間')}>
         {plan.rooms.map((room, index) => <button key={room.id} type="button" className="house-room-tag" ref={el => { tags.current[index] = el; }}
           aria-current={room.id === active ? 'true' : undefined} onClick={() => room.id !== active && enterRoom(room.id)}>
@@ -643,11 +658,21 @@ export default function CatPreview(props: PreviewProps) {
         </>}
         </div>
         <button type="button" aria-label={t('恢復預設視角')} onClick={() => { setZoom(1); setFollow(false); setReset(value => value + 1); }}>↺</button>
-        {!props.studio && <><button type="button" className="cat-zoom-btn" aria-label={t('縮小預覽')} disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
+        {<><button type="button" className="cat-zoom-btn" aria-label={t('縮小預覽')} disabled={zoom <= .7} onClick={() => setZoom(value => MathUtils.clamp(value - .15, .7, 1.6))}>−</button>
         <button type="button" className="cat-zoom-btn" aria-label={t('放大預覽')} disabled={zoom >= 1.6} onClick={() => setZoom(value => MathUtils.clamp(value + .15, .7, 1.6))}>＋</button></>}
       </>}
     </div>
   </>;
+}
+
+/** Reports the first frame that actually drew something (mounted only once the scene's assets resolved). */
+function FirstFrame({ onReady }: { onReady: (ready: boolean) => void }) {
+  const done = useRef(false);
+  useFrame(({ gl, invalidate }) => {
+    if (done.current) return;
+    if (gl.info.render.calls > 0) { done.current = true; onReady(true); } else invalidate();
+  });
+  return null;
 }
 
 function SceneReady() {
