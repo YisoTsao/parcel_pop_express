@@ -110,7 +110,9 @@ export function GameShell() {
       unlockAudio();
       const { r, c } = s.selected;
       const cols = s.game?.allowColumnMoves ?? false;
-      const k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      // W/A/S/D by physical key position (e.code), so AZERTY's Z/Q/S/D works too (CrazyGames controls guideline)
+      const WASD: Record<string, string> = { KeyW: 'w', KeyA: 'a', KeyS: 's', KeyD: 'd' };
+      const k = WASD[e.code] ?? (e.key.length === 1 ? e.key.toLowerCase() : e.key);
       if (k === 'ArrowLeft' || k === 'ArrowRight') submitMove({ line: 'row', index: r, direction: k === 'ArrowLeft' ? 'left' : 'right' });
       else if ((k === 'ArrowUp' || k === 'ArrowDown') && cols) submitMove({ line: 'col', index: c, direction: k === 'ArrowUp' ? 'up' : 'down' });
       else if (k === 'ArrowUp' || k === 'w') select(Math.max(0, r - 1), c);

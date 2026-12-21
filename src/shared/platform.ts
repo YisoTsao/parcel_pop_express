@@ -17,6 +17,9 @@ interface CrazySdk {
     gameplayStop(): void;
     happytime(): void;
   };
+  user?: {
+    systemInfo?: { locale?: string };
+  };
   data: {
     getItem(key: string): string | null;
     setItem(key: string, value: string): void;
@@ -90,6 +93,16 @@ export async function initPlatform(): Promise<void> {
 }
 
 export const platformActive = () => sdk !== null;
+
+/** The portal's language tag (SDK `user.systemInfo.locale`, e.g. "en-US"); null off-portal or when unknown. */
+export function platformLocale(): string | null {
+  try {
+    const tag = sdk?.user?.systemInfo?.locale;
+    return typeof tag === 'string' && tag ? tag : null;
+  } catch {
+    return null;
+  }
+}
 
 /** localStorage-shaped save access: the SDK data module on CrazyGames, localStorage elsewhere. Throws like localStorage. */
 export const storage = {

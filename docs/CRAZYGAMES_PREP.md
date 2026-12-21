@@ -41,7 +41,10 @@
 8. **上傳前驗證**：
    - [x] 重新 build、量 dist 大小、子路徑載入。
    - [x] E2E 40/40（見上方「已量測」）。
-   - [ ] Developer Portal 上傳 `dist/` 內容（zip 時 `index.html` 要在最上層），**Progress Save 選 Data Module**。
+   - [x] 封面三張、英文描述與操作說明：`docs/crazygames-submission/`（D130）。
+   - [x] 打包：`parcel-pop-express.zip`（29 MB、220 個檔案、`index.html` 在最上層、已排除 `.DS_Store`；zip 不進版控）。
+   - [ ] 預覽影片（橫式＋直式 1080p，15–20 秒，無聲）：負責人錄製，規格見 `docs/crazygames-submission/LISTING.md`。
+   - [ ] Developer Portal 上傳 zip，**Progress Save 選 Data Module**。
    - [ ] CrazyGames Preview 工具 QA：gameplay 事件、存檔跨重新整理、`muteAudio`、iframe 內滾輪／方向鍵不捲動外層頁面。
    - [ ] Android Chrome／iOS Safari 實機（尚未測，不可宣稱通過）。
 
@@ -76,6 +79,7 @@
 | D127 | 前 10 關難度 | 第 1～5 關 3 色改 4 色並重設目標量／步數，第 6～10 關重設目標量／步數；數據與理由見 `docs/DIFFICULTY_TUNING.md`。產生器第 1～5 關設定同步改 4 色（`ramp.ts`） | 規格 §5.1 |
 | D128 | 連鎖節奏與操作 | 連鎖 ≥ 6 輪時每輪動畫依剩餘時間預算壓縮（一般 2.6 秒、長連鎖 4.2 秒上限），連鎖中點擊／按鍵 5 倍速快轉；實測 11 輪連鎖 3.3～3.4 秒，快轉後 1.1～1.5 秒。拖曳起點落在盤面外緣 0.75 格內會歸到最近的邊緣格（修底排與角落拖不動），手勢門檻 22px | 規格 §5.2、§5.4 |
 | D129 | 載入、地圖、平台介接 | **載入**：`index.html` 內嵌品牌載入畫面與進度條（Three.js `DefaultLoadingManager` 回報進度），首頁 3D 首幀前先顯示首頁靜態圖（`public/art/ui/home-placeholder-*.webp`），不再出現空白或建築逐一跳出。**地圖**：章節縮圖改用專用小圖（原本是 1920px 地板圖中央裁切，看起來是空白圓圈）；寬度 ≥ 1100 時三欄：左「本章明信片＋進度」、中路線、右「下一站」可直接開始，手機版不變。**favicon**：補 `favicon.svg`（原本 `favicon.ico` 404 是主控台唯一錯誤）。**§7.3 介接層**見下節 | 規格 §6、§7 |
+| D130 | 上架當日收尾（2026-12-21） | **語言**：首次開啟的語言改為優先看 SDK `user.systemInfo.locale`（官方建議），沒有 SDK 時才看 `navigator.language`；`zh*` → 繁中，其餘英文，已存的選擇仍優先（`platformLocale()`）。**鍵盤**：W/A/S/D 改依實體按鍵位置（`e.code`），AZERTY 的 Z/Q/S/D 也能用。**封面**：從遊戲內 3D 首頁（英文招牌，3840×2160 算圖）裁切，加標題招牌，三種尺寸；只含遊戲名稱。**影片**：Playwright 錄影位元率不足 1080p 品質，交由負責人錄製。驗證：單元測試 520/520、`validate:levels` 300 關全數有解、`?useLocalSdk=true` 正式版 build 主控台無錯誤 | 官方 requirements（technical、game-covers）2026-12-21 讀取 |
 
 ## §7.3 平台介接層（`src/shared/platform.ts`）
 

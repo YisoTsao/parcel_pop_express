@@ -11,6 +11,7 @@
 import { create } from 'zustand';
 import { EN } from './en';
 import { documentTitle } from '../brand';
+import { platformLocale } from '../platform';
 
 export type Locale = 'zh-TW' | 'en';
 export const LOCALES: { id: Locale; label: string }[] = [
@@ -23,12 +24,13 @@ export function isLocale(x: unknown): x is Locale {
 }
 
 /**
- * First-run language (CRAZYGAMES_FIX_SPEC §3.1): the browser's primary language decides —
- * `zh…` gets zh-TW, everything else English. Saved choices always win over this.
+ * First-run language (CRAZYGAMES_FIX_SPEC §3.1): on CrazyGames the SDK's `systemInfo.locale` decides (their
+ * docs: use it, English as fallback); elsewhere the browser's primary language. `zh…` gets zh-TW, everything
+ * else English. Saved choices always win over this.
  */
 export function detectLocale(): Locale {
   try {
-    const tag = (typeof navigator === 'undefined' ? '' : navigator.language || navigator.languages?.[0] || '').toLowerCase();
+    const tag = (platformLocale() ?? (typeof navigator === 'undefined' ? '' : navigator.language || navigator.languages?.[0] || '')).toLowerCase();
     return tag.startsWith('zh') ? 'zh-TW' : 'en';
   } catch {
     return 'en';
