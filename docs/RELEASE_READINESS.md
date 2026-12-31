@@ -8,7 +8,7 @@
 |---|---|---|
 | 新手第一關（22 綠／10 步、可跳過教學、失敗後引導） | 通過（程式） | `tests/engine/release-qa.test.ts`、`docs/DIFFICULTY_TUNING.md`；缺兩位沒玩過的真人試玩 |
 | 300 關見證解、重播一致 | 通過 300/300 | `docs/LEVEL_REPORT.md`（含關卡檔 SHA-256） |
-| 2D／無 WebGL：首頁、換裝、棋盤演出 | 通過（雲端 Chromium） | `tests/e2e/release-qa.spec.ts`、[前後對照圖](screenshots/qa-2026-12-31/compare-800x450.jpg) |
+| 2D／無 WebGL：首頁、換裝、棋盤演出 | 通過（雲端 Chromium） | `tests/e2e/release-qa.spec.ts` |
 | 9 種尺寸：教學泡泡不遮擋、文字 ≥ 11px、不橫向捲動 | 通過（模擬尺寸） | 800×450、821×462、907×510、1216×684、1366×768、390×844、844×390、320×568、430×932 |
 | 商店購買 240→185、穿戴、重新載入 | 通過 | 同上 E2E |
 | SDK：開場期限、gameplayStart／Stop 成對、存檔走 SDK | 通過（用假的 SDK 記錄事件） | 缺官方 Preview 工具的真實 SDK 驗證 |
