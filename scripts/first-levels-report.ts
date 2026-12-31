@@ -39,7 +39,7 @@ for (const [count, moveLimit] of [[27, 8], [27, 10], [22, 8], [22, 10]] as const
   const level = { ...now[0]!, moveLimit, objectives: [{ type: 'collectColor' as const, color: 'G' as const, count }] };
   const greedy = seeds.filter((seed) => { const lv = { ...level, seed }; return taught(lv, (s) => blindGreedyMove(s, stateMoves(s, levelMoves(lv)))).status === 'won'; }).length;
   const ends = Array.from({ length: runs }, (_, i) => { const rnd = mulberry(9000 + i); return taught(level, (s) => casual(s, rnd)); });
-  const stars = [3, 2, 1].map((n) => pct(ends.filter((s) => s.status === 'won' && starsFor(moveLimit, s.remainingMoves) === n).length / runs));
+  const stars = [3, 2, 1].map((n) => pct(ends.filter((s) => s.status === 'won' && starsFor(moveLimit, s.remainingMoves, moveLimit === 10 && count === 22 ? 1 : undefined) === n).length / runs));
   const hint = taught(level, (s) => bestMove(s)!);
   console.log(`| ${count} 綠／${moveLimit} 步 | ${greedy}/64 | ${pct(ends.filter((s) => s.status === 'won').length / runs)} | ${stars.join(' / ')} | ${hint.status === 'won' ? '勝' : '敗'}，用 ${moveLimit - hint.remainingMoves}/${moveLimit} 步 |`);
 }

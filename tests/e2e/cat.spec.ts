@@ -47,6 +47,7 @@ test('shop unlocks, furniture and two-piece outfits persist with the same wallet
   await page.getByRole('button', { name: '太棒了' }).click();
   await expect(page.getByRole('list', { name: '目前試穿' }).getByRole('img', { name: /鞋/ })).toHaveCount(0);
   await page.getByRole('button', { name: '立即裝備' }).click();
+  await page.getByTestId('look-change').getByRole('button', { name: '關閉' }).click(); // before / after card
 
   await page.getByRole('button', { name: '精選', exact: true }).click();
   await expect(page.getByRole('navigation', { name: '商品分類' }).getByRole('button', { name: /^(玩具|消耗品|鞋子)$/ })).toHaveCount(0);
@@ -126,6 +127,7 @@ test('3D home, routed furniture interaction, fitting and responsive evidence', a
   await page.getByRole('button', { name: '購買蜂蜜工作圍裙，55 金幣' }).click();
   await confirmBuy(page);
   await page.getByRole('button', { name: '立即裝備' }).click();
+  await page.getByTestId('look-change').getByRole('button', { name: '關閉' }).click(); // before / after card
   // shop spec §6.1: the fitting room zooms too (buttons on desktop; phones fold camera tools and use pinch)
   if (!isMobile) {
     await expect(page.getByRole('button', { name: '放大預覽' })).toBeVisible();
@@ -217,6 +219,7 @@ test('the collection fits all eight items and saves a raincoat and backpack toge
   await page.getByRole('button', { name: '購買森林小背包，280 金幣' }).click();
   await confirmBuy(page);
   await page.getByRole('button', { name: '立即裝備' }).click();
+  await page.getByTestId('look-change').getByRole('button', { name: '關閉' }).click(); // before / after card
   const equipped = () => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).wardrobe.equipped, saveKey);
   await expect.poll(equipped).toEqual({ head: 'courier-cap', outfit: 'honey-raincoat', back: 'moss-backpack' });
   await page.getByRole('button', { name: '衣櫃', exact: true }).click();

@@ -419,7 +419,7 @@ export const useGame = create<GameStore>((set, get) => {
     let lastReward: WinReward | null = null;
     let lastLoot: GameStore['lastLoot'] = null;
     if (game.status === 'won' && game.levelId !== visualTestLevel.id) {
-      lastStars = starsFor(game.moveLimit, game.remainingMoves);
+      lastStars = starsFor(game.moveLimit, game.remainingMoves, get().dailyDate ? undefined : game.levelId);
       const key = starKey(game.levelId, daily);
       const best = Math.max(save.stars[key] ?? 0, lastStars) as 1 | 2 | 3;
       const firstClear = daily ? !save.dailyDone.includes(daily) : !save.completedLevelIds.includes(game.levelId);

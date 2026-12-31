@@ -45,6 +45,6 @@ export function play(level: LevelDefinition, policy: Policy, seed: number): Run 
     gains.push(goalHave(s) - before);
   }
   const won = s.status === 'won';
-  return { won, stars: won ? starsFor(level.moveLimit, s.remainingMoves) : 0, used: level.moveLimit - s.remainingMoves, gains };
+  return { won, stars: won ? starsFor(level.moveLimit, s.remainingMoves, level.id) : 0, used: level.moveLimit - s.remainingMoves, gains };
 }
 

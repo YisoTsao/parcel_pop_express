@@ -36,6 +36,7 @@ test('§5.1 first visit: New mark → guide → cancel costs nothing → first p
   await expect.poll(() => coins(page)).toBe(65);
   await expect(guide).toContainText('立即裝備');
   await page.getByRole('button', { name: '立即裝備' }).click();
+  await page.getByTestId('look-change').getByRole('button', { name: '關閉' }).click(); // before / after card
   await expect(page.getByText('第一件新衣服到手')).toBeVisible();
   await expect(guide).toHaveCount(0);
   expect(await coins(page)).toBe(65);

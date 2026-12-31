@@ -11,6 +11,7 @@ import { commissions } from '../../src/game/cat/commissions';
 import { ITEMS } from '../../src/game/cat/catalog';
 import { lookLayers } from '../../src/game/cat/lookLayers';
 import { defaultSave, furtherSave } from '../../src/shared/storage';
+import { starsFor } from '../../src/shared/stars';
 import { wantsSdk } from '../../src/shared/platform';
 import { useGame } from '../../src/game/state/gameStore';
 
@@ -43,6 +44,12 @@ describe('first level (QA-04)', () => {
     const after = applyMove(applyMove(createGameState(level), row).nextState, col).nextState;
     expect(after.status).toBe('ready');
     expect(after.remainingMoves).toBe(8);
+  });
+  it('leaves 3★ for a replay: the witness earns it, a tutorial run cannot', () => {
+    const level = getLevel(1)!;
+    expect(starsFor(level.moveLimit, level.moveLimit - level.witnessMoves.length, 1)).toBe(3);
+    expect(starsFor(level.moveLimit, 5, 1)).toBe(2);
+    expect(starsFor(level.moveLimit, 0, 1)).toBe(1);
   });
   it('gives level 1 two hints with almost no wait and normal limits from level 2', () => {
     expect(hintRules(1, 0)).toEqual(FIRST_LEVEL_HINTS);
