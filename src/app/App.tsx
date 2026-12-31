@@ -10,6 +10,7 @@ import { DailyCalendar } from '../game/ui/DailyCalendar';
 import { t, useLocale } from '../shared/i18n';
 import { useLayout } from '../game/render3d/layoutStore';
 import { hideBootLoader } from '../shared/bootLoader';
+import { platformLoadingDone } from '../shared/platform';
 
 const CatRoom = lazy(() => import('../game/ui/CatRoom'));
 const HomeDiorama = lazy(() => import('../game/render3d/HomeDiorama'));
@@ -38,6 +39,18 @@ function HomePlaceholder() {
   );
 }
 
+/** 2D mode and devices without WebGL: a sharp, pre-rendered still of the same forest post office (scripts/bake-home-still.mjs). */
+function HomeStill() {
+  return (
+    <div className="home-still" data-testid="home-still" aria-hidden>
+      <picture>
+        <source media="(max-aspect-ratio: 4/5)" srcSet="art/ui/home-still-tall.webp" />
+        <img src="art/ui/home-still-wide.webp" alt="" onLoad={hideBootLoader} onError={hideBootLoader} />
+      </picture>
+    </div>
+  );
+}
+
 export function App() {
   const screen = useGame((s) => s.screen);
   const quality = useGame(s => s.save.graphicsQuality);
@@ -45,11 +58,15 @@ export function App() {
   const locale = useLocale();
   useEffect(() => music.setScene(screen === 'playing' ? 'play' : 'menu'), [screen]);
   const home3d = screen === 'home' && quality !== '2d' && hasWebGL();
-  // Boot screen: menus without a 3D scene have nothing left to load once mounted (the playing screen
-  // waits for its board in boot.tsx; the home screen for its placeholder still).
+  // Boot screen: menus without a scene have nothing left to load once mounted (the playing screen waits
+  // for its board in boot.tsx; the home screen for its still).
   useEffect(() => {
-    if (screen !== 'playing' && !home3d) hideBootLoader();
-  }, [screen, home3d]);
+    if (screen !== 'playing' && screen !== 'home') hideBootLoader();
+  }, [screen]);
+  const homeStill = screen === 'home' && !home3d;
+  useEffect(() => {
+    if (homeStill) platformLoadingDone();
+  }, [homeStill]);
   return (
     <div className="app" data-screen={screen} data-locale={locale}>
       <div className="bg" aria-hidden>
@@ -63,6 +80,7 @@ export function App() {
           <HomePlaceholder />
         </>
       )}
+      {homeStill && <HomeStill />}
       <div className="frame">
         {screen === 'home' && <HomeScreen />}
         {screen === 'select' && <LevelSelect />}

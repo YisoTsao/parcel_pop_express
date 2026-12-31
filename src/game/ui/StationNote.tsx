@@ -1,6 +1,7 @@
 import type { CSSProperties } from 'react';
 import { useGame } from '../state/gameStore';
 import { useLayout } from '../render3d/layoutStore';
+import { currentWish } from '../cat/wish';
 import { levelHint, useT } from '../../shared/i18n';
 
 const COMBO_LINES = ['', '', '連鎖出貨，做得好！', '好順手，繼續保持！', '物流之神就是你！'];
@@ -15,9 +16,13 @@ export function StationNote() {
   const hud = useGame((s) => s.hud);
   const status = useGame((s) => s.game?.status);
   const phase = useGame((s) => s.phase);
+  // the last move lined nothing up: say it was played on purpose, not ignored
+  const quiet = useGame((s) => !!s.game && s.game.turn > 0 && s.game.comboCount === 0);
   const cols = useGame((s) => s.game?.allowColumnMoves ?? false);
   const hint = useGame((s) => s.level?.hint);
   const rows = useLayout((s) => s.rows);
+  const save = useGame((s) => s.save);
+  const wish = currentWish(save);
   const t = useT();
 
   const settled = phase !== 'resolving';
@@ -28,6 +33,7 @@ export function StationNote() {
   else if (settled && status === 'lost') [mood, line] = ['lost', t('別灰心，再試一次一定可以！')];
   else if (combo && phase === 'resolving' && combo.n >= 2) [mood, line] = ['cheer', t(COMBO_LINES[Math.min(combo.n, 4)]!)];
   else if (moves <= 2) [mood, line] = ['worried', t('只剩 {n} 步，仔細看看喔！', { n: moves })];
+  else if (settled && quiet) line = t('這步沒有湊成 3 個，不過貨箱排好了，下一步出貨吧！');
 
   const top = rows?.[0];
   const style = top ? ({ '--tray-left': `${top.left}px`, '--tray-top': `${top.y - top.height / 2}px`, '--cell': `${top.height}px` } as CSSProperties) : undefined;
@@ -39,6 +45,12 @@ export function StationNote() {
       <p className="station-note-text" aria-live="polite">
         {line}
       </p>
+      {wish && (
+        <span className="station-wish" data-testid="note-wish" data-ready={wish.gap === 0} role="img" aria-label={t('心願：{name}，{have}/{need} 金幣', { name: wish.name, have: Math.min(wish.coins, wish.price), need: wish.price })}>
+          <img src={wish.thumbnail} alt="" width="26" height="26" />
+          {Math.min(wish.coins, wish.price)}/{wish.price}
+        </span>
+      )}
       <span className="station-note-paw" aria-hidden />
     </aside>
   );

@@ -1,11 +1,12 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { hasWebGL } from '../render3d/webgl';
 import { useGame } from '../state/gameStore';
-import { CHARACTER, cleanLook, DEFAULT_LOOK, ITEMS, ITEMS_BY_ID, SLOT_LABELS, type Item, type Slot, type Loadout } from '../cat/catalog';
+import { cleanLook, DEFAULT_LOOK, ITEMS, ITEMS_BY_ID, SLOT_LABELS, type Item, type Slot, type Loadout } from '../cat/catalog';
 import { MAX_COLLECTION, MAX_LOOK_NAME, nextLookName } from '../cat/wardrobeSave';
 import { BUNDLES, collectionProgress, priceFor, recommendFirstBuy, setOffer, SET_REWARD } from '../cat/shopEconomy';
 import { stampBalance, MATERIALS, MATERIAL_INFO } from '../cat/materials';
 import { townUnlocked } from '../town/townSave';
+import { continueLevelId } from '../data/levels';
 import { isUnlocked, UNLOCK_LEVEL } from '../cat/unlocks';
 import type { SaveData } from '../../shared/storage';
 import { track } from '../../shared/analytics';
@@ -15,6 +16,7 @@ import type { HouseRequest, HouseStatus } from '../cat/CatPreview';
 import { HOUSE_BY_ID, HOUSE_PRODUCTS, SHOP_CATEGORIES, houseCategory, houseThumbnail, type FurnitureSlot, type HouseProduct, type ShopCategory } from '../cat/houseCatalog';
 import { availablePosition, countPlaced, furnitureDefinition, GRID, MAX_STOCK, preferredPosition, type FurnitureInstance } from '../cat/furniturePlacement';
 import { useFurnitureEditor } from '../cat/useFurnitureEditor';
+import { LookPortrait } from './LookPortrait';
 import { HouseOverview } from './HouseOverview';
 import { ROOM_NAMES, roomWidth } from '../cat/houseProgression';
 import { availableRoomInventory, isHouseOwned } from '../cat/houseSave';
@@ -89,17 +91,18 @@ const zoneText = (productId: string, slot: FurnitureSlot): [string, string] => {
   return product?.town ? [product.name, t('橘貓在{name}旁聞花香。', { name: product.name })] : [t(ZONE_ACTIONS[slot][1]), t(ZONE_ACTIONS[slot][2])];
 };
 
-function Portrait({ label }: { label: string }) {
+/** The still cat (2D mode, no WebGL, 3D still loading) wearing exactly this look. */
+function Portrait({ label, look }: { label: string; look: Loadout }) {
   return <div className="cat-portrait">
-    <img src={CHARACTER.portrait} alt={t('橘貓的預設造型')} />
+    <LookPortrait look={look} />
     <span role="status">{label}</span>
   </div>;
 }
 
-class PreviewBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+class PreviewBoundary extends Component<{ children: ReactNode; look: Loadout }, { failed: boolean }> {
   state = { failed: false };
   static getDerivedStateFromError() { return { failed: true }; }
-  render() { return this.state.failed ? <Portrait label={t('3D 場景載入失敗')} /> : this.props.children; }
+  render() { return this.state.failed ? <Portrait label={t('3D 場景載入失敗')} look={this.props.look} /> : this.props.children; }
 }
 
 function Price({ value }: { value: number }) {
@@ -235,6 +238,37 @@ function SetRewardModal({ sets, close }: { sets: string[]; close: () => void }) 
   </div>;
 }
 
+/** After the first look change that follows a purchase: before → after, and where to go next. */
+function LookChange({ before, after, houseOpen, close }: { before: Loadout; after: Loadout; houseOpen: boolean; close: () => void }) {
+  const cancel = useRef(close);
+  cancel.current = close;
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === 'Escape') cancel.current(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+  const deliver = () => {
+    const { startLevel, save } = useGame.getState();
+    close();
+    startLevel(continueLevelId(save.completedLevelIds));
+  };
+  return <div className="cat-modal-backdrop" onClick={event => { if (event.target === event.currentTarget) close(); }}>
+    <div className="cat-modal cat-look-change" role="dialog" aria-modal="true" aria-label={t('換上新造型了！')} data-testid="look-change">
+      <button type="button" className="cat-wallet-close" aria-label={t('關閉')} onClick={close}>×</button>
+      <h2>{t('換上新造型了！')}</h2>
+      <div className="cat-before-after">
+        <figure><LookPortrait look={before} /><figcaption>{t('之前')}</figcaption></figure>
+        <span aria-hidden>→</span>
+        <figure data-new><LookPortrait look={after} /><figcaption>{t('現在')}</figcaption></figure>
+      </div>
+      <div className="cat-confirm-actions">
+        {houseOpen && <button type="button" onClick={() => goThroughCabinDoor('cat')}>{t('看看小屋')}</button>}
+        <button type="button" className="cat-primary" data-testid="look-deliver" autoFocus onClick={deliver}>{t('回去配送')}</button>
+      </div>
+    </div>
+  </div>;
+}
+
 type BuyOffer = { id: string; name: string; thumbnail: string; price: number; credit: number; blocked: string | null; jump?: 'town' | 'house'; run: () => boolean };
 
 /** FOREST_STORE_PLAN §6.2 即將到貨: the next series as a silhouette with its level. Not selectable. */
@@ -266,6 +300,9 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const { wardrobe, house, graphicsQuality, completedLevelIds, town: { levels: townLevels } } = save;
   const { buyCatItem, buyHouseItem, placeHouseItem, saveHouseLayout, saveCatLook, deleteCatLook, feedBiscuit, setWishlist, updateShop } = useGame.getState();
   const setReward = useGame(state => state.setReward);
+  /** Bought something since the last look change: the next change shows the before/after card. */
+  const boughtNew = useRef(false);
+  const [change, setChange] = useState<{ before: Loadout; after: Loadout } | null>(null);
   /** Purchase waiting for the confirmation dialog (§4.1). */
   const [confirming, setConfirming] = useState<BuyOffer | null>(null);
   /** Bumped to make the fitting cat do its happy hop (§5.1 step 3, §6.1). */
@@ -520,6 +557,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const bought = (id: string, price: number) => {
     track('shop_buy', { id, price, balance: useGame.getState().save.wardrobe.coins });
     playSfx('stamp');
+    boughtNew.current = true;
     if (guide === 'buy') { setGuide('wear'); track('shop_guide_step', { step: 'buy' }); }
   };
   /** The one purchase the action bar offers: the selected product, when it can still be bought. */
@@ -558,7 +596,10 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const focusedSet = mode === 'shop' && focusedProduct && 'kind' in focusedProduct && focusedProduct.kind === 'bundle'
     ? setOffer(focusedProduct, wardrobe.owned) : null;
   const equip = () => {
+    const before = wardrobe.equipped;
     if (!saveCatLook(draft)) return;
+    if (boughtNew.current) setChange({ before, after: draft });
+    boughtNew.current = false;
     track('wardrobe_wear', { look: Object.values(draft).join(',') });
     setNotice(t('已換上新造型'));
     setCheer(value => value + 1);
@@ -645,8 +686,8 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     <div className="cat-room-layout" ref={layoutRef}>
       <div className="cat-showcase">
         <div className="cat-window" data-fitting={fitting}>
-          {show3d ? <PreviewBoundary>
-            <Suspense fallback={<Portrait label={t('正在載入 3D 場景…')} />}>
+          {show3d ? <PreviewBoundary look={fitting ? draft : wardrobe.equipped}>
+            <Suspense fallback={<Portrait label={t('正在載入 3D 場景…')} look={fitting ? draft : wardrobe.equipped} />}>
               <CatPreview key={house.activeRoom} width={width} look={fitting ? draft : wardrobe.equipped} studio={fitting} life={mode === 'life'}
                 furniture={shown} selected={selected} request={request} layout={layout} cheer={cheer}
                 edit={mode === 'decorate' ? { ...editor, project } : undefined} showGrid={showGrid} photo={photo} onPhoto={() => setPhoto(value => !value)}
@@ -656,7 +697,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                   setNotice(t('橘貓向你打招呼。'));
                 }} onArrival={arrive} onAssetError={onAssetError} />
             </Suspense>
-          </PreviewBoundary> : <Portrait label={t('目前使用靜態角色預覽')} />}
+          </PreviewBoundary> : <Portrait label={t('目前使用靜態角色預覽')} look={fitting ? draft : wardrobe.equipped} />}
           <div className="cat-scene-label"><Icon name={fitting ? 'bookmark' : 'home'} size={19} />
             {furnishing ? furnishing.name : fitting ? t('試衣間') : ROOM_NAMES[house.activeRoom]}
           </div>
@@ -929,6 +970,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
       setConfirming(null);
       offer.run();
     }} />}
+    {change && !setReward && <LookChange {...change} houseOpen={isUnlocked('house', completedLevelIds)} close={() => setChange(null)} />}
     {setReward && <SetRewardModal sets={setReward.sets} close={() => useGame.getState().clearSetReward()} />}
   </main>;
 }

@@ -78,9 +78,11 @@ export function shiftGrid(grid: PieceGrid, move: Move): { grid: PieceGrid; slide
   return { grid: next, slides };
 }
 
-export function buildTimeline(start: PieceGrid, events: TurnEvent[], ids: IdSource): { steps: TimelineStep[]; grid: PieceGrid } {
+/** `grids[i]` is the board right after `steps[i]` (grids are never mutated once stored). */
+export function buildTimeline(start: PieceGrid, events: TurnEvent[], ids: IdSource): { steps: TimelineStep[]; grids: PieceGrid[]; grid: PieceGrid } {
   let grid: PieceGrid = start.map((r) => r.slice());
   const steps: TimelineStep[] = [];
+  const grids: PieceGrid[] = [];
   for (const ev of events) {
     switch (ev.type) {
       case 'LINE_SHIFTED': {
@@ -166,6 +168,7 @@ export function buildTimeline(start: PieceGrid, events: TurnEvent[], ids: IdSour
         steps.push({ kind: 'lost' });
         break;
     }
+    grids.push(grid);
   }
-  return { steps, grid };
+  return { steps, grids, grid };
 }

@@ -2,16 +2,17 @@ import { useState } from 'react';
 import { useGame } from '../state/gameStore';
 import { commissions, type Commission } from '../cat/commissions';
 import { Icon, type IconName } from './kit/Icons';
+import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { isUnlocked } from '../cat/unlocks';
 import { useT } from '../../shared/i18n';
 
-const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard', depot: 'parcel' };
+const ICONS: Record<Commission['id'], IconName> = { main: 'truck', house: 'home', daily: 'clipboard', depot: 'parcel', wish: 'bookmark' };
 
 /** Home commission board (GAME_LOOP_REDESIGN §3): main route, house need, today's order. */
 export function CommissionBoard({ today }: { today: string }) {
   const save = useGame(s => s.save);
   const t = useT();
-  const { startLevel, startDaily, openHouseOverview, openTownMap } = useGame.getState();
+  const { startLevel, startDaily, setWishlist, openHouseOverview, openTownMap } = useGame.getState();
   const [open, setOpen] = useState(() => {
     try { return matchMedia('(min-width: 900px) and (min-aspect-ratio: 1/1)').matches; } catch { return true; }
   });
@@ -23,6 +24,8 @@ export function CommissionBoard({ today }: { today: string }) {
     if (item.action.type === 'level') startLevel(item.action.id);
     else if (item.action.type === 'daily') startDaily(today);
     else if (item.action.type === 'town') openTownMap();
+    else if (item.action.type === 'shop') goThroughCabinDoor('shop');
+    else if (item.action.type === 'wish') { setWishlist(item.action.id); startLevel(item.action.level); }
     else openHouseOverview();
   };
   return (
@@ -36,10 +39,11 @@ export function CommissionBoard({ today }: { today: string }) {
         {board.map(item => (
           <li key={item.id}>
             <button type="button" className="commission-ticket" data-kind={item.id} data-ready={item.ready} data-testid={`commission-${item.id}`} onClick={() => run(item)}>
-              <span className="commission-stamp" aria-hidden><Icon name={ICONS[item.id]} size={18} /></span>
+              <span className="commission-stamp" aria-hidden>{item.goal ? <img src={item.goal.thumbnail} alt="" width="30" height="30" /> : <Icon name={ICONS[item.id]} size={18} />}</span>
               <span className="commission-text">
                 <span className="commission-tag">{item.tag}</span>
                 <span className="commission-title">{item.title}</span>
+                {item.goal && <span className="wish-track" aria-hidden><span style={{ width: `${item.goal.have / item.goal.need * 100}%` }} /></span>}
                 <small>{item.detail}</small>
               </span>
             </button>

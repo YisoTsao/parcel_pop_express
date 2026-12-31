@@ -140,6 +140,9 @@ function LevelCard({ level, close }: { level: LevelDefinition; close: () => void
 /** §6.3 wide screens: big scenery per chapter theme for the side postcard. */
 const SCENE: Record<ChapterTheme, string> = { warehouse: 'art/ui/home-placeholder-wide.webp', dock: 'art/harbor.webp', freezer: 'art/cold-store.webp' };
 
+/** A cached picture is complete before React attaches onLoad, so the ref checks too. */
+const showWhenLoaded = (img: HTMLImageElement | null) => { if (img?.complete && img.naturalWidth) img.dataset.loaded = 'true'; };
+
 /** Left column on wide screens: where you are — the current chapter as a postcard, its progress and stars. */
 function ChapterPostcard({ nextId, totalStars }: { nextId: number; totalStars: number }) {
   const done = useGame((s) => s.save.completedLevelIds);
@@ -151,7 +154,8 @@ function ChapterPostcard({ nextId, totalStars }: { nextId: number; totalStars: n
   return (
     <aside className="map-side map-side-left" aria-label={title}>
       <div className="map-postcard">
-        <img src={SCENE[chapter.theme]} alt="" />
+        {/* the card is drawn paper with a postmark until its picture has decoded, never an empty hole */}
+        <img src={SCENE[chapter.theme]} alt="" ref={showWhenLoaded} onLoad={(e) => showWhenLoaded(e.currentTarget)} />
         <span className="map-postcard-stamp"><img src={chapter.icon} alt="" /></span>
       </div>
       <span className="chapter-no">{title.split('・')[0]}</span>

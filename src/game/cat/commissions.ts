@@ -4,7 +4,9 @@ import type { Color } from '../engine/types';
 import { HOUSE_STAGES } from './houseProgression';
 import { expansionStatus, type HouseSave } from './houseSave';
 import { MATERIAL_INFO, MATERIALS, type Progression } from './materials';
+import { isUnlocked } from './unlocks';
 import type { WardrobeSave } from './wardrobeSave';
+import { currentWish, deliveriesLeft, suggestWish } from './wish';
 import { TOWN_BUILDINGS } from '../town/townProgression';
 import { buildingStatus, depotDoneToday, depotLevelFor, depotReward, nextTownGoal, townUnlocked, type TownSave } from '../town/townSave';
 
@@ -12,13 +14,17 @@ import { buildingStatus, depotDoneToday, depotLevelFor, depotReward, nextTownGoa
  * Commission board (GAME_LOOP_REDESIGN §3): three tickets on the home screen — the main
  * route, what the house needs next, and today's order. Pure; it only reads the save.
  */
-export type CommissionAction = { type: 'level'; id: number } | { type: 'house' } | { type: 'daily' } | { type: 'town' };
+export type CommissionAction = { type: 'level'; id: number } | { type: 'house' } | { type: 'daily' } | { type: 'town' } | { type: 'shop' }
+  /** Pin this product, then play on. */
+  | { type: 'wish'; id: string; level: number };
 export interface Commission {
-  id: 'main' | 'house' | 'daily' | 'depot';
+  id: 'main' | 'house' | 'daily' | 'depot' | 'wish';
   tag: string;
   title: string;
   detail: string;
   action: CommissionAction;
+  /** Savings goal of the wish ticket. */
+  goal?: { thumbnail: string; have: number; need: number };
   /** Something is ready to collect (house can be ordered/unveiled, daily not yet done). */
   ready: boolean;
 }
@@ -103,6 +109,23 @@ function townCommission(source: CommissionSource): Commission {
   return { id: 'house', tag: t('小鎮'), title: t('準備興建{name}', { name: label }), detail: t('收集材料、郵票與金幣'), action: { type: 'town' }, ready: false };
 }
 
+/** The wishlist as a delivery: what the next levels are saving up for. */
+function wishCommission(source: CommissionSource): Commission | null {
+  if (!isUnlocked('shop', source.completedLevelIds)) return null;
+  const level = mainLevel(source);
+  const wish = currentWish(source);
+  if (!wish) {
+    const idea = suggestWish(source);
+    return idea && { id: 'wish', tag: t('心願'), title: t('替橘貓存「{name}」', { name: idea.name }),
+      detail: t('點一下設為心願，出發賺金幣'), action: { type: 'wish', id: idea.id, level }, ready: false,
+      goal: { thumbnail: idea.thumbnail!, have: source.wardrobe.coins, need: idea.price } };
+  }
+  const goal = { thumbnail: wish.thumbnail, have: Math.min(wish.coins, wish.price), need: wish.price };
+  if (!wish.gap) return { id: 'wish', tag: t('心願'), title: t('可以買{name}了！', { name: wish.name }), detail: t('金幣存夠了，去百貨帶回家'), action: { type: 'shop' }, ready: true, goal };
+  return { id: 'wish', tag: t('心願'), title: t('{name}還差 {n} 金幣', { name: wish.name, n: wish.gap }),
+    detail: t('大約再送 {n} 單就買得起', { n: deliveriesLeft(wish.gap) }), action: { type: 'level', id: level }, ready: false, goal };
+}
+
 export function commissions(source: CommissionSource, today: string): Commission[] {
   const last = mainLevel(source);
   const upcoming = HOUSE_STAGES.find(stage => stage.milestone > 0 && !source.completedLevelIds.includes(stage.milestone));
@@ -117,7 +140,8 @@ export function commissions(source: CommissionSource, today: string): Commission
     detail: doneToday ? t('明天會有新的訂單') : t('人人相同的每日挑戰・首次完成得 1 張郵票'),
     action: { type: 'daily' }, ready: !doneToday,
   };
-  const board = [main, houseCommission(source), daily];
+  const wish = wishCommission(source);
+  const board = [main, ...(wish ? [wish] : []), houseCommission(source), daily];
   const depotLevel = depotLevelFor(source.town, source.completedLevelIds, today);
   if (depotLevel !== null) {
     const done = depotDoneToday(source.town, today);

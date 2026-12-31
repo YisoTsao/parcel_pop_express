@@ -1,3 +1,4 @@
+import { testFlag } from '../../shared/testMode';
 import { HouseKit } from './houseMaterials';
 import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type RefObject } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
@@ -9,6 +10,7 @@ import { Kit, bakeStatic } from '../render3d/kitbash';
 import { CatCharacter } from './CatCharacter';
 import type { CatActivity } from './catAnimation';
 import { CHARACTER, type Loadout } from './catalog';
+import { LookPortrait } from '../ui/LookPortrait';
 import { cabinShell, furnitureModel, houseBase, merchandiseModel, workbenchModel, yardModel, type ShellOptions } from './houseModels';
 import { HOUSE_BY_ID, SPAWN, type Point } from './houseCatalog';
 import { houseNavigation } from './housePath';
@@ -418,7 +420,7 @@ function View({ studio, zoom, reduced, follow, reset, edit, life, layout, focus,
 }) {
   const { camera, size, gl, scene, invalidate } = useThree();
   const controls = useRef<ComponentRef<typeof OrbitControls>>(null);
-  const testTargets = useMemo(() => new URLSearchParams(location.search).has('e2e'), []);
+  const testTargets = useMemo(testFlag, []);
   const hitPoint = useMemo(() => new Vector3(), []);
   const focal = useMemo(() => new Vector3(), []);
   const target = useMemo(() => new Vector3(), []);
@@ -626,7 +628,7 @@ export default function CatPreview(props: PreviewProps) {
         <FirstFrame onReady={setReady} />
       </Canvas>
       {!ready && <div className="cat-view-loading" aria-hidden>
-        <img src={CHARACTER.portrait} alt="" />
+        <LookPortrait look={props.look} />
         <span>{t('正在載入 3D 場景…')}</span>
       </div>}
       {showTags && <nav className="house-room-tags" aria-label={t('切換房間')}>

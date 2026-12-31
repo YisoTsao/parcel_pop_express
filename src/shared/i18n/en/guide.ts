@@ -65,4 +65,6 @@ export const GUIDE: Record<string, string> = {
   '這一關的進度不會保存，下次要從頭開始。': 'Progress in this level is not saved. You will start over next time.',
   '繼續遊玩': 'Keep Playing',
   '離開': 'Leave',
+  '跳過教學': 'Skip tutorial',
+  '試試這一步：會消掉訂單要的顏色！': 'Try this move: it clears the color you need!',
 };

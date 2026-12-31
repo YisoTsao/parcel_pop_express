@@ -2,7 +2,7 @@
  * CRAZYGAMES_FIX_SPEC §5.1: applies the early-level tuning (chosen with scripts/tune-early-levels.ts and
  * verified with scripts/difficulty-sim.ts; numbers and reasons in docs/DIFFICULTY_TUNING.md) and finds a
  * fresh witness for each changed level with the real engine. Boards and seeds stay as they were.
- * Usage: bun scripts/apply-early-tuning.ts [--dry]
+ * Usage: bun scripts/apply-early-tuning.ts [--dry] [--only 1,2]
  */
 import { readFileSync, writeFileSync } from 'node:fs';
 import { beamSearch, replay, type LevelDefinition } from '../src/game/engine';
@@ -10,7 +10,8 @@ import { beamSearch, replay, type LevelDefinition } from '../src/game/engine';
 const FILE = 'src/game/data/levels.v2.json';
 /** id → colours, move limit, goal count (the single collectColor goal keeps its colour). */
 const TUNING: Record<number, { colors: number; moveLimit: number; count: number; hint?: string }> = {
-  1: { colors: 4, moveLimit: 8, count: 27 },
+  // 2026-12-31 QA: the tutorial spends two moves, so the first win needs more room (docs/DIFFICULTY_TUNING.md)
+  1: { colors: 4, moveLimit: 10, count: 22 },
   2: { colors: 4, moveLimit: 10, count: 20 },
   3: { colors: 4, moveLimit: 10, count: 25 },
   4: { colors: 4, moveLimit: 10, count: 28 },
@@ -23,7 +24,9 @@ const TUNING: Record<number, { colors: number; moveLimit: number; count: number;
 };
 
 const file = JSON.parse(readFileSync(FILE, 'utf8')) as { ruleVersion: string; levels: LevelDefinition[] };
+const only = process.argv.includes('--only') ? process.argv[process.argv.indexOf('--only') + 1]!.split(',').map(Number) : null;
 for (const level of file.levels) {
+  if (only && !only.includes(level.id)) continue;
   const t = TUNING[level.id];
   if (!t) continue;
   const goal = level.objectives[0]!;

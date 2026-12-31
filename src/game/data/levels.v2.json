@@ -7,7 +7,7 @@
       "width": 5,
       "height": 5,
       "colors": 4,
-      "moveLimit": 8,
+      "moveLimit": 10,
       "seed": 2019696417,
       "allowColumnMoves": true,
       "board": [
@@ -21,24 +21,24 @@
         {
           "type": "collectColor",
           "color": "G",
-          "count": 27
+          "count": 22
         }
       ],
       "witnessMoves": [
         {
           "line": "row",
-          "index": 2,
-          "direction": "right"
-        },
-        {
-          "line": "row",
-          "index": 0,
-          "direction": "right"
+          "index": 1,
+          "direction": "left"
         },
         {
           "line": "row",
           "index": 3,
-          "direction": "right"
+          "direction": "left"
+        },
+        {
+          "line": "col",
+          "index": 3,
+          "direction": "down"
         }
       ],
       "hint": "左右滑動整排、上下滑動整欄，湊 3 個同色！"

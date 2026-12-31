@@ -1,7 +1,7 @@
 /**
  * Host-portal bridge (docs/CRAZYGAMES_PREP.md, 決策 D111). The CrazyGames SDK v3 is only fetched on
- * *.crazygames.com or with `?useLocalSdk=true`; everywhere else (own hosting, dev, E2E) every call here is a
- * no-op and saves stay in localStorage. The SDK never sees rules or RNG: it only receives lifecycle events
+ * *.crazygames.com, in a CrazyGames iframe, or with `?useLocalSdk=true` (see wantsSdk); everywhere else (own
+ * hosting, dev, E2E) every call here is a no-op and saves stay in localStorage. The SDK never sees rules or RNG: it only receives lifecycle events
  * (gameplay start/stop, loading, happytime) and opaque save strings.
  */
 
@@ -25,16 +25,34 @@ interface CrazySdk {
 }
 
 const SDK_URL = 'https://sdk.crazygames.com/crazygames-sdk-v3.js';
-/** The SDK waits 7 s on unknown domains before resolving as `disabled`; never hold the game longer than this. */
-const INIT_TIMEOUT_MS = 8000;
+/** Script download and init together. The SDK waits 7 s on unknown domains before resolving as `disabled`; never hold the game longer than this. */
+export const SDK_DEADLINE_MS = 8000;
 
 let sdk: CrazySdk | null = null;
+/** The portal was expected but its SDK failed or was too slow: this visit saves on the device only. */
+let offline = false;
+const OFFLINE_SUFFIX = '.offline';
 let muted = false;
 const muteListeners = new Set<(muted: boolean) => void>();
 
-function wantsSdk(): boolean {
+/**
+ * When to load the SDK: hosted on crazygames.com, `?useLocalSdk=true` (the SDK's own local test mode), or this
+ * build shown inside a CrazyGames iframe from another host. For the last case submit the URL with
+ * `?portal=crazygames`; Chromium and Safari also tell us through ancestorOrigins. The query only counts inside
+ * an iframe, so the self-hosted site never contacts the SDK by itself.
+ */
+export function wantsSdk(where: { hostname: string; search: string; embedded: boolean; ancestors: readonly string[] }): boolean {
+  const crazy = /(^|\.)crazygames\.com$/;
+  const params = new URLSearchParams(where.search);
+  if (crazy.test(where.hostname) || params.get('useLocalSdk') === 'true') return true;
+  return where.embedded && (params.get('portal') === 'crazygames' || where.ancestors.some((origin) => {
+    try { return crazy.test(new URL(origin).hostname); } catch { return false; }
+  }));
+}
+
+function sdkRequested(): boolean {
   try {
-    return /(^|\.)crazygames\.com$/.test(location.hostname) || new URLSearchParams(location.search).get('useLocalSdk') === 'true';
+    return wantsSdk({ hostname: location.hostname, search: location.search, embedded: window.self !== window.top, ancestors: Array.from(location.ancestorOrigins ?? []) });
   } catch {
     return false;
   }
@@ -69,23 +87,31 @@ function setMuted(next: boolean): void {
 
 /** Resolves once saves are readable. Call before anything reads storage. */
 export async function initPlatform(): Promise<void> {
-  if (typeof window === 'undefined' || !wantsSdk()) return;
+  if (typeof window === 'undefined' || !sdkRequested()) return;
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    await loadScript(SDK_URL);
-    const candidate = (window as unknown as { CrazyGames?: { SDK?: CrazySdk } }).CrazyGames?.SDK;
-    if (!candidate) return;
-    let timer = 0;
-    await Promise.race([
-      candidate.init(),
-      new Promise((_, reject) => { timer = window.setTimeout(() => reject(new Error('sdk init timeout')), INIT_TIMEOUT_MS); }),
-    ]).finally(() => clearTimeout(timer));
-    if (candidate.environment !== 'crazygames' && candidate.environment !== 'local') return;
+    // One deadline over the whole start-up: a script that hangs on a bad network must not hold the boot screen.
+    // Whatever arrives after it is ignored; this visit then plays and saves on this device.
+    const candidate = await Promise.race([
+      loadScript(SDK_URL).then(async () => {
+        const found = (window as unknown as { CrazyGames?: { SDK?: CrazySdk } }).CrazyGames?.SDK;
+        await found?.init();
+        return found;
+      }),
+      new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error('sdk timeout')), SDK_DEADLINE_MS); }),
+    ]);
+    if (!candidate) throw new Error('sdk missing');
+    if (candidate.environment !== 'crazygames' && candidate.environment !== 'local') throw new Error(`sdk ${candidate.environment}`);
     sdk = candidate;
     call((s) => s.game.loadingStart());
     setMuted(!!sdk.game.settings.muteAudio);
     call((s) => s.game.addSettingsChangeListener((settings) => setMuted(!!settings.muteAudio)));
-  } catch {
+  } catch (e) {
+    console.warn('[platform] CrazyGames SDK unavailable; playing with a local save', e);
     sdk = null;
+    offline = true;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
@@ -98,9 +124,35 @@ export const storage = {
   },
   setItem(key: string, value: string): void {
     if (sdk) sdk.data.setItem(key, value);
-    else localStorage.setItem(key, value);
+    else {
+      localStorage.setItem(key, value);
+      if (offline) localStorage.setItem(key + OFFLINE_SUFFIX, '1');
+    }
   },
 };
+
+/**
+ * A save written on this device during a visit whose SDK failed to start, now that the SDK works again; null
+ * otherwise. Returned once: the caller decides which save to keep (storage.ts), and the other one is backed up.
+ */
+export function takeOfflineSave(key: string): string | null {
+  if (!sdk) return null;
+  try {
+    if (!localStorage.getItem(key + OFFLINE_SUFFIX)) return null;
+    localStorage.removeItem(key + OFFLINE_SUFFIX);
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+/** Keep the save that was not chosen on this device, so support can restore it. Never thrown away silently. */
+export function backupSave(key: string, value: string): void {
+  try {
+    localStorage.setItem(key + '.backup', value);
+  } catch {
+    /* storage blocked */
+  }
+}
 
 /** True while the portal asks the game to be silent; overrides the in-game sound and music toggles. */
 export const isPlatformMuted = () => muted;
@@ -186,8 +238,8 @@ function setPaused(next: boolean): void {
   for (const fn of pauseListeners) fn(paused);
 }
 /**
- * Platform pause: the tab is hidden today; on Full Launch also the SDK's ad start / finish. Listeners stop
- * gameplay and freeze the game's only clock (the hint cooldown). Returns an unsubscribe.
+ * Platform pause: the tab is hidden today; on Full Launch also the SDK's ad start / finish. Listeners freeze
+ * the game's only clock (the hint cooldown); a hidden tab is not reported as gameplayStop. Returns an unsubscribe.
  */
 export function onPause(fn: (paused: boolean) => void): () => void {
   pauseListeners.add(fn);

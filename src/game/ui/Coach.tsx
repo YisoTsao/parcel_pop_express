@@ -1,12 +1,13 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useGame } from '../state/gameStore';
-import { useLayout } from '../render3d/layoutStore';
-import { goalName, CrateIcon, IceIcon, LockIcon, ParcelIcon } from './ParcelIcon';
+import { useLayout, type ColAnchor, type RowAnchor } from '../render3d/layoutStore';
+import { goalName, CrateIcon, IceIcon, LockIcon, ParcelIcon, SpecialMark } from './ParcelIcon';
 import { GameModal, Icon } from './kit';
+import { placeBubble, type Box } from './coachPlacement';
 import { t, useT } from '../../shared/i18n';
 import { tipById, unlockedTips, type TipId } from '../tips';
 import { continueLevelId } from '../data/levels';
-import type { Color } from '../engine';
+import type { Color, Move, Special } from '../engine';
 
 /**
  * Coaching overlays (CRAZYGAMES_FIX_SPEC §4): the level-1 drag tutorial, the one-time mechanic cards
@@ -16,7 +17,91 @@ import type { Color } from '../engine';
 
 const ARROW = { left: '←', right: '→', up: '↑', down: '↓' } as const;
 
-/** Steps 1–2: a dashed frame on the line to drag and a hand that drags it. Pointer-transparent. */
+/** DOM the bubble must leave readable and tappable. */
+const HUD_PARTS = '.play-top-left, .play-top-right > *, .order-ticket, .move-stamp, .tool-bar, .station-note';
+
+/** The instruction bubble, measured and placed clear of the HUD (coachPlacement.ts) at any screen size. */
+function CoachBubble({ nudge, frame, board, children }: { nudge: number; frame: Box; board: Box; children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  const [layout, relayout] = useReducer((n: number) => n + 1, 0);
+  useEffect(() => {
+    // the webfont and late HUD layout change sizes after the first paint
+    void document.fonts?.ready.then(relayout);
+    window.addEventListener('resize', relayout);
+    // its own size also changes with the language
+    const own = new ResizeObserver(relayout);
+    if (ref.current) own.observe(ref.current);
+    return () => {
+      own.disconnect();
+      window.removeEventListener('resize', relayout);
+    };
+  }, [nudge]);
+  const key = [frame.x, frame.y, frame.w, frame.h, board.x, board.y, board.w, board.h].map(Math.round).join();
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const hud = [...document.querySelectorAll<HTMLElement>(HUD_PARTS)].flatMap((part) => {
+      const r = part.getBoundingClientRect();
+      return r.width && r.height ? [{ x: r.left - 4, y: r.top - 4, w: r.width + 8, h: r.height + 8 }] : [];
+    });
+    setAt(placeBubble({ w: el.offsetWidth, h: el.offsetHeight }, frame, board, hud, { w: window.innerWidth, h: window.innerHeight }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key, nudge, layout]);
+  return (
+    <div ref={ref} key={nudge} className={`coach-bubble ${nudge ? 'nudge' : ''}`} data-testid="coach-bubble" style={at ? { left: at.x, top: at.y } : { visibility: 'hidden' }}>
+      {children}
+    </div>
+  );
+}
+
+/** Dashed frame around a move's line and the hand that drags it, from the board's layout anchors. */
+function linePointer(move: Move, rows: RowAnchor[], cols: ColAnchor[]) {
+  if (move.line === 'row') {
+    const a = rows[move.index]!;
+    const mid = (a.left + a.right) / 2;
+    const reach = (a.right - a.left) * 0.28 * (move.direction === 'left' ? -1 : 1);
+    return { frame: { x: a.left - 6, y: a.y - a.height / 2 - 4, w: a.right - a.left + 12, h: a.height + 8 }, from: { x: mid - reach, y: a.y }, to: { x: mid + reach, y: a.y } };
+  }
+  const a = cols[move.index]!;
+  const mid = (a.topY + a.bottomY) / 2;
+  const reach = (a.bottomY - a.topY) * 0.28 * (move.direction === 'up' ? -1 : 1);
+  return { frame: { x: a.x - a.width / 2 - 4, y: a.topY - 6, w: a.width + 8, h: a.bottomY - a.topY + 12 }, from: { x: a.x, y: mid - reach }, to: { x: a.x, y: mid + reach } };
+}
+
+function LinePointer({ at: { frame, from, to } }: { at: ReturnType<typeof linePointer> }) {
+  return <>
+    <span className="coach-frame" style={{ left: frame.x, top: frame.y, width: frame.w, height: frame.h }} />
+    <span className="coach-hand" aria-hidden style={{ '--fx': `${from.x}px`, '--fy': `${from.y}px`, '--tx': `${to.x}px`, '--ty': `${to.y}px` } as CSSProperties}>
+      <svg viewBox="0 0 48 48" width="48" height="48">
+        <path d="M18 44c-4-5-9-11-11-15-1.5-3 1.5-5.5 4-3.5l4 3.5V9.5a3 3 0 0 1 6 0V22h1v-4a3 3 0 0 1 6 0v4h1v-2.5a3 3 0 0 1 6 0V23h.5a2.8 2.8 0 0 1 5.5.8V32c0 5-2 9-4 12Z" fill="#FFF8EC" stroke="#513F33" strokeWidth="2.6" strokeLinejoin="round" />
+      </svg>
+    </span>
+  </>;
+}
+
+/** The board as one box, from the same anchors. */
+const boardBox = (rows: RowAnchor[], cols: ColAnchor[]): Box =>
+  ({ x: rows[0]!.left, y: cols[0]!.topY, w: rows[0]!.right - rows[0]!.left, h: cols[0]!.bottomY - cols[0]!.topY });
+
+/** A suggested move (hint button, or the guide after losing level 1), framed on the board until the next move. */
+export function HintOverlay() {
+  const advice = useGame((s) => s.advice);
+  const ready = useGame((s) => s.phase === 'idle' && !s.tutorial && s.tipQueue.length === 0);
+  const rows = useLayout((s) => s.rows);
+  const cols = useLayout((s) => s.cols);
+  useT();
+  if (!advice || !ready || !rows || !cols || !(advice.move.line === 'row' ? rows : cols)[advice.move.index]) return null;
+  const at = linePointer(advice.move, rows, cols);
+  return (
+    <div className="coach" data-testid="hint-move" data-guide={advice.guide || undefined}>
+      <LinePointer at={at} />
+      {advice.guide && <CoachBubble nudge={0} frame={at.frame} board={boardBox(rows, cols)}><span>{t('試試這一步：會消掉訂單要的顏色！')}</span></CoachBubble>}
+    </div>
+  );
+}
+
+/** Steps 1–2 of the level-1 tutorial. Pointer-transparent apart from the skip button. */
 export function TutorialOverlay() {
   const tutorial = useGame((s) => s.tutorial);
   const busy = useGame((s) => s.phase !== 'idle');
@@ -26,44 +111,19 @@ export function TutorialOverlay() {
   if (!tutorial || tutorial.step === 3 || busy || !rows || !cols) return null;
   const move = tutorial.moves[tutorial.step - 1]!;
   const isRow = move.line === 'row';
-  let frame: CSSProperties;
-  let from: { x: number; y: number };
-  let to: { x: number; y: number };
-  if (isRow) {
-    const a = rows[move.index]!;
-    frame = { left: a.left - 6, top: a.y - a.height / 2 - 4, width: a.right - a.left + 12, height: a.height + 8 };
-    const mid = (a.left + a.right) / 2;
-    const reach = (a.right - a.left) * 0.28;
-    const sign = move.direction === 'left' ? -1 : 1;
-    from = { x: mid - sign * reach, y: a.y };
-    to = { x: mid + sign * reach, y: a.y };
-  } else {
-    const a = cols[move.index]!;
-    frame = { left: a.x - a.width / 2 - 4, top: a.topY - 6, width: a.width + 8, height: a.bottomY - a.topY + 12 };
-    const mid = (a.topY + a.bottomY) / 2;
-    const reach = (a.bottomY - a.topY) * 0.28;
-    const sign = move.direction === 'up' ? -1 : 1;
-    from = { x: a.x, y: mid - sign * reach };
-    to = { x: a.x, y: mid + sign * reach };
-  }
+  const at = linePointer(move, rows, cols);
   const text = isRow
     ? t('按住這一排，往 {arrow} 拖動整排！', { arrow: ARROW[move.direction] })
     : t('這次按住這一欄，往 {arrow} 拖動整欄！', { arrow: ARROW[move.direction] });
-  const below = isRow ? (frame.top as number) + (frame.height as number) + 12 : (frame.top as number) + (frame.height as number) + 12;
-  const bubble: CSSProperties = { left: (frame.left as number) + (frame.width as number) / 2, top: below };
   return (
     <div className="coach" data-testid="tutorial" data-step={tutorial.step} aria-live="polite">
-      <span className="coach-frame" style={frame} />
-      <span className="coach-hand" aria-hidden style={{ '--fx': `${from.x}px`, '--fy': `${from.y}px`, '--tx': `${to.x}px`, '--ty': `${to.y}px` } as CSSProperties}>
-        <svg viewBox="0 0 48 48" width="48" height="48">
-          <path d="M18 44c-4-5-9-11-11-15-1.5-3 1.5-5.5 4-3.5l4 3.5V9.5a3 3 0 0 1 6 0V22h1v-4a3 3 0 0 1 6 0v4h1v-2.5a3 3 0 0 1 6 0V23h.5a2.8 2.8 0 0 1 5.5.8V32c0 5-2 9-4 12Z" fill="#FFF8EC" stroke="#513F33" strokeWidth="2.6" strokeLinejoin="round" />
-        </svg>
-      </span>
-      <p key={tutorial.nudge} className={`coach-bubble ${tutorial.nudge ? 'nudge' : ''}`} style={bubble}>
+      <LinePointer at={at} />
+      <CoachBubble nudge={tutorial.nudge} frame={at.frame} board={boardBox(rows, cols)}>
         <b>{t('教學 {n}/2', { n: tutorial.step })}</b>
-        {tutorial.nudge ? t('差一點！請拖動發亮的那一{line}，不會扣步數。', { line: t(isRow ? '排' : '欄') }) : text}
-        <small>{t('也可以用方向鍵')}</small>
-      </p>
+        <span>{tutorial.nudge ? t('差一點！請拖動發亮的那一{line}，不會扣步數。', { line: t(isRow ? '排' : '欄') }) : text}</span>
+        <small className="coach-keys">{t('也可以用方向鍵')}</small>
+        <button type="button" className="coach-skip" data-testid="tutorial-skip" onClick={() => useGame.getState().finishTutorial()}>{t('跳過教學')}</button>
+      </CoachBubble>
     </div>
   );
 }
@@ -97,10 +157,10 @@ export function TutorialGoalCard() {
   );
 }
 
-const Mini = ({ color, glyph }: { color: Color; glyph?: string }) => (
+const Mini = ({ color, special }: { color: Color; special?: Special }) => (
   <span className="tip-mini">
-    <ParcelIcon color={color} size={34} />
-    {glyph && <i>{glyph}</i>}
+    <ParcelIcon color={color} size={34} plain={!!special} />
+    {special && <i><SpecialMark special={special} color={color} size={26} /></i>}
   </span>
 );
 
@@ -110,9 +170,9 @@ export function TipArt({ id }: { id: TipId }) {
     case 'belt':
       return <span className="tip-art"><Mini color="G" /><span className="tip-badge">×6</span><span className="tip-arrow">→</span><Icon name="truck" size={34} /></span>;
     case 'rocket':
-      return <span className="tip-art"><Mini color="R" /><Mini color="R" /><Mini color="R" /><Mini color="R" /><span className="tip-arrow">→</span><Mini color="R" glyph="⟷" /></span>;
+      return <span className="tip-art"><Mini color="R" /><Mini color="R" /><Mini color="R" /><Mini color="R" /><span className="tip-arrow">→</span><Mini color="R" special="rocketRow" /></span>;
     case 'bomb':
-      return <span className="tip-art"><Mini color="B" /><Mini color="B" /><Mini color="B" /><Mini color="B" /><Mini color="B" /><span className="tip-arrow">→</span><Mini color="B" glyph="✹" /></span>;
+      return <span className="tip-art"><Mini color="B" /><Mini color="B" /><Mini color="B" /><Mini color="B" /><Mini color="B" /><span className="tip-arrow">→</span><Mini color="B" special="bomb" /></span>;
     case 'twoGoals':
       return <span className="tip-art"><Mini color="Y" /><b className="tip-plus">+</b><Mini color="G" /></span>;
     case 'crate':

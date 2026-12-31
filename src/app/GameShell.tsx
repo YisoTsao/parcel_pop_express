@@ -13,7 +13,7 @@ import { StationNote } from '../game/ui/StationNote';
 import { GameLogo, GameModal, Icon, PostalIconButton } from '../game/ui/kit';
 import { unlockAudio } from '../shared/audio';
 import { t } from '../shared/i18n';
-import { TipCard, TutorialGoalCard, TutorialOverlay } from '../game/ui/Coach';
+import { HintOverlay, TipCard, TutorialGoalCard, TutorialOverlay } from '../game/ui/Coach';
 import { requestFastForward } from '../game/render3d/fastForward';
 
 // Three.js / R3F / drei live in their own chunk: menus never download them.
@@ -49,6 +49,7 @@ function Stage() {
         <GoalFlyers />
         <ComboToast />
         <TutorialOverlay />
+        <HintOverlay />
       </div>
     </div>
   );

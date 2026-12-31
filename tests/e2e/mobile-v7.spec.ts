@@ -70,6 +70,7 @@ test('phone shop: two full rows by default, the sheet drags between stops and th
   await page.getByRole('button', { name: '購買蜂蜜雨衣，320 金幣' }).click();
   await confirmBuy(page);
   await page.getByRole('button', { name: '立即裝備' }).click();
+  await page.getByTestId('look-change').getByRole('button', { name: '關閉' }).click(); // before / after card
   await expect.poll(() => page.evaluate(key => JSON.parse(localStorage.getItem(key)!).wardrobe.equipped.outfit, saveKey)).toBe('honey-raincoat');
 });
 
