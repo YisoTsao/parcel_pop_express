@@ -1,22 +1,63 @@
-import type { Color } from '../engine';
+import type { Color, Special } from '../engine';
 import { PARCEL_HEX, PARCEL_INK, PARCEL_NAME, PARCEL_SYMBOL } from '../../shared/parcelStyle';
 import { t } from '../../shared/i18n';
 
 /** DOM version of a parcel: same colour + stamp symbol as the 3D texture. */
-export function ParcelIcon({ color, size = 36 }: { color: Color; size?: number }) {
+export function ParcelIcon({ color, size = 36, plain = false }: { color: Color; size?: number; /** No symbol: a SpecialMark on top repeats it. */ plain?: boolean }) {
   const sym = PARCEL_SYMBOL[color];
   return (
     <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={t(PARCEL_NAME[color])} className="parcel-icon">
       <rect x="6" y="14" width="88" height="80" rx="18" fill={PARCEL_INK[color]} />
       <rect x="6" y="6" width="88" height="80" rx="18" fill={PARCEL_HEX[color]} />
       <rect x="40" y="6" width="20" height="80" fill="#fff" opacity="0.35" />
-      <g transform="translate(23 19) scale(0.54)">
+      {!plain && <g transform="translate(23 19) scale(0.54)">
         <path d={sym.fill} fill="#fff" stroke={PARCEL_INK[color]} strokeWidth="10" strokeLinejoin="round" paintOrder="stroke" />
         {sym.detail && <path d={sym.detail} fill="none" stroke={PARCEL_INK[color]} strokeWidth="7" strokeLinecap="round" />}
-      </g>
+      </g>}
     </svg>
   );
 }
+
+/**
+ * Mark on a special parcel: a cream arrow plate (rocket) or a scalloped "handle with care" stamp (bomb). The
+ * outlines differ and the middle repeats the parcel's own symbol, so kind and colour both read without seeing colour.
+ */
+export function SpecialMark({ special, color, size = 36 }: { special: Special; color: Color; size?: number }) {
+  const badge = (r: number, cy: number) => (
+    <>
+      <circle cx="50" cy={cy} r={r} fill={PARCEL_INK[color]} stroke="#3A2A22" strokeWidth="5" />
+      <g transform={`translate(${50 - r * 0.75} ${cy - r * 0.75}) scale(${(r * 1.5) / 100})`}>
+        <path d={PARCEL_SYMBOL[color].fill} fill="#fff" />
+        {PARCEL_SYMBOL[color].detail && <path d={PARCEL_SYMBOL[color].detail} fill="none" stroke={PARCEL_INK[color]} strokeWidth="9" strokeLinecap="round" />}
+      </g>
+    </>
+  );
+  return (
+    <svg width={size} height={size} viewBox="0 0 100 100" aria-hidden className="special-mark" data-special={special}>
+      {special === 'bomb' ? (
+        <>
+          <path d={SCALLOP} fill="#FFF6DF" stroke="#3A2A22" strokeWidth="6" strokeLinejoin="round" />
+          <path d="M60 37 Q66 24 77 28" fill="none" stroke="#3A2A22" strokeWidth="7" strokeLinecap="round" />
+          <path d="M79 16 L82 25 L92 27 L83 32 L82 42 L76 34 L67 34 L73 27 L70 18 Z" fill="#E2654B" stroke="#3A2A22" strokeWidth="3" strokeLinejoin="round" />
+          {badge(27, 54)}
+        </>
+      ) : (
+        <>
+          <g transform={special === 'rocketCol' ? 'rotate(90 50 50)' : undefined}>
+            <path d="M0 50 L27 20 V35 H73 V20 L100 50 L73 80 V65 H27 V80 Z" fill="#FFF6DF" stroke="#3A2A22" strokeWidth="6" strokeLinejoin="round" />
+            <path d="M12 50 L22 39 V61 Z M88 50 L78 39 V61 Z" fill="#E2654B" />
+          </g>
+          {badge(23, 50)}
+        </>
+      )}
+    </svg>
+  );
+}
+const SCALLOP = (() => {
+  const n = 12;
+  const at = (i: number, r: number) => `${(50 + r * Math.cos((i / n) * Math.PI)).toFixed(1)} ${(50 + r * Math.sin((i / n) * Math.PI)).toFixed(1)}`;
+  return `M${at(0, 40)} ` + Array.from({ length: n }, (_, k) => `Q${at(k * 2 + 1, 54)} ${at(k * 2 + 2, 40)}`).join(' ') + ' Z';
+})();
 
 /** DOM icon for a taped crate obstacle (matches the 3D crate lid). */
 export function CrateIcon({ size = 36 }: { size?: number }) {

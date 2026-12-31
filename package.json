@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "build:e2e": "VITE_E2E=1 vite build --outDir dist-e2e",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",

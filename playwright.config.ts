@@ -20,7 +20,8 @@ export default defineConfig({
   // existing assertions are written against the zh-TW UI; English has its own spec (i18n.spec.ts)
   use: { baseURL: `http://localhost:${port}`, trace: 'off', locale: 'zh-TW' },
   webServer: {
-    command: `bun run build && bunx vite preview --port ${port} --strictPort`,
+    // a separate build with the test hooks (src/shared/testMode.ts); `dist/` stays the clean release build
+    command: `bun run build:e2e && bunx vite preview --outDir dist-e2e --port ${port} --strictPort`,
     port,
     reuseExistingServer: true,
     timeout: 120_000,

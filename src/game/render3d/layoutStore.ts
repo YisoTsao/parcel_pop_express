@@ -30,6 +30,8 @@ interface LayoutState {
   boardRect: BoardRect | null;
   /** The home 3D diorama drew its first frame (its static placeholder may fade out). */
   homeSceneReady: boolean;
+  /** The level board has drawn a frame and can take input (cleared when it unmounts). */
+  boardReady: boolean;
   set(rows: RowAnchor[], cols: ColAnchor[]): void;
   setBoardRect(r: BoardRect): void;
 }
@@ -39,6 +41,7 @@ export const useLayout = create<LayoutState>((set, get) => ({
   cols: null,
   boardRect: null,
   homeSceneReady: false,
+  boardReady: false,
   set: (rows, cols) => set({ rows, cols }),
   setBoardRect: (r) => {
     const o = get().boardRect;

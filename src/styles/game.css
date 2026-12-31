@@ -244,17 +244,37 @@ button:focus-visible { outline: 3px solid #3d8bd1; outline-offset: 2px; }
 
 /* 2D fallback board */
 .board2d-wrap { position: absolute; inset: 0; pointer-events: auto; touch-action: none; }
-.board2d { position: absolute; display: grid; background: #e3bc85; border: 3px solid var(--ink); border-radius: 12px; box-shadow: var(--hard-shadow); padding: 0; overflow: hidden; }
-.board2d.busy { filter: saturate(0.85); }
-.cell2d { display: grid; place-items: center; position: relative; border: 1px dashed rgba(58, 42, 34, 0.2); }
-.cell2d.sel-row { background: rgba(255, 236, 160, 0.35); }
-.t2d { position: relative; display: grid; place-items: center; }
-.t2d.hole { width: 100%; height: 100%; background: #6b4a2b; }
-.t2d.crate { font-size: 28px; color: #7a5230; }
-.t2d.ice::after { content: ''; position: absolute; inset: -2px; border-radius: 10px; background: rgba(207, 239, 255, 0.55); border: 2px solid #8cc7e0; }
-.t2d-special { position: absolute; font-weight: 900; color: var(--ink); background: var(--paper); border-radius: 50%; width: 20px; height: 20px; display: grid; place-items: center; font-size: 13px; }
-.t2d-lock { position: absolute; bottom: -4px; right: -4px; font-size: 14px; }
-.board2d-note { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); margin: 0; font-size: 12px; font-weight: 700; background: var(--paper); border: 1.5px solid var(--ink); border-radius: 8px; padding: 2px 8px; }
+.board2d { position: absolute; background: #e8c793; border-radius: 8px; overflow: hidden; touch-action: none; cursor: grab; }
+.board2d.busy { cursor: default; }
+.board2d > span { position: absolute; left: 0; top: 0; width: var(--cell); height: var(--cell); pointer-events: none; }
+.cell2d { box-shadow: inset 0 0 0 1px rgba(122, 82, 48, 0.22); }
+.cell2d.hole { background: repeating-linear-gradient(45deg, #5b4029 0 7px, #6b4a2b 7px 14px); box-shadow: inset 0 3px 6px rgba(0, 0, 0, 0.45); }
+.cell2d[data-blast] { background: rgba(226, 101, 75, 0.45); box-shadow: inset 0 0 0 2px #e2654b; }
+.line2d { border-radius: 8px; background: rgba(255, 240, 180, 0.4); }
+.line2d.col { background: rgba(255, 240, 180, 0.22); }
+.line2d.on { background: rgba(255, 240, 180, 0.65); box-shadow: inset 0 0 0 3px #e4ad48; }
+.t2d { display: grid; place-items: center; will-change: transform; }
+.t2d > * { grid-area: 1 / 1; }
+.t2d.ice::after { content: ''; grid-area: 1 / 1; width: 90%; height: 90%; border-radius: 10px; background: rgba(207, 239, 255, 0.55); border: 2px solid #8cc7e0; }
+.t2d.hot { filter: drop-shadow(0 0 0 #fff8ea) drop-shadow(0 0 5px #fff2b8) brightness(1.12); }
+.t2d.hot > svg { animation: hot2d 0.34s ease-in-out infinite alternate; }
+@keyframes hot2d { from { transform: scale(1); } to { transform: scale(1.1); } }
+.special-mark { filter: drop-shadow(0 2px 1px rgba(40, 25, 15, 0.45)); }
+.t2d-lock { align-self: end; justify-self: end; margin: 0 1px 1px 0; line-height: 0; }
+.t2d-hp { align-self: end; justify-self: end; min-width: 20px; margin: 0 3px 4px 0; padding: 1px 4px; text-align: center; font-size: 13px; line-height: 1.2; color: #fff8ea; background: #5b3b22; border: 2px solid #f5e1aa; border-radius: 8px; }
+.fx2d { position: absolute; inset: 0; pointer-events: none; }
+.fx2d > div { position: absolute; }
+.fx2d-ring { border: 5px solid #fff6cf; border-radius: 50%; box-shadow: 0 0 14px #ffdf84, inset 0 0 14px #ffdf84; }
+.fx2d-streak { border-radius: 999px; background: linear-gradient(#fff6cf, #ffdf84); box-shadow: 0 0 14px #ffdf84; }
+/* the outer belt: wooden rim with rolling tape marks (faster while parcels ship) */
+.board2d-belt { position: absolute; border-radius: 18px; border: 3px solid #513f33; background: repeating-linear-gradient(115deg, #6d5a48 0 12px, #7f6a55 12px 24px); background-size: 200% 100%; box-shadow: 0 6px 0 #3f3027, 0 14px 22px rgba(60, 40, 25, 0.3); }
+.board2d-belt[data-busy] { animation: belt2d 0.7s linear infinite; }
+@keyframes belt2d { to { background-position: 53px 0; } }
+.board2d-truck { position: absolute; z-index: 1; display: grid; place-items: center; width: 46px; height: 32px; color: #faeed8; background: #264e41; border: 3px solid #513f33; border-radius: 9px; }
+.board2d-truck b { position: absolute; bottom: 100%; padding: 0 7px; font-size: 13px; color: #264e41; background: #fff6df; border-radius: 999px; opacity: 0; }
+.board2d-toast { position: absolute; z-index: 2; translate: -50% 0; margin: 0; max-width: min(92vw, 420px); padding: 4px 12px; text-align: center; font-size: 13px; font-weight: 800; color: #3f2d1f; background: #fff6df; border: 2px solid #513f33; border-radius: 10px; pointer-events: none; }
+.loop2d { position: absolute; z-index: 1; translate: -50% -50%; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; font-size: 20px; font-weight: 900; line-height: 1; color: #513f33; background: #ffdf84; border: 2.5px solid #513f33; pointer-events: none; }
+@media (prefers-reduced-motion: reduce) { .board2d-belt[data-busy], .t2d.hot > svg { animation: none; } }
 
 /* ---------- shipping manifest HUD (出貨單) ---------- */
 .manifest { position: relative; overflow: visible; background-image: repeating-linear-gradient(0deg, transparent 0 21px, rgba(74, 134, 197, 0.12) 21px 22px); }

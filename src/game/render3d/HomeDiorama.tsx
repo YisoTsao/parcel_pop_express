@@ -1,3 +1,4 @@
+import { testFlag } from '../../shared/testMode';
 import { cottageModel } from '../cat/houseModels';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
@@ -116,7 +117,7 @@ function PostOffice() {
   const reduced = useGame((s) => s.save.reducedMotion);
   const wind = useMemo(() => ({ value: 0 }), []);
   const hitPoint = useMemo(() => new THREE.Vector3(), []);
-  const testTargets = useMemo(() => new URLSearchParams(location.search).has('e2e'), []);
+  const testTargets = useMemo(testFlag, []);
 
   useFrame(({ gl, invalidate }) => {
     if (gl.domElement.dataset.sceneReady) return;

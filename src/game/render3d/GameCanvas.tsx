@@ -15,6 +15,7 @@ import { themeFor, type ChapterTheme } from '../../shared/theme';
 import { buildFloor } from './floor';
 import { StationLayer } from './StationLayer';
 import { t } from '../../shared/i18n';
+import { TEST_BUILD } from '../../shared/testMode';
 
 function StageFloor({ theme, shadows }: { theme: ChapterTheme; shadows: boolean }) {
   const floor = useMemo(() => buildFloor(theme, shadows), [theme, shadows]);
@@ -37,7 +38,7 @@ function AdaptiveDpr({ max }: { max: number }) {
     const fps = a.n / a.t;
     a.t = 0;
     a.n = 0;
-    (window as unknown as { __ppeFps?: number }).__ppeFps = fps;
+    if (TEST_BUILD) (window as unknown as { __ppeFps?: number }).__ppeFps = fps;
     if (fps < 42 && a.dpr > 1) {
       a.dpr = Math.max(1, a.dpr - 0.25);
       setDpr(a.dpr);
@@ -79,7 +80,7 @@ export function GameCanvas({ onFallback }: { onFallback(): void }) {
         onCreated={({ gl, scene }) => {
           const mine = canvasKey;
           // read-only perf probe for E2E / perf logs (same gate as window.__ppe)
-          if (import.meta.env.DEV || new URLSearchParams(location.search).has('e2e')) {
+          if (TEST_BUILD) {
             Object.assign(window, { __ppeGl: gl, __ppeScene: scene });
           }
           gl.domElement.addEventListener('webglcontextlost', (e) => {

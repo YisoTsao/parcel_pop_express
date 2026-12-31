@@ -3,7 +3,7 @@ import { defaultWardrobe, sanitizeWardrobe, type WardrobeSave } from '../game/ca
 import { defaultProgression, sanitizeProgression, type Progression } from '../game/cat/materials';
 import { defaultTown, sanitizeTown, type TownSave } from '../game/town/townSave';
 import { detectLocale, isLocale, type Locale } from './i18n';
-import { loadData, saveData } from './platform';
+import { backupSave, loadData, saveData, takeOfflineSave } from './platform';
 
 /** localStorage persistence (TECH_ARCHITECTURE §9; the CrazyGames data module when hosted there, see platform.ts). Every access is guarded; bad data -> safe defaults. */
 /** 3D tiers + '2d': the DOM board (no WebGL at all) kept as the lowest-end fallback. */
@@ -142,6 +142,23 @@ export function sanitize(raw: unknown): SaveData {
   };
 }
 
+/**
+ * Two saves for one player (a visit whose portal SDK failed was saved on the device): keep the one that got
+ * further — more levels cleared, then more stars. Ties keep the cloud save.
+ */
+export function furtherSave(cloud: string, device: string): string {
+  const score = (raw: string): [number, number] => {
+    try {
+      const save = sanitize(JSON.parse(raw));
+      return [save.completedLevelIds.length, Object.values(save.stars).reduce<number>((n, v) => n + v, 0)];
+    } catch {
+      return [-1, 0];
+    }
+  };
+  const [a, b] = [score(cloud), score(device)];
+  return b[0] > a[0] || (b[0] === a[0] && b[1] > a[1]) ? device : cloud;
+}
+
 let firstRun = false;
 /** No save existed when the game loaded (a brand-new player on this device / account). */
 export const isFirstRun = () => firstRun;
@@ -154,6 +171,13 @@ export function loadSave(): SaveData {
   let s: string | null = null;
   try {
     s = loadData(KEY);
+    const device = takeOfflineSave(KEY);
+    if (device !== null) {
+      const cloud = s;
+      s = cloud === null ? device : furtherSave(cloud, device);
+      if (cloud !== null && cloud !== device) backupSave(KEY, s === device ? cloud : device);
+      if (s !== cloud) saveData(KEY, s);
+    }
   } catch {
     /* storage blocked (private mode, sandboxed iframe): play without a save */
   }

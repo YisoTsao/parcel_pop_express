@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { TOWN_BUILDINGS } from '../town/townProgression';
 import { townUnlocked } from '../town/townSave';
 import { useGame } from '../state/gameStore';
@@ -15,11 +15,8 @@ import { t, useLocale, useT } from '../../shared/i18n';
 import { featureUnlockedBy, isUnlocked, unlockCopy, type Feature } from '../cat/unlocks';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { seriesLaunchedBy, type Series } from '../cat/series';
-import { HOUSE_BY_ID, houseThumbnail } from '../cat/houseCatalog';
-import { priceFor } from '../cat/shopEconomy';
-import { isHouseOwned } from '../cat/houseSave';
-import type { SaveData } from '../../shared/storage';
-import { ITEMS, ITEMS_BY_ID } from '../cat/catalog';
+import { currentWish, deliveriesLeft, type Wish } from '../cat/wish';
+import { ITEMS } from '../cat/catalog';
 
 const FEATURE_ICON = { shop: 'art/ui/icons/shop.webp', house: 'art/ui/icons/cat-house.webp', daily: null } as const;
 
@@ -63,19 +60,11 @@ function SeriesCard({ series }: { series: Series }) {
  * Shop spec §6.2: this win's coins made the pinned wishlist item affordable. Shown only on the win that crosses
  * the price, so it never nags on later results.
  */
-function wishReady(save: SaveData, earned: number) {
-  const id = save.wardrobe.wishlist;
-  const item = id ? ITEMS_BY_ID.get(id) : undefined;
-  const product = id && !item ? HOUSE_BY_ID.get(id) : undefined;
-  if (!item && !product) return null;
-  const owned = item ? save.wardrobe.owned.includes(item.id) : product!.kind !== 'furniture' && isHouseOwned(product!, save.house, save.wardrobe);
-  const price = item ? item.price : priceFor(product!, save.wardrobe.owned);
-  const coins = save.wardrobe.coins;
-  if (owned || coins < price || coins - earned >= price) return null;
-  return { name: (item ?? product)!.name, thumbnail: item ? item.thumbnail! : houseThumbnail(product!.id) };
+function wishReady(wish: Wish, earned: number) {
+  return wish.gap === 0 && wish.coins - earned < wish.price;
 }
 
-function WishCard({ wish }: { wish: { name: string; thumbnail: string } }) {
+function WishCard({ wish }: { wish: Wish }) {
   useT();
   return (
     <section className="unlock-card" data-testid="wish-ready" aria-label={t('可以買心願商品了！')}>
@@ -86,6 +75,28 @@ function WishCard({ wish }: { wish: { name: string; thumbnail: string } }) {
         <small>{t('金幣已足夠購買{name}。', { name: wish.name })}</small>
       </span>
       <button className="kit-modal-btn unlock-go" onClick={() => goThroughCabinDoor('shop')}>{t('去購買')}</button>
+    </section>
+  );
+}
+
+/** This delivery's coins move the truck towards the store. Shown while the pinned product is still out of reach. */
+function WishDelivery({ wish, earned, instant }: { wish: Wish; earned: number; instant: boolean }) {
+  useT();
+  const at = (coins: number) => Math.max(0, Math.min(1, coins / wish.price)) * 100;
+  const [pos, setPos] = useState(() => at(instant ? wish.coins : wish.coins - earned));
+  useEffect(() => {
+    const id = window.setTimeout(() => setPos(at(wish.coins)), instant ? 0 : 500);
+    return () => window.clearTimeout(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wish.coins, instant]);
+  return (
+    <section className="wish-delivery" data-testid="wish-delivery" data-instant={instant || undefined} aria-label={t('心願進度')}>
+      <span className="wish-road" role="progressbar" aria-label={wish.name} aria-valuemin={0} aria-valuemax={wish.price} aria-valuenow={wish.coins} style={{ '--at': `${pos}%` } as CSSProperties}>
+        <span className="wish-road-done" />
+        <span className="wish-truck" aria-hidden><Icon name="truck" size={22} /></span>
+      </span>
+      <img src={wish.thumbnail} alt="" width="40" height="40" />
+      <small>{t('{name}還差 {n} 金幣', { name: wish.name, n: wish.gap })}{t('・約 {n} 單', { n: deliveriesLeft(wish.gap) })}</small>
     </section>
   );
 }
@@ -250,7 +261,7 @@ export function ResultModal() {
   const missing = status && !status.construction && !status.ready && isUnlocked('house', save.completedLevelIds) ? missingText(status) : '';
   const unlocked = won && !daily && reward?.firstClear ? featureUnlockedBy(game.levelId) : null;
   const launched = won && !daily && reward?.firstClear && !unlocked ? seriesLaunchedBy(game.levelId) : null;
-  const wish = won && reward && !unlocked && !launched ? wishReady(save, reward.total) : null;
+  const wish = won && reward && !unlocked && !launched ? currentWish(save) : null;
 
   const rows = (
     <ul className="result-rows">
@@ -299,7 +310,8 @@ export function ResultModal() {
           {reward && <MoveBonus reward={reward} instant={reduced} />}
           {unlocked && <UnlockCard feature={unlocked} />}
           {launched && <SeriesCard series={launched} />}
-          {wish && <WishCard wish={wish} />}
+          {wish && reward && (wishReady(wish, reward.total) ? <WishCard wish={wish} />
+            : wish.gap > 0 && <WishDelivery wish={wish} earned={reward.total} instant={reduced} />)}
           {loot && <ParcelLoot loot={loot.loot} stamps={loot.stamps} instant={reduced} />}
           <details className="result-more">
             <summary>{t('詳細資料')}</summary>

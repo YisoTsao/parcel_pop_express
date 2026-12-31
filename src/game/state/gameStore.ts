@@ -41,9 +41,9 @@ import { visualTestLevel } from '../data/visualTest';
 import { setLocale } from '../../shared/i18n';
 import { tipsForLevel, type TipId } from '../tips';
 import { sameMove, tutorialMoves } from '../tutorial';
+import { bestMove, hintRules } from '../hintMove';
 
-/** §5.3: one free hint per attempt, then one every 30 s. */
-export const HINT_COOLDOWN_MS = 30_000;
+export { HINT_COOLDOWN_MS } from '../hintMove';
 
 export interface TutorialState {
   /** 1 = drag the row, 2 = drag the column, 3 = goal card (tap to play). */
@@ -58,6 +58,14 @@ export interface HintState {
   free: number;
   /** Epoch ms when the next paid (cooldown) hint is allowed. */
   readyAt: number;
+  /** Wait after each hint of this attempt (hintMove.ts hintRules). */
+  cooldown: number;
+}
+
+/** A suggested move, framed on the board until the next move. `guide`: offered by the game itself after losing level 1. */
+export interface Advice {
+  move: Move;
+  guide: boolean;
 }
 
 export type Screen = 'home' | 'select' | 'playing' | 'calendar' | 'cat' | 'shop';
@@ -107,6 +115,7 @@ export interface GameStore {
   /** §4.2 mechanic cards still to show before this level starts (input waits for them). */
   tipQueue: TipId[];
   hint: HintState;
+  advice: Advice | null;
   /** §5.5: consecutive losses on one level (a 2nd loss earns an extra free hint next attempt). */
   failStreak: { levelId: number; n: number };
   dismissTip(): void;
@@ -115,7 +124,7 @@ export interface GameStore {
   /** Settings → replay the tutorial: restarts level 1 with it. */
   replayTutorial(): void;
   hintAvailable(now?: number): boolean;
-  /** Spend a hint (free first, then cooldown). False when none is available. */
+  /** Spend a hint (free first, then cooldown) and frame the suggested move. False when none is available. */
   takeHint(now?: number): boolean;
   /** Input is held by an overlay (tutorial goal card, mechanic card). */
   inputBlocked(): boolean;
@@ -195,13 +204,17 @@ export const useGame = create<GameStore>((set, get) => {
     const shipped = !dailyDate && level.id !== visualTestLevel.id;
     const taught = shipped && level.id === 1 && !save.tutorialDone ? tutorialMoves(level) : null;
     const streak = get().failStreak;
+    const losses = shipped && streak.levelId === level.id ? streak.n : 0;
+    // losing the very first level: the retry opens with a move that clears the goal colour already pointed out
+    const guided = level.id === 1 && losses > 0 && !taught ? bestMove(game) : null;
     const tutorial: TutorialState | null = taught ? { step: 1, moves: taught, nudge: 0 } : null;
     // the tutorial row/column starts selected so the arrow keys teach the same move
     const sel = taught ? { r: taught[0].index, c: taught[1].index } : null;
     set({
       tutorial,
       tipQueue: shipped && !taught ? tipsForLevel(level.id, save.seenTips) : [],
-      hint: { used: 0, free: 1 + (streak.levelId === level.id && streak.n >= 2 ? 1 : 0), readyAt: 0 },
+      hint: { used: 0, readyAt: 0, ...hintRules(shipped ? level.id : 0, losses) },
+      advice: guided && { move: guided, guide: true },
       previous: null,
       screen: 'playing',
       levelId: level.id,
@@ -238,7 +251,7 @@ export const useGame = create<GameStore>((set, get) => {
   startVisualTest() { begin(visualTestLevel, null, get().save); },
   undo() {
     const { previous, phase, session } = get();
-    if (previous && phase === 'idle') set({ game: previous, hud: hudFrom(previous), previous: null, combo: null, session: session + 1 });
+    if (previous && phase === 'idle') set({ game: previous, hud: hudFrom(previous), previous: null, combo: null, advice: null, session: session + 1 });
   },
   screen: 'home',
   levelId: initialSave.lastLevelId,
@@ -263,7 +276,8 @@ export const useGame = create<GameStore>((set, get) => {
   showSettings: false,
   tutorial: null,
   tipQueue: [],
-  hint: { used: 0, free: 1, readyAt: 0 },
+  hint: { used: 0, readyAt: 0, ...hintRules(0, 0) },
+  advice: null,
   failStreak: { levelId: 0, n: 0 },
 
   inputBlocked() {
@@ -301,13 +315,19 @@ export const useGame = create<GameStore>((set, get) => {
 
   takeHint(now = Date.now()) {
     if (!get().hintAvailable(now)) return false;
-    const { hint } = get();
-    set({ hint: { ...hint, used: hint.used + 1, readyAt: now + HINT_COOLDOWN_MS } });
+    const { hint, game, selected } = get();
+    const move = game && bestMove(game);
+    if (!move) return false;
+    set({
+      hint: { ...hint, used: hint.used + 1, readyAt: now + hint.cooldown },
+      advice: { move, guide: false },
+      selected: move.line === 'row' ? { ...selected, r: move.index } : { ...selected, c: move.index },
+    });
     return true;
   },
 
   goto(screen) {
-    set({ screen, pending: null, phase: 'idle', session: get().session + 1, combo: null, showSettings: false, tutorial: null, tipQueue: [] });
+    set({ screen, pending: null, phase: 'idle', session: get().session + 1, combo: null, showSettings: false, tutorial: null, tipQueue: [], advice: null });
   },
 
   startLevel(id) {
@@ -358,6 +378,7 @@ export const useGame = create<GameStore>((set, get) => {
         previous: game,
         game: nextState,
         phase: 'resolving',
+        advice: null,
         turnSeq: id,
         pending: { id, session, events, nextState },
         selected: move.line === 'row' ? { ...get().selected, r: move.index } : { ...get().selected, c: move.index },

@@ -1,3 +1,4 @@
+import { TEST_BUILD } from '../../shared/testMode';
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import * as T from 'three';
@@ -179,7 +180,7 @@ export default function TownScene(props: TownSceneProps) {
   return <div className="town-scene" data-night={night}>
     <Canvas orthographic frameloop="demand" shadows={shadows ? 'percentage' : false}
       camera={{ near: .1, far: 120 }}
-      onCreated={({ gl, invalidate }) => { if (import.meta.env.DEV || location.search.includes('e2e')) Object.assign(window, { __townGl: gl, __townInvalidate: invalidate }); }}
+      onCreated={({ gl, invalidate }) => { if (TEST_BUILD) Object.assign(window, { __townGl: gl, __townInvalidate: invalidate }); }}
       onPointerMissed={() => { document.body.style.cursor = ''; }}
       gl={{ antialias: quality !== 'low', toneMapping: T.NeutralToneMapping, alpha: true }} dpr={[1, quality === 'high' ? 1.5 : 1.25]}>
       <hemisphereLight color={night ? '#7c8fc0' : '#f6f3ea'} groundColor={night ? '#2c3350' : '#b8a98c'} intensity={night ? 1.1 : 2.0} />

@@ -8,6 +8,7 @@ import { createAssets } from './assets';
 import { BoardView } from './BoardView';
 import { TRUCK_MODEL_URL } from './props';
 import { useFlyers } from '../ui/GoalFlyers';
+import { useLayout } from './layoutStore';
 import { decideSwipe, previewOffset } from './gesture';
 import { setFastForwardHandler } from './fastForward';
 import { PARCEL_H, worldToCellNear } from './coords';
@@ -103,7 +104,13 @@ export function BoardScene({ profile, reducedMotion }: { profile: QualityProfile
     view.setHighlight(idle ? selected.r : -1, idle && allowCols ? selected.c : -1, 0.55, 0.4);
   }, [selected, phase, allowCols, view]);
 
-  useFrame((_, dt) => view.update(dt));
+  // The frame after the board's first draw: the loading screen may go and gameplay counts as started.
+  const frames = useRef(0);
+  useEffect(() => () => useLayout.setState({ boardReady: false }), []);
+  useFrame((_, dt) => {
+    view.update(dt);
+    if (frames.current < 2 && ++frames.current === 2) useLayout.setState({ boardReady: true });
+  });
 
   // ---------- pointer input ----------
   const gl = useThree((s) => s.gl);

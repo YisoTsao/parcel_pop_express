@@ -80,4 +80,9 @@ export const PLAY: Record<string, string> = {
   "打開鎖鏈箱": "Unchain parcels",
   "拆除木箱": "Break crates",
   "解凍冰凍箱": "Thaw frozen parcels",
+  '這步還湊不成 3 個': 'No match of 3 yet',
+  '這步沒有湊成 3 個，不過貨箱排好了，下一步出貨吧！': 'No match that time, but your parcels are lined up. Ship them next move!',
+  '心願：{name}，{have}/{need} 金幣': 'Wish: {name}, {have}/{need} coins',
+  '心願進度': 'Wish progress',
+  '・約 {n} 單': ' · ~{n} deliveries',
 };

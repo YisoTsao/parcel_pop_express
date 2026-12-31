@@ -53,13 +53,13 @@ describe('D99 depot', () => {
     expect(deliverDepotOrder(town({ bakery: 1, depot: 2 }), done, pick, '2026-12-10')!.bonus).toEqual({ rush: 2, materials: 2 });
   });
 
-  it('adds a fourth commission ticket', () => {
+  it('adds its commission ticket after the others', () => {
     const source = { house: defaultHouse(), wardrobe: defaultWardrobe(), progression: defaultProgression(), stars: {}, completedLevelIds: done,
       lastLevelId: 10, dailyDone: [], town: town({ bakery: 1, depot: 1 }) };
     const board = commissions(source, '2026-12-10');
-    expect(board.map(c => c.id)).toEqual(['main', 'house', 'daily', 'depot']);
-    expect(board[3]).toMatchObject({ tag: '驛站', ready: true, action: { type: 'level', id: depotLevelFor(source.town, done, '2026-12-10') } });
-    expect(commissions({ ...source, town: { ...source.town, lastClaim: { depot: '2026-12-10' } } }, '2026-12-10')[3]!.ready).toBe(false);
+    expect(board.map(c => c.id)).toEqual(['main', 'wish', 'house', 'daily', 'depot']);
+    expect(board[4]).toMatchObject({ tag: '驛站', ready: true, action: { type: 'level', id: depotLevelFor(source.town, done, '2026-12-10') } });
+    expect(commissions({ ...source, town: { ...source.town, lastClaim: { depot: '2026-12-10' } } }, '2026-12-10')[4]!.ready).toBe(false);
   });
 });
 
