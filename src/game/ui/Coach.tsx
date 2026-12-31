@@ -29,8 +29,14 @@ function CoachBubble({ nudge, frame, board, children }: { nudge: number; frame: 
     // the webfont and late HUD layout change sizes after the first paint
     void document.fonts?.ready.then(relayout);
     window.addEventListener('resize', relayout);
-    return () => window.removeEventListener('resize', relayout);
-  }, []);
+    // its own size also changes with the language
+    const own = new ResizeObserver(relayout);
+    if (ref.current) own.observe(ref.current);
+    return () => {
+      own.disconnect();
+      window.removeEventListener('resize', relayout);
+    };
+  }, [nudge]);
   const key = [frame.x, frame.y, frame.w, frame.h, board.x, board.y, board.w, board.h].map(Math.round).join();
   useLayoutEffect(() => {
     const el = ref.current;

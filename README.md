@@ -17,15 +17,18 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 |---|---|
 | `bun run test` | Vitest：規則引擎、關卡驗證、presenter 一致性、store 流程 |
 | `bun run build` | TypeScript strict 型別檢查 + Vite production build |
-| `bun run validate:levels` | 70 關 schema / witness replay / 窮舉不能太快過關 / 需補貨標示 / 盲玩換種子勝率（`-- --report docs/LEVEL_REPORT.md` 寫報表） |
+| `bun run validate:levels` | 300 關（依 CPU 核心平行執行，約 1～2 分鐘）schema / witness replay / 窮舉不能太快過關 / 需補貨標示 / 盲玩換種子勝率（`-- --report docs/LEVEL_REPORT.md` 寫報表） |
 | `bun run generate:levels` | Level Generator：重產 1–50 關（`7` 只重產第 7 關；`51-150 /tmp/preview.json` 預覽後段） |
-| `bun run e2e` | Playwright 桌面滑鼠 + 模擬觸控 E2E（會先 build 並啟動 preview） |
+| `bun run e2e` | Playwright 桌面滑鼠 + 模擬觸控 E2E（會先跑 `build:e2e` 並啟動 preview） |
+| `bun run build:e2e` | 含測試入口（`window.__ppe`、`?e2e`、`/visual-test`）的版本，輸出 `dist-e2e/`；正式版 `dist/` 不含這些入口 |
+| `node scripts/check-release.mjs` | 檢查 `dist/` 的大小、檔數、沒有測試入口與原始檔（`--report docs/RELEASE_FILES.md` 寫檔案清單） |
+| `node scripts/bake-home-still.mjs <dev 網址>`、`bake-cat-looks.mjs` | 由實際 3D 場景重算 2D 模式的首頁背景與換裝圖層（改過首頁場景或服裝後要重跑） |
 
 若 Playwright 找不到瀏覽器，可用 `PW_CHROMIUM_PATH=/path/to/chrome bun run e2e` 指定。
 
 ## 怎麼玩
 
-- 在任一**橫排**左右拖曳，整排循環移動**一格**；第 6 關起也能在**直欄**上下拖曳。每次移動消耗 1 步。
+- 在任一**橫排**左右拖曳，整排循環移動**一格**，也能在**直欄**上下拖曳。每次移動消耗 1 步。
 - 也可以用棋盤旁的 ◀ ▶ ▲ ▼ 按鈕；鍵盤 ←→ 移動選取的排、↑↓ 移動選取的欄（只能橫移的關卡為選排），W/A/S/D 移動選取格。
 - 3 個以上同色即消除，貨箱下落補充，新連線會自動連鎖。
 - **特殊箱**：連 4 個做出火箭（清整排或整欄），連 5 個或 L/T 形做出炸彈（清 3×3）。特殊箱被消除時啟動，可互相連鎖。
@@ -34,9 +37,9 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 
 | 第 1–5 關 | 第 6–15 關 | 第 16–30 關 | 第 31–50 關 | 每日訂單 |
 |---|---|---|---|---|
-| 5×5、3 色、只能橫移 | 6×6、4 色、開放直欄、連鎖 | 特殊箱（火箭、炸彈） | 木箱障礙 | 依當地日期產生，人人同一盤 |
+| 5×5、4 色、橫排與直欄都能移 | 6×6、4 色、連鎖 | 特殊箱（火箭、炸彈） | 木箱障礙 | 依當地日期產生，人人同一盤 |
 
-51 關以後（7×7/5 色、冷凍、8×8 多重目標、混合）的 profile 已在 `src/game/levelgen/ramp.ts`；輸送帶、鎖定貨箱、不規則棋盤尚未實作。
+51 關以後依序加入 7×7／5 色、輸送帶、冷凍、鎖鏈箱、8×8 多重目標與不規則棋盤，設定在 `src/game/levelgen/ramp.ts`；目前共 300 關。
 
 ## v2.3 舞台與手感（規則不變）
 
@@ -50,12 +53,12 @@ bun run dev          # http://localhost:5173 ，手機可用同網段 IP 連入
 
 ```
 src/game/engine/     純 TS 規則（不 import React/Three/DOM）：shift、findMatches、gravity、rng(xorshift32)、resolve、applyMove、validateLevel、solver
-src/game/data/       levels.v2.json（50 關，載入時驗證）
+src/game/data/       levels.v2.json（300 關，載入時驗證）
 src/game/levelgen/   純 TS：ramp（難度帶）、generate（Level Generator）、analyze（Level Solver 分析）、daily（日期 seed）
 scripts/             generate-levels.ts（產生＋校準）、validate-levels.ts（QA 報表）
 src/game/state/      Zustand store：每次輸入呼叫一次 applyMove、輸入鎖、HUD 由事件推進
 src/game/render3d/   R3F 舞台：BoardView（依 events 播放）、batcher（InstancedMesh 合批）、scenery（三層場景）、fx（粒子）、dissolve、InkPost（High 後製）
-src/game/board2d/    無 WebGL 時的 DOM 2D 備援棋盤
+src/game/board2d/    無 WebGL 時的 DOM 2D 棋盤（Player2D 逐批播放同一份 engine events）
 src/game/ui/         DOM HUD、結算、選關、設定
 tests/engine/        Vitest
 tests/e2e/           Playwright

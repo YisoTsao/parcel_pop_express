@@ -2,6 +2,8 @@
 
 ## 目前進度
 
+最新狀態見 `docs/RELEASE_READINESS.md`（2026-12-31）。
+
 待辦 1–7 已處理（決策見下方「決策紀錄」D111–D115）。剩下待辦 8 中需要人工操作的部分：在 Developer Portal 上傳並用 CrazyGames Preview 工具 QA，以及手機實機測試。廣告功能仍留待後續決定。
 
 ## 官方規範重點（docs.crazygames.com，2026-12-11 讀取）
@@ -76,6 +78,18 @@
 | D127 | 前 10 關難度 | 第 1～5 關 3 色改 4 色並重設目標量／步數，第 6～10 關重設目標量／步數；數據與理由見 `docs/DIFFICULTY_TUNING.md`。產生器第 1～5 關設定同步改 4 色（`ramp.ts`） | 規格 §5.1 |
 | D128 | 連鎖節奏與操作 | 連鎖 ≥ 6 輪時每輪動畫依剩餘時間預算壓縮（一般 2.6 秒、長連鎖 4.2 秒上限），連鎖中點擊／按鍵 5 倍速快轉；實測 11 輪連鎖 3.3～3.4 秒，快轉後 1.1～1.5 秒。拖曳起點落在盤面外緣 0.75 格內會歸到最近的邊緣格（修底排與角落拖不動），手勢門檻 22px | 規格 §5.2、§5.4 |
 | D129 | 載入、地圖、平台介接 | **載入**：`index.html` 內嵌品牌載入畫面與進度條（Three.js `DefaultLoadingManager` 回報進度），首頁 3D 首幀前先顯示首頁靜態圖（`public/art/ui/home-placeholder-*.webp`），不再出現空白或建築逐一跳出。**地圖**：章節縮圖改用專用小圖（原本是 1920px 地板圖中央裁切，看起來是空白圓圈）；寬度 ≥ 1100 時三欄：左「本章明信片＋進度」、中路線、右「下一站」可直接開始，手機版不變。**favicon**：補 `favicon.svg`（原本 `favicon.ico` 404 是主控台唯一錯誤）。**§7.3 介接層**見下節 | 規格 §6、§7 |
+| D130 | 2D／無 WebGL 首頁 | 首頁在 2D 畫質或沒有 WebGL 時，顯示由實際首頁 3D 場景算出的靜態圖 `public/art/ui/home-still-{wide,tall}.webp`（147 KB／56 KB，依寬高比擇一載入） | QA-01；`scripts/bake-home-still.mjs` 可重算 |
+| D131 | 教學泡泡與提示 | 泡泡位置由 `coachPlacement.ts` 計算：避開 HUD、工具列與被教的那一線，9 種尺寸有 E2E。加「跳過教學」。第 1 關免費提示 2 次、冷卻 5 秒；任何關卡失敗後冷卻 10 秒；第 1 關失敗後再開，直接框出一步會消除目標色的走法。提示現在會框出整排／整欄。拖曳時預覽會消除的貨箱；湊不成 3 個時先說明 | QA-03、QA-04 |
+| D132 | SDK 啟動與生命週期 | 8 秒期限涵蓋「下載腳本＋init」；失敗就用本機存檔。`gameplayStart` 在棋盤第一次畫出且載入畫面關閉時送出，不必等玩家點擊。**切換分頁不再送 `gameplayStop`**：官方文件（docs.crazygames.com/sdk/game）要求不要在失焦時回報，這點與 QA 報告的寫法不同，以官方為準。外站 iframe 送審網址請加 `?portal=crazygames`（只有在 iframe 內才生效；自架站直接開啟不會連 SDK） | CG-01 |
+| D133 | 兩份存檔 | 某次因 SDK 失敗而存在本機的進度，下次 SDK 正常時與雲端比較，保留過關數較多（同數比星數）的一份，另一份存到本機 `.backup`，不會無聲丟掉 | CG-01 |
+| D134 | 測試入口 | `window.__ppe`、`?e2e`、`/visual-test` 只存在於 dev 與 `bun run build:e2e`；`scripts/check-release.mjs` 檢查正式包 | QA P2 |
+| D135 | 2D 棋盤演出 | `Player2D.ts` 播放與 3D 相同的 timeline：移動、消除、特殊箱、落下、輸送帶、貨車計數；拖曳跟手、兩端環繞箭頭、點擊快轉、減少動態時只留淡入。規則、RNG 與分數沒有改 | QA-05 |
+| D136 | 特殊箱圖示 | 火箭＝雙向箭頭牌、炸彈＝花邊圓章，中央重複貨箱自己的符號，所以灰階與 24px 都能同時分辨「種類」與「顏色」 | QA-06 |
+| D137 | 2D 換裝 | `public/art/cat/looks/`（54 張、428 KB，需要時才載入）由同一個 3D 角色、同一個鏡頭算出；`LookPortrait` 依 draft／equipped 疊圖。新增服裝後要重跑 `scripts/bake-cat-looks.mjs`（單元測試會抓漏掉的圖）。限制：背包在背後，正面只看得到邊緣；帽兜會蓋住帽子（與 3D 相同） | QA-02 |
+| D138 | 換裝後的下一步 | 買完第一次換上時顯示前後對比，按鈕「回去配送」（接到下一個未過的關卡）與「看看小屋」（小屋開放後才出現） | QA P2 |
+| D139 | 配送願望單 | 沿用商店的心願商品（一次一件）：委託板多一張票 → 關卡中的站長指示顯示 金幣／價格 → 結算時小車依這次收入往商店前進。沒有設定心願時建議一件，點一下就設定並開始下一關。沒有新貨幣、沒有新獎勵 | QA §4A |
+| D140 | 首關 | 22 綠／10 步與專屬三星門檻，見 `docs/DIFFICULTY_TUNING.md` | QA-04 |
+| D141 | 小尺寸文字 | 矮橫向畫面的 HUD 與首頁進度原本縮到 7.4～10.9px，全部提高到畫面上至少 11px，E2E 逐頁量測 | CG-03 |
 
 ## §7.3 平台介接層（`src/shared/platform.ts`）
 
@@ -83,8 +97,8 @@ Basic Launch 不接廣告。Full Launch 只需改這些函式的實作，呼叫�
 
 | 介面 | 目前實作 | 呼叫點 |
 |---|---|---|
-| `onGameplayStart()` / `onGameplayStop()` | SDK `gameplayStart/Stop`（去重）；沒有 SDK 時不做事 | `src/boot.tsx` `syncGameplay`：store 每次變化時判斷（遊玩中、非結算、非設定、無機制卡／教學目標卡、未暫停才算 gameplay） |
+| `onGameplayStart()` / `onGameplayStop()` | SDK `gameplayStart/Stop`（去重）；沒有 SDK 時不做事 | `src/boot.tsx` `syncGameplay`：store 每次變化時判斷（遊玩中、非結算、非設定、無機制卡／教學目標卡、棋盤已畫出、載入畫面已關閉才算 gameplay；切換分頁不影響） |
 | `onMuteChange(fn)` | 平台靜音設定（SDK settings listener） | `src/shared/music.ts`（`onPlatformMute`，同一函式）；音效 `src/shared/audio.ts` 透過 `isPlatformMuted()` |
-| `onPause(fn)` | 分頁隱藏（`visibilitychange`）；Full Launch 再加廣告開始／結束 | `src/boot.tsx`：暫停時停止 gameplay，恢復時把提示冷卻往後順延（遊戲內唯一的計時） |
+| `onPause(fn)` | 分頁隱藏（`visibilitychange`）；Full Launch 再加廣告開始／結束 | `src/boot.tsx`：恢復時把提示冷卻往後順延（遊戲內唯一的計時） |
 | `saveData(key, value)` / `loadData(key)` | SDK data 模組；沒有 SDK 時 localStorage | `src/shared/storage.ts` `loadSave`／`writeSave`；相簿 `src/game/town/album.ts` 仍用 `storage`（同一實作） |
 | `requestRewardedAd(placement)` | 一律回傳 `false`，不顯示任何按鈕 | 無（Basic Launch 不呼叫） |
