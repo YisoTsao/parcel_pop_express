@@ -158,6 +158,8 @@
       "series": "postal",
       "unlock": 1,
       "mode": "rigid",
+      "position": [0, -0.012, 0.035],
+      "scale": 1.12,
       "model": "art/cat/house/bell-collar.glb",
       "thumbnail": "art/cat/house/bell-collar.png"
     },

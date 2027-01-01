@@ -1,3 +1,4 @@
+import { playSfx } from '../../shared/audio';
 import { useMemo, useState } from 'react';
 import { HOUSE_BY_ID, type Point } from './houseCatalog';
 import { attachedLayout, availablePosition, countPlaced, furnitureDefinition, nextTurn, placementError, preferredPosition,
@@ -33,6 +34,7 @@ export function useFurnitureEditor(house: HouseSave, saveLayout: (layout: Furnit
       notify(t('請保留通往{name}的通道', { name: HOUSE_BY_ID.get(blocked.productId)?.name ?? t('家具') }));
       return;
     }
+    playSfx('thud');
     setHistory({ past: [...past.slice(-39), layout], layout: next, future: [] });
     setCandidate(null);
     setDirty(true);
@@ -96,6 +98,7 @@ export function useFurnitureEditor(house: HouseSave, saveLayout: (layout: Furnit
     if (candidate) { notify(t('請先確認或取消目前的家具擺放。')); return; }
     if (!saveLayout(layout)) { notify(t('無法儲存，請檢查家具數量與通道。')); return; }
     setDirty(false);
+    playSfx('stamp');
     notify(t('房間配置已儲存。'));
   };
 

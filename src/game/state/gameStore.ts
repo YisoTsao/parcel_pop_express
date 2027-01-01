@@ -36,6 +36,7 @@ import { starKey, starsFor } from '../../shared/stars';
 import { generateDaily, localDateKey } from '../levelgen';
 
 import type { Loadout } from '../cat/catalog';
+import { isUnlocked } from '../cat/unlocks';
 import { claimSetRewards, commitLook, purchase, winReward, type ShopState, type WardrobeSave, type WinReward } from '../cat/wardrobeSave';
 import { visualTestLevel } from '../data/visualTest';
 import { setLocale } from '../../shared/i18n';
@@ -327,6 +328,7 @@ export const useGame = create<GameStore>((set, get) => {
   },
 
   goto(screen) {
+    if (screen === 'cat' && !isUnlocked('house', get().save.completedLevelIds)) return;
     set({ screen, pending: null, phase: 'idle', session: get().session + 1, combo: null, showSettings: false, tutorial: null, tipQueue: [], advice: null });
   },
 
@@ -474,7 +476,7 @@ export const useGame = create<GameStore>((set, get) => {
 
   openHouseOverview() {
     get().goto('cat');
-    set({ houseIntent: 'overview' });
+    if (get().screen === 'cat') set({ houseIntent: 'overview' });
   },
   openTownMap() {
     get().goto('home');

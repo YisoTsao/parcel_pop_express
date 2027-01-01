@@ -109,3 +109,70 @@ test('§4.2 set credit, §5.4 progress and reward, §5.2 locked price, §6.2 too
   await expect(page.getByTestId('collection-sets')).toContainText('1/');
   await expect(page.getByTestId('collection-clothes')).toContainText('2/');
 });
+
+test.describe('English shop and cottage', () => {
+  test.use({ locale: 'en-US' });
+  const wardrobe = { coins: 315, owned: ['honey-apron'], equipped: { outfit: 'honey-apron' },
+    shop: { visited: true, guideDone: true, seen: {} } };
+
+  test('all cottage entrances wait for the fourth clear', async ({ page }) => {
+    const chunk = '**/CatRoom-*.js';
+    let release!: () => void;
+    const pending = new Promise<void>(resolve => { release = resolve; });
+    await page.route(chunk, async route => {
+      await pending;
+      await route.continue();
+    });
+    await seed(page, wardrobe, [1, 2, 3]);
+    await expect(page.locator('.home-place').filter({ hasText: 'Cat Cottage' })).toBeDisabled();
+    await page.locator('.home-place').filter({ hasText: 'Forest Store' }).click();
+    try {
+      await expect(page.locator('.place-loading').getByRole('status')).toHaveText('Opening the Forest Store…');
+      await expect(page.getByTestId('home-still').locator('img')).toHaveJSProperty('complete', true);
+      await expect(page.getByTestId('home-still')).toBeVisible();
+    } finally {
+      release();
+    }
+    await expect(page.locator('button[data-place=house]')).toBeDisabled();
+    await expect(page.locator('main')).toHaveAttribute('data-mode', 'shop');
+    await expect(page.getByRole('button', { name: 'Walls & Floors', exact: true })).toBeVisible();
+  });
+
+  test('bonus quote, equipped snapshot and wardrobe state', async ({ page }) => {
+    await seed(page, wardrobe, [1, 2, 3, 4]);
+    const button = (name: string) => page.getByRole('button', { name, exact: true });
+    await expect(button('Cat Cottage')).toBeEnabled();
+    await button('Forest Store').click();
+    await button('Cat Cottage').click();
+    await button('Decorate').click();
+    await expect(button('Walls & Floors')).toBeVisible();
+    await button('Forest Store').click();
+    await button('Sets').click();
+    await page.locator('button[aria-label*="Honey Courier Set"]').first().click();
+    await page.locator('.cat-buy').click();
+    const quote = page.locator('.cat-confirm-sum');
+    await expect(quote.locator('dd')).toHaveText(['38', '+40', '317']);
+    await expect(quote).toContainText('Set Bonus');
+    expect(await coins(page)).toBe(315);
+    await page.locator('.cat-confirm .cat-primary').click();
+    await expect.poll(() => coins(page)).toBe(317);
+    await page.locator('.cat-modal button').first().click();
+    await page.locator('.cat-actions .cat-primary').click();
+    const portraits = page.getByTestId('look-change').locator('figure [data-look]');
+    await expect(portraits.first()).toHaveAttribute('data-look', 'honey-apron');
+    await expect(portraits.last()).toHaveAttribute('data-look', 'honey-apron honey-cap');
+    await page.locator('.cat-modal button').first().click();
+    await button('Wardrobe').click();
+    await expect(button('Equipped')).toBeDisabled();
+    await page.locator('button[aria-label*="Honey Courier Cap"]').first().click();
+    await expect(button('Wear')).toBeEnabled();
+    await button('Wear').click();
+    await expect(button('Equipped')).toBeDisabled();
+    await expect(page.locator('.cat-notice')).toContainText('New look on!');
+    expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).wardrobe.equipped, saveKey))
+      .toEqual({ outfit: 'honey-apron' });
+    await expect(page.locator('.cat-wallet')).toHaveText('317');
+    await button('Back to Home').click();
+    await expect(page.getByTestId('home-coins')).toHaveText('317');
+  });
+});

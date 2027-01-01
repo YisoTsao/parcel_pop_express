@@ -1,15 +1,17 @@
+import { chapterFor } from '../../shared/theme';
 import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react';
 import { hasWebGL } from '../render3d/webgl';
 import { useGame } from '../state/gameStore';
 import { cleanLook, DEFAULT_LOOK, ITEMS, ITEMS_BY_ID, SLOT_LABELS, type Item, type Slot, type Loadout } from '../cat/catalog';
-import { MAX_COLLECTION, MAX_LOOK_NAME, nextLookName } from '../cat/wardrobeSave';
-import { BUNDLES, collectionProgress, priceFor, recommendFirstBuy, setOffer, SET_REWARD } from '../cat/shopEconomy';
+import { claimSetRewards, purchase, MAX_COLLECTION, MAX_LOOK_NAME, nextLookName } from '../cat/wardrobeSave';
+import { COLLECTIBLES, BUNDLES, collectionProgress, priceFor, recommendFirstBuy, setOffer, SET_REWARD } from '../cat/shopEconomy';
 import { stampBalance, MATERIALS, MATERIAL_INFO } from '../cat/materials';
 import { townUnlocked } from '../town/townSave';
 import { continueLevelId } from '../data/levels';
 import { isUnlocked, UNLOCK_LEVEL } from '../cat/unlocks';
 import type { SaveData } from '../../shared/storage';
 import { track } from '../../shared/analytics';
+import { music } from '../../shared/music';
 import { playSfx } from '../../shared/audio';
 import type { CatActivity } from '../cat/catAnimation';
 import type { HouseRequest, HouseStatus } from '../cat/CatPreview';
@@ -19,7 +21,7 @@ import { useFurnitureEditor } from '../cat/useFurnitureEditor';
 import { LookPortrait } from './LookPortrait';
 import { HouseOverview } from './HouseOverview';
 import { ROOM_NAMES, roomWidth } from '../cat/houseProgression';
-import { availableRoomInventory, isHouseOwned } from '../cat/houseSave';
+import { availableRoomInventory, isHouseOwned, purchaseHouse } from '../cat/houseSave';
 import { goThroughCabinDoor } from '../cat/cabinNavigation';
 import { PostalIconButton } from './kit';
 import { Icon, type IconName } from './kit/Icons';
@@ -149,7 +151,9 @@ function Product({ thumbnail, name, description, selected, highlight = selected,
 }
 
 /** §4.1 方案 A: every purchase is confirmed with the item, its price and the balance after. */
-function ConfirmPurchase({ offer, coins, onConfirm, onCancel }: { offer: BuyOffer; coins: number; onConfirm: () => void; onCancel: () => void }) {
+type PurchaseQuote = BuyOffer & { bonus: number };
+
+function ConfirmPurchase({ offer, coins, onConfirm, onCancel }: { offer: PurchaseQuote; coins: number; onConfirm: () => void; onCancel: () => void }) {
   const confirm = useRef<HTMLButtonElement>(null);
   const cancel = useRef(onCancel);
   cancel.current = onCancel;
@@ -167,7 +171,8 @@ function ConfirmPurchase({ offer, coins, onConfirm, onCancel }: { offer: BuyOffe
       {offer.credit > 0 && <p className="cat-confirm-credit">{t('已擁有部件折抵 {n} 金幣', { n: offer.credit })}</p>}
       <dl className="cat-confirm-sum">
         <div><dt>{t('價格')}</dt><dd><Price value={offer.price} /></dd></div>
-        <div><dt>{t('購買後餘額')}</dt><dd><Price value={coins - offer.price} /></dd></div>
+        {offer.bonus > 0 && <div><dt>{t('套裝獎勵')}</dt><dd>+<Price value={offer.bonus} /></dd></div>}
+        <div><dt>{t('購買後餘額')}</dt><dd><Price value={coins - offer.price + offer.bonus} /></dd></div>
       </dl>
       <div className="cat-confirm-actions">
         <button type="button" onClick={onCancel}>{t('取消')}</button>
@@ -198,6 +203,22 @@ function Wallet({ save, close, openOverview }: { save: SaveData; close: () => vo
 /** §5.4: owned / total per category and overall, live from the save. */
 function CollectionProgressCard({ owned }: { owned: readonly string[] }) {
   const progress = collectionProgress(owned);
+  const completed = useGame(s => s.save.completedLevelIds);
+  const arrivals = new Map<number, string[]>();
+  const now = new Date();
+  for (const entry of [...COLLECTIBLES, ...BUNDLES.filter(b => b.price > 0)]) {
+    const ownedEntry = 'contains' in entry ? entry.contains.every(id => owned.includes(id)) : owned.includes(entry.id);
+    if (ownedEntry) continue;
+    const series = entry.series && SERIES_BY_ID.get(entry.series);
+    const seriesLevel = series && !seriesOpen(series, completed, now) ? series.unlock : 0;
+    const itemLevel = entry.unlock && !completed.includes(entry.unlock) ? entry.unlock : 0;
+    const level = Math.max(seriesLevel, itemLevel);
+    if (!level) continue;
+    const names = arrivals.get(level) ?? [];
+    names.push(entry.name);
+    arrivals.set(level, names);
+  }
+  const schedule = [...arrivals].sort(([a], [b]) => a - b);
   const labels: [keyof typeof progress.groups, string][] = [['clothes', SHOP_CATEGORIES.clothes], ['headwear', SHOP_CATEGORIES.headwear],
     ['accessories', SHOP_CATEGORIES.accessories], ['sets', SHOP_CATEGORIES.sets]];
   return <section className="cat-progress" aria-label={t('收藏進度')}>
@@ -205,6 +226,10 @@ function CollectionProgressCard({ owned }: { owned: readonly string[] }) {
     <div className="cat-progress-bar" role="progressbar" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.owned}
       aria-label={t('已收藏 {owned} / {total} 件', { owned: progress.owned, total: progress.total })}><span style={{ width: `${progress.percent}%` }} /></div>
     <ul>{labels.map(([id, label]) => <li key={id} data-testid={`collection-${id}`}>{label} <b>{progress.groups[id].owned}/{progress.groups[id].total}</b></li>)}</ul>
+    {schedule[0] && <details className="cat-arrivals">
+      <summary>{t('後續到貨')} · {t('第 {n} 關到貨', { n: schedule[0][0] })}</summary>
+      {schedule.map(([n, names]) => <p key={n}><b>{t(chapterFor(n).title)} · {t('第 {n} 關到貨', { n })}</b> · {names.join(' / ')}</p>)}
+    </details>}
     <small>{t('集齊任一套裝的帽子與服裝，可獲得 {n} 金幣獎勵（每套一次）。', { n: SET_REWARD })}</small>
   </section>;
 }
@@ -301,10 +326,11 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const { buyCatItem, buyHouseItem, placeHouseItem, saveHouseLayout, saveCatLook, deleteCatLook, feedBiscuit, setWishlist, updateShop } = useGame.getState();
   const setReward = useGame(state => state.setReward);
   /** Bought something since the last look change: the next change shows the before/after card. */
-  const boughtNew = useRef(false);
+  const beforePurchase = useRef<Loadout | null>(null);
+  const houseOpen = isUnlocked('house', completedLevelIds);
   const [change, setChange] = useState<{ before: Loadout; after: Loadout } | null>(null);
   /** Purchase waiting for the confirmation dialog (§4.1). */
-  const [confirming, setConfirming] = useState<BuyOffer | null>(null);
+  const [confirming, setConfirming] = useState<PurchaseQuote | null>(null);
   /** Bumped to make the fitting cat do its happy hop (§5.1 step 3, §6.1). */
   const [cheer, setCheer] = useState(0);
   const [sort, setSort] = useState<'default' | 'low' | 'high' | 'new'>('default');
@@ -318,6 +344,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const guideStart = () => wardrobe.shop.guideDone ? null : guideItem ? 'try' as const : 'broke' as const;
   const [guide, setGuide] = useState<'try' | 'buy' | 'wear' | 'broke' | null>(() => initialMode === 'shop' ? guideStart() : null);
   const [mode, setMode] = useState<Mode>(initialMode);
+  useEffect(() => music.setScene(mode === 'shop' ? 'menu' : 'cottage'), [mode]);
   const [draft, setDraft] = useState<Loadout>(wardrobe.equipped);
   const [category, setCategory] = useState<ShopCategory | 'featured'>('featured');
   const [now] = useState(() => new Date());
@@ -358,7 +385,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   useEffect(() => {
     if (!setReward) return;
     setCheer(value => value + 1);
-    playSfx('win');
+    playSfx('set');
     track('shop_set_reward', { sets: setReward.sets.join(','), coins: setReward.sets.length * SET_REWARD });
   }, [setReward]);
   const finishGuide = (skipped: boolean) => {
@@ -398,6 +425,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     return true;
   };
   const changeMode = (next: Mode) => {
+    if (placeOf(next) === 'house' && !houseOpen) return;
     if (next === mode || !leaveAllowed()) return;
     if (next === 'wardrobe') setDraft(cleanLook(draft, new Set(wardrobe.owned)));
     if (next === 'life') setDraft(wardrobe.equipped);
@@ -410,6 +438,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     setNotice('');
     setPreviewError(false);
     setSnap(next !== 'decorate' || !window.matchMedia('(orientation:landscape) and (max-height:500px)').matches ? 'shop' : 'peek');
+    playSfx('paper');
     setMode(next);
     // The guide's pick is a new arrival, so it is already on the Featured shelf the shop opens on.
     if (next === 'shop' && !guide) setGuide(guideStart());
@@ -443,6 +472,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     }
     setFurnishing(null);
     setPreviewError(false);
+    playSfx('fabric');
     setFocusedProduct(remove ? null : item);
     setDraft(before => {
       const next = { ...before };
@@ -459,6 +489,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const bundleActive = (product: HouseProduct) => fitting && !draft.shoes && product.kind === 'bundle' &&
     product.contains.every(id => Object.values(draft).includes(id));
   const previewHouse = (product: HouseProduct, remove = false) => {
+    playSfx(product.kind === 'bundle' ? 'fabric' : 'tap');
     const cost = priceFor(product, wardrobe.owned);
     if (!remove && mode === 'shop' && cost > wardrobe.coins && !isHouseOwned(product, house, wardrobe)) track('shop_buy_fail_insufficient', { id: product.id, short: cost - wardrobe.coins });
     setFocusedProduct(remove ? null : product);
@@ -526,6 +557,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   /** §5.4 New mark: a category holds more in-stock products than when the player last opened it. */
   const freshCategory = (id: ShopCategory) => wardrobe.shop.seen[id] !== undefined && stockOf(id) > wardrobe.shop.seen[id]!;
   const openCategory = (id: ShopCategory | 'featured') => {
+    playSfx('paper');
     setCategory(id);
     if (id !== 'featured' && freshCategory(id)) updateShop({ seen: { [id]: stockOf(id) } });
   };
@@ -556,8 +588,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
   const sameLook = Object.keys(SLOT_LABELS).every(slot => draft[slot as Slot] === wardrobe.equipped[slot as Slot]);
   const bought = (id: string, price: number) => {
     track('shop_buy', { id, price, balance: useGame.getState().save.wardrobe.coins });
-    playSfx('stamp');
-    boughtNew.current = true;
+    if (!useGame.getState().setReward) playSfx('purchase');
     if (guide === 'buy') { setGuide('wear'); track('shop_guide_step', { step: 'buy' }); }
   };
   /** The one purchase the action bar offers: the selected product, when it can still be bought. */
@@ -593,13 +624,24 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
         return true;
       } };
   })();
+  const confirmOffer = (offer: BuyOffer) => {
+    // Run the same pure purchase and one-time rewards as the store, without writing the save.
+    const product = HOUSE_BY_ID.get(offer.id);
+    const pending = product
+      ? purchaseHouse(house, wardrobe, product, completedLevelIds, townLevels)?.wardrobe
+      : purchase(wardrobe, offer.id, completedLevelIds);
+    if (!pending) return;
+    const bonus = claimSetRewards(pending).wardrobe.coins - pending.coins;
+    setConfirming({ ...offer, bonus });
+  };
   const focusedSet = mode === 'shop' && focusedProduct && 'kind' in focusedProduct && focusedProduct.kind === 'bundle'
     ? setOffer(focusedProduct, wardrobe.owned) : null;
   const equip = () => {
-    const before = wardrobe.equipped;
+    const before = beforePurchase.current;
     if (!saveCatLook(draft)) return;
-    if (boughtNew.current) setChange({ before, after: draft });
-    boughtNew.current = false;
+    if (before) setChange({ before, after: { ...useGame.getState().save.wardrobe.equipped } });
+    beforePurchase.current = null;
+    playSfx('wear');
     track('wardrobe_wear', { look: Object.values(draft).join(',') });
     setNotice(t('已換上新造型'));
     setCheer(value => value + 1);
@@ -615,6 +657,7 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
     }
     const lookName = name.trim() || nextLookName(wardrobe.collection, t('造型'));
     if (saveCatLook(draft, lookName)) {
+      playSfx('stamp');
       track('wardrobe_save_look', { count: wardrobe.collection.length + 1 });
       setNotice(t('已收藏「{name}」', { name: lookName }));
       setName('');
@@ -674,7 +717,10 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
         </div>
       </div>
       <nav className="cat-tabs" aria-label={t('地點')}>
-        {PLACES.map(tab => <button type="button" key={tab.id} data-place={tab.id} aria-pressed={place === tab.id} onClick={() => changeMode(tab.mode)}>
+        {PLACES.map(tab => <button type="button" key={tab.id} data-place={tab.id}
+          disabled={tab.id === 'house' && !houseOpen}
+          title={tab.id === 'house' && !houseOpen ? t('通關第 {n} 關解鎖', { n: UNLOCK_LEVEL.house }) : undefined}
+          aria-pressed={place === tab.id} onClick={() => changeMode(tab.mode)}>
           <RoomArt name={tab.art} />{tab.name}
         </button>)}
       </nav>
@@ -939,19 +985,19 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
                 <Icon name="retry" size={16} /><span>{t('還原預設')}</span>
               </button>}
               {fitting && <button type="button" className="cat-reset" onClick={surprise}><Icon name="sparkle" size={16} /><span>{t('隨機搭配')}</span></button>}
-              {buyOffer?.jump && <button type="button" className="cat-reset" onClick={() => {
+              {buyOffer?.jump && (buyOffer.jump !== 'house' || houseOpen) && <button type="button" className="cat-reset" onClick={() => {
                 if (buyOffer.jump === 'town') useGame.getState().openTownMap();
                 else if (leaveAllowed()) { changeMode('life'); setOverview(true); }
               }}><Icon name="map" size={16} /><span>{buyOffer.jump === 'town' ? t('前往小鎮') : t('前往擴建')}</span></button>}
               {buyOffer ? <button type="button" className="cat-primary cat-buy" aria-label={t('購買{name}，{n} 金幣', { name: buyOffer.name, n: buyOffer.price })}
                 data-guide={guide === 'buy' || undefined}
-                disabled={!!buyOffer.blocked} onClick={() => setConfirming(buyOffer)}>
+                disabled={!!buyOffer.blocked} onClick={() => confirmOffer(buyOffer)}>
                 {buyOffer.blocked === 'coins' ? <><Price value={buyOffer.price} /><span>{t('還差 {n} 金幣', { n: buyOffer.price - wardrobe.coins })}</span></> :
                   buyOffer.blocked ? <><Icon name="lock" size={16} />{buyOffer.blocked}</> :
                   <>{buyOffer.price > 0 ? <Price value={buyOffer.price} /> : t('免費')}<span>{buyOffer.price > 0 ? t('購買') : t('領取')}</span></>}
               </button> : fitting && <button type="button" className="cat-primary" data-guide={guide === 'wear' || undefined}
                 disabled={unowned || previewError || sameLook} onClick={equip}>
-                <Icon name="check" size={17} />{mode === 'shop' ? t('立即裝備') : t('換上造型')}</button>}
+                <Icon name="check" size={17} />{mode === 'shop' ? t('立即裝備') : sameLook ? t('已裝備') : t('換上造型')}</button>}
               {mode === 'shop' && furnishing && 'slot' in furnishing && isHouseOwned(furnishing, house, wardrobe) && <button type="button" className={buyOffer ? undefined : 'cat-primary'}
                 disabled={furnishing.kind === 'furniture' && countPlaced(house.layout, furnishing.id) >= (inventory[furnishing.id] ?? 0)}
                 onClick={() => {
@@ -963,14 +1009,15 @@ export default function CatRoom({ initialMode = 'life' }: { initialMode?: Mode }
         </div>
       </section>}
     </div>
-    {overview && <HouseOverview close={() => { setOverview(false); setSelected(null); setRequest(null); setNotice(''); }}/>}
+    {houseOpen && overview && <HouseOverview close={() => { setOverview(false); setSelected(null); setRequest(null); setNotice(''); }}/>}
     {confirming && <ConfirmPurchase offer={confirming} coins={wardrobe.coins} onCancel={() => setConfirming(null)} onConfirm={() => {
       // Cleared before running, so a double click cannot charge twice.
       const offer = confirming;
       setConfirming(null);
-      offer.run();
+      const before = { ...useGame.getState().save.wardrobe.equipped };
+      if (offer.run()) beforePurchase.current = before;
     }} />}
-    {change && !setReward && <LookChange {...change} houseOpen={isUnlocked('house', completedLevelIds)} close={() => setChange(null)} />}
+    {change && !setReward && <LookChange {...change} houseOpen={houseOpen} close={() => setChange(null)} />}
     {setReward && <SetRewardModal sets={setReward.sets} close={() => useGame.getState().clearSetReward()} />}
   </main>;
 }

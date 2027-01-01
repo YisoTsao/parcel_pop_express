@@ -951,7 +951,8 @@
 @media (max-aspect-ratio: 4/5) { .home-still img { object-position: 50% 0; } }
 .home-placeholder picture, .home-placeholder img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .home-placeholder img { filter: blur(3px) saturate(0.9); transform: scale(1.03); }
-.home-placeholder-spin { position: absolute; left: 50%; bottom: 18%; translate: -50% 0; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; background: rgba(250, 238, 216, 0.85); box-shadow: 0 4px 12px rgba(40, 25, 15, 0.25); }
+.place-loading { position: fixed; inset: 0; display: grid; place-items: center; }
+.place-loading p { position: relative; background: #fff3d9; color: #413325; padding: 12px 20px; border-radius: 20px; box-shadow: 0 3px 12px #28190f40; }
 
 /* ---------- §4 coaching: tutorial, mechanic cards, guide (src/game/ui/Coach.tsx) ---------- */
 .coach { position: absolute; inset: 0; pointer-events: none; }
@@ -1073,3 +1074,12 @@
 .wish-truck { position: absolute; bottom: 0; left: clamp(0px, calc(var(--at) - 11px), calc(100% - 22px)); color: var(--postal-forest); transition: left 1s cubic-bezier(0.3, 0.7, 0.3, 1); }
 .wish-delivery[data-instant] :is(.wish-road-done, .wish-truck) { transition: none; }
 @media (max-height: 620px) { .result-panel:has(.wish-delivery, .unlock-card) .loot-purpose { display: none; } .wish-delivery { margin-top: 6px; padding: 4px 10px; } .wish-delivery img { width: 32px; height: 32px; } }
+
+.home-coins {
+  display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 5px;
+  background: #fff4d6; color: #603f23; border: 2px solid #c9975c; border-radius: 24px;
+  font-weight: 900; font-variant-numeric: tabular-nums; box-shadow: 0 2px 0 #78563460;
+}
+.home-coins svg { box-sizing: content-box; padding: 3px; background: #ffce58; border-radius: 50%; }
+.volume-value { font-size: 13px; font-variant-numeric: tabular-nums; }
+.modal.settings .row-setting input[type=range] { min-width: 0; flex: 1; }

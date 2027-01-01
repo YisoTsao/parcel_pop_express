@@ -4,9 +4,9 @@
  * any failure is swallowed so audio can never block play (TEST_PLAN U10).
  */
 import { music } from './music';
-import { isPlatformMuted } from './platform';
+import { isPlatformMuted, onPlatformMute } from './platform';
 
-type Sfx = 'shift' | 'pop' | 'combo' | 'land' | 'win' | 'lose' | 'tap' | 'stamp' | 'thud' | 'honk' | 'whoosh';
+type Sfx = 'paper' | 'fabric' | 'wear' | 'purchase' | 'motif' | 'set' | 'shift' | 'pop' | 'combo' | 'land' | 'win' | 'lose' | 'tap' | 'stamp' | 'thud' | 'honk' | 'whoosh';
 
 /** Major-pentatonic ladder (C5…E7): every chain step climbs one degree, so a long chain audibly "goes up". */
 export const CHAIN_SCALE = [523, 587, 659, 784, 880, 1047, 1175, 1319, 1568, 1760, 2093, 2349, 2637];
@@ -30,8 +30,10 @@ export function setSoundEnabled(on: boolean): void {
 
 export function setSoundVolume(value: number): void {
   volume = value;
-  if (output) output.gain.value = enabled ? volume * 0.9 : 0;
+  if (output) output.gain.value = enabled && !isPlatformMuted() ? volume * 0.9 : 0;
 }
+
+onPlatformMute(() => setSoundVolume(volume));
 
 /** Master bus: gentle compressor so stacked chain sounds never clip. */
 function master(c: AudioContext): AudioNode {
@@ -53,6 +55,7 @@ function master(c: AudioContext): AudioNode {
 // Sound effects share one AudioContext: suspend it while the page is hidden so nothing keeps
 // sounding (or holding the audio session) in the background, and resume on return.
 if (typeof document !== 'undefined') {
+  for (const event of ['pointerdown', 'keydown']) document.addEventListener(event, unlockAudio, true);
   document.addEventListener('visibilitychange', () => {
     if (!ctx) return;
     if (document.hidden) void ctx.suspend().catch(() => undefined);
@@ -79,7 +82,7 @@ export function unlockAudio(): void {
         d[i] = ((seed >>> 0) / 4294967296) * 2 - 1;
       }
     }
-    if (ctx.state === 'suspended' && !document.hidden) void ctx.resume();
+    if (ctx.state === 'suspended' && !document.hidden) void ctx.resume().catch(() => {});
   } catch {
     ctx = null;
   }
@@ -92,6 +95,7 @@ function tone(freq: number, dur: number, type: OscillatorType, gain: number, whe
   const o = ctx.createOscillator();
   const g = ctx.createGain();
   o.type = type;
+  o.detune.value = cents;
   o.frequency.setValueAtTime(freq, t);
   if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t + dur);
   g.gain.setValueAtTime(0.0001, t);
@@ -104,7 +108,7 @@ function tone(freq: number, dur: number, type: OscillatorType, gain: number, whe
     f.frequency.value = lowpass;
     out = out.connect(f);
   }
-  out.connect(master(ctx));
+  out.connect(voice ?? master(ctx));
   o.start(t);
   o.stop(t + dur + 0.03);
 }
@@ -115,6 +119,7 @@ function noise(dur: number, gain: number, when: number, filter: BiquadFilterType
   const t = ctx.currentTime + when;
   const src = ctx.createBufferSource();
   src.buffer = noiseBuf;
+  src.detune.value = cents;
   const f = ctx.createBiquadFilter();
   f.type = filter;
   f.frequency.setValueAtTime(freq, t);
@@ -124,7 +129,7 @@ function noise(dur: number, gain: number, when: number, filter: BiquadFilterType
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(gain, t + attack);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(master(ctx));
+  src.connect(f).connect(g).connect(voice ?? master(ctx));
   // start somewhere inside the buffer so repeats don't sound identical (audio only, not rules)
   src.start(t, (ctx.currentTime * 7.31) % 0.5);
   src.stop(t + dur + 0.03);
@@ -143,10 +148,54 @@ function glock(freq: number, gain: number, when = 0): void {
   tone(freq * 2.76, 0.25, 'sine', gain * 0.3, when);
 }
 
+let lastPreview = -Infinity;
+export function previewSound() {
+  if (performance.now() - lastPreview < 90) return;
+  lastPreview = performance.now();
+  playSfx('tap');
+}
+
+// All partials of a single event share a voice. A fifth event retires the oldest.
+const voices = new Map<Sfx, GainNode[]>();
+let voice: GainNode | null = null;
+let cents = 0;
+function postalMotif() {
+  noise(.085, .15, 0, 'lowpass', 680);
+  [659.26, 880, 784, 587.33].forEach((f, i) => marimba(f, .085, i * .12, .38));
+  glock(1174.66, .03, .36);
+}
+
 export function playSfx(name: Sfx, level = 1): void {
   if (!enabled || isPlatformMuted() || !ctx || ctx.state !== 'running') return;
   try {
+    const group = voices.get(name) ?? [];
+    voices.set(name, group);
+    if (group.length >= 4) group.shift()!.disconnect();
+    voice = ctx.createGain();
+    voice.connect(master(ctx));
+    group.push(voice);
+    cents = ['motif', 'win', 'set', 'combo', 'pop'].includes(name) ? 0 : Math.random() * 140 - 70;
     switch (name) {
+      case 'paper':
+        noise(.11, .038, 0, 'bandpass', 2200, .7, 920);
+        break;
+      case 'fabric':
+        noise(.09, .028, 0, 'bandpass', 1050, .6, 450);
+        break;
+      case 'wear':
+        noise(.13, .055, 0, 'bandpass', 1500, .7, 820);
+        marimba(784, .055, .045, .18);
+        break;
+      case 'purchase':
+        noise(.08, .14, 0, 'lowpass', 680);
+        glock(988, .038, .055);
+        glock(1319, .03, .125);
+        break;
+      case 'set':
+      case 'motif':
+        music.duck(.95);
+        postalMotif();
+        break;
       case 'tap':
         // soft wooden tick (selecting a row)
         noise(0.03, 0.05, 0, 'bandpass', 2400, 3);
@@ -203,15 +252,14 @@ export function playSfx(name: Sfx, level = 1): void {
         }
         break;
       case 'win':
-        music.duck(3.5);
-        // marimba arpeggio up + music-box sparkle + warm low note
-        [523, 659, 784, 1047].forEach((f, i) => marimba(f, 0.1, i * 0.09, 0.45));
+        music.duck(1.15);
+        postalMotif();
         glock(1568, 0.045, 0.36);
         glock(2093, 0.035, 0.46);
         tone(262, 0.7, 'triangle', 0.05, 0.36, undefined, 900);
         break;
       case 'lose':
-        music.duck(3);
+        music.duck(.95);
         // gentle descending notes, muffled (not a buzzer)
         [392, 330, 294, 262].forEach((f, i) => tone(f, 0.38, 'sine', 0.075, i * 0.15, undefined, 1200));
         break;

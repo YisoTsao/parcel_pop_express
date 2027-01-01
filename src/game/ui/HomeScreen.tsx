@@ -8,7 +8,8 @@ import { useGame } from '../state/gameStore';
 import { LEVELS, allLevelsCleared, continueLevelId } from '../data/levels';
 import { localDateKey } from '../levelgen';
 import { dailyStreak } from '../../shared/storage';
-import { levelName, useT } from '../../shared/i18n';
+import { Icon } from './kit/Icons';
+import { getLocale, levelName, useT } from '../../shared/i18n';
 import { isUnlocked, UNLOCK_LEVEL, type Feature } from '../cat/unlocks';
 import { GameLogo, PostalIconButton, PrimaryGameButton, ProgressBar, SecondaryGameButton } from './kit';
 
@@ -42,6 +43,7 @@ export function HomeScreen() {
   const streak = dailyStreak(dailyDone, today);
   const lastName = LEVELS.find((l) => l.id === last)?.name;
   const completed = useGame((s) => s.save.completedLevelIds);
+  const coins = useGame(s => s.save.wardrobe.coins);
   const shopVisited = useGame((s) => s.save.wardrobe.shop.visited);
   const t = useT();
   const open = (f: Feature) => isUnlocked(f, completed);
@@ -53,11 +55,14 @@ export function HomeScreen() {
     <div className="screen menu">
       <PostalIconButton icon="gear" label={t('設定')} className="menu-settings" onClick={() => toggleSettings(true)} />
       <div className="home-side">
+        <span className="home-coins" data-testid="home-coins" aria-label={t('{n} 金幣', { n: coins })}>
+          <Icon name="cat" size={17} />{coins.toLocaleString(getLocale())}
+        </span>
         <nav className="home-places" aria-label={t('森林小鎮')}>
           <button type="button" className="home-place" disabled={!open('house')} data-locked={!open('house') || undefined} onClick={() => goThroughCabinDoor('cat')}>
             <span className="home-place-icon" aria-hidden><img src="art/ui/icons/cat-house.webp" alt="" width="46" height="46" /></span>
             <span className="home-place-label">{t('貓咪小屋')}</span>
-            {!open('house') && <span className="home-place-lock">{lockedSub('house')}</span>}
+            {!open('house') && <span className="home-place-lock">{t('通關第 {n} 關解鎖', { n: UNLOCK_LEVEL.house })}</span>}
             {open('house') && houseReady && <span className="home-place-badge" aria-hidden>!</span>}
           </button>
           <button type="button" className="home-place" disabled={!open('shop')} data-locked={!open('shop') || undefined} onClick={() => goThroughCabinDoor('shop')}>

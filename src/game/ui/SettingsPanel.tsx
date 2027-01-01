@@ -1,4 +1,5 @@
 import { useGame } from '../state/gameStore';
+import { playSfx, previewSound } from '../../shared/audio';
 import { HAS_MUSIC } from '../../shared/music';
 import type { Quality } from '../../shared/storage';
 import { LOCALES, useT } from '../../shared/i18n';
@@ -53,6 +54,7 @@ export function SettingsPanel() {
         </div>
         {HAS_MUSIC && <div className="row-setting">
           <label htmlFor="music-volume">{t('背景音樂')}</label>
+          <span className="volume-value">{Math.round(save.musicVolume * 100)}%</span>
           <input id="music-volume" type="range" min={0} max={100} value={Math.round(save.musicVolume * 100)}
             disabled={!save.musicEnabled} onChange={e => setSettings({ musicVolume: e.target.valueAsNumber / 100 })} />
           <input type="checkbox" data-testid="music" aria-label={t('開啟背景音樂')} checked={save.musicEnabled}
@@ -60,8 +62,9 @@ export function SettingsPanel() {
         </div>}
         <div className="row-setting">
           <label htmlFor="sound-volume">{t('音效')}</label>
+          <span className="volume-value">{Math.round(save.soundVolume * 100)}%</span>
           <input id="sound-volume" type="range" min={0} max={100} value={Math.round(save.soundVolume * 100)}
-            disabled={!save.soundEnabled} onChange={e => setSettings({ soundVolume: e.target.valueAsNumber / 100 })} />
+            disabled={!save.soundEnabled} onChange={e => { setSettings({ soundVolume: e.target.valueAsNumber / 100 }); previewSound(); }} />
           <input type="checkbox" aria-label={t('開啟音效')} checked={save.soundEnabled}
             onChange={e => setSettings({ soundEnabled: e.target.checked })} />
         </div>
@@ -101,14 +104,11 @@ export function SettingsPanel() {
             ))}
           </div>
         </div>
+        <button type="button" className="btn" disabled={!save.soundEnabled || !save.soundVolume}
+          onClick={() => playSfx('motif')}>{t('試聽')} ♪</button>
         {HAS_MUSIC && <details className="version credits">
           <summary>{t('背景音樂來源')}</summary>
-          {t('背景音樂：')}"Space Jazz" Kevin MacLeod (incompetech.com)
-          <br />
-          Licensed under Creative Commons: By Attribution 4.0 License
-          <br />
-          {/* plain text, not a link: portals restrict outbound links (D119); the URL alone satisfies CC BY attribution */}
-          <span className="credits-url">creativecommons.org/licenses/by/4.0</span>
+          {t('背景音樂：')}<span className="credits-url">Forest Postcard · Cottage Letters · Morning Route</span>
         </details>}
         <div className="modal-actions">
           <button className="btn primary" onClick={() => toggleSettings(false)} autoFocus>

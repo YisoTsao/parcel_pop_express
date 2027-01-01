@@ -34,7 +34,6 @@ function HomePlaceholder() {
         <source media="(max-aspect-ratio: 4/5)" srcSet="art/ui/home-placeholder-tall.webp" />
         <img src="art/ui/home-placeholder-wide.webp" alt="" onLoad={hideBootLoader} onError={hideBootLoader} />
       </picture>
-      <span className="home-placeholder-spin"><span className="spinner-box" /></span>
     </div>
   );
 }
@@ -52,11 +51,19 @@ function HomeStill() {
 }
 
 export function App() {
+  const result = useGame(s => s.phase === 'result');
   const screen = useGame((s) => s.screen);
   const quality = useGame(s => s.save.graphicsQuality);
   // re-render the whole DOM tree on a language change (components read t() during render)
   const locale = useLocale();
-  useEffect(() => music.setScene(screen === 'playing' ? 'play' : 'menu'), [screen]);
+  useEffect(() => {
+    if (screen === 'shop' || screen === 'cat') return; // CatRoom owns its internal tabs.
+    if (screen === 'playing' && result) {
+      const timer = window.setTimeout(() => music.setScene('menu'), 1100);
+      return () => window.clearTimeout(timer);
+    }
+    music.setScene(screen === 'playing' ? 'play' : 'menu');
+  }, [screen, result]);
   const home3d = screen === 'home' && quality !== '2d' && hasWebGL();
   // Boot screen: menus without a scene have nothing left to load once mounted (the playing screen waits
   // for its board in boot.tsx; the home screen for its still).
@@ -86,7 +93,10 @@ export function App() {
         {screen === 'select' && <LevelSelect />}
         {screen === 'calendar' && <DailyCalendar />}
         {screen === 'playing' && <GameShell />}
-        {(screen === 'cat' || screen === 'shop') && <Suspense fallback={<p role="status">{t('正在打開貓咪小屋…')}</p>}><CatRoom key={screen} initialMode={screen === 'shop' ? 'shop' : 'life'} /></Suspense>}
+        {(screen === 'cat' || screen === 'shop') && <Suspense fallback={<div className="place-loading">
+          <HomeStill />
+          <p role="status">{screen === 'shop' ? t('正在打開森林百貨…') : t('正在打開貓咪小屋…')}</p>
+        </div>}><CatRoom key={screen} initialMode={screen === 'shop' ? 'shop' : 'life'} /></Suspense>}
       </div>
       <SettingsPanel />
     </div>

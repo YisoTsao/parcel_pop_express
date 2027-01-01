@@ -172,6 +172,12 @@ describe('game store flow', () => {
   });
 
   it('the result screen can send the player straight to the house overview', () => {
+    const { save } = useGame.getState();
+    useGame.setState({ save: { ...save, completedLevelIds: [1, 2, 3], lastLevelId: 4 } });
+    useGame.getState().openHouseOverview();
+    expect(useGame.getState().screen).toBe('playing');
+    expect(useGame.getState().takeHouseIntent()).toBe(false);
+    useGame.setState({ save: { ...save, completedLevelIds: [1, 2, 3, 4] } });
     useGame.getState().openHouseOverview();
     expect(useGame.getState().screen).toBe('cat');
     expect(useGame.getState().takeHouseIntent()).toBe(true);
